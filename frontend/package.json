@@ -12,7 +12,7 @@
     "preview": "vite preview"
   },
   "overrides": {
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.10"
   },
   "dependencies": {
     "lucide-react": "^1.83.0",
