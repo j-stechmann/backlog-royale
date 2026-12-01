@@ -4,9 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.10.18] - 2026-12-01
+
 ### Security
 - Patched the open Dependabot alert for `cross-spawn` ([alert #26](https://github.com/j-stechmann/backlog-royale/security/dependabot/26), [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [CVE-2026-137199](https://nvd.nist.gov/vuln/detail/CVE-2026-137199), critical: command injection on Windows when spawning batch files): bumped 7.0.6 → 7.1.2. The escape hatch for batch-file arguments only covered npm cmd-shims in `node_modules/.bin`, so a batch file that forwards arguments with `%*` (e.g. `npm.cmd`, globally installed shims, user `.bat` files) let a crafted argument break out of its quotes and run arbitrary commands; 7.1.2 escapes the arguments the way Rust does after BatBadBut and rejects line breaks. The package is dev-only here — pulled in transitively by `eslint@10.16.0` (`^7.0.6`), absent from the app bundle and both runtime images — and the vector is Windows-only while CI and Docker build on Linux, so no path was reachable. The fix landed inside `eslint`'s declared range, so unlike the `minimatch` case in 1.10.13 this needed no `overrides` entry: the lockfile absorbed it and `package.json` is unchanged. Done by hand rather than by Dependabot: the weekly dev group cannot produce one (it skips indirect updates that already satisfy their parent's range).
 - `npm audit` in `frontend/` now reports 0 vulnerabilities (was 1 critical).
+
+### Technical
+- Updated frontend dependency: lucide-react (1.77.0 → 1.83.0).
+- Updated frontend dev dependencies: @types/node (26.6.6 → 26.6.11), @types/react (19.3.0 → 19.3.3), autoprefixer (10.7.0 → 10.7.1), eslint (10.15.0 → 10.16.0), postcss (8.5.33 → 8.5.34), typescript-eslint (8.73.0 → 8.74.0), vite (8.3.8 → 8.4.0), vitest (5.1.1 → 5.1.2).
+- Bumped `frontend/package.json` and `frontend/package-lock.json` version to 1.10.18.
 
 ## [1.10.17] - 2026-11-24
 
