@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Documentation
+- Added the [0rwx](https://0rwx.com) **AI:W WRITE** label to the README footer, using the CC0 light/dark SVGs vendored in `assets/0rwx/` ([#192](https://github.com/j-stechmann/backlog-royale/issues/192)). The light/dark variants are selected with GitHub's `#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments so the label follows the reader's GitHub theme setting, not the OS color scheme.
+
 ## [1.10.18] - 2026-12-01
 
 ### Security
