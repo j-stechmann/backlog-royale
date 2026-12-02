@@ -9,5 +9,9 @@ The SVGs in this directory are the **AI:W (WRITE)** label from the
   (public domain dedication)
 
 The light variant uses `fill="currentColor"`; the dark variant uses
-`fill="white"`. The README selects between them with
-`prefers-color-scheme`.
+`fill="white"`. Because the SVGs are loaded through `<img>`, an external
+document, `currentColor` does **not** inherit the page text color — it
+resolves to black. The README therefore shows the light variant in light
+mode and the dark variant in dark mode using GitHub's
+`#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments, which follow
+the reader's GitHub theme rather than the OS color scheme.
