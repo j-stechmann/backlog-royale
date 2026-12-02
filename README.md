@@ -89,3 +89,12 @@ docker-compose up --build
 ## License
 
 GPLv2
+
+<p align="right">
+  <a href="https://0rwx.com">
+    <picture>
+      <source srcset="assets/0rwx/AI-W-dark.svg" media="(prefers-color-scheme: dark)">
+      <img src="assets/0rwx/AI-W-light.svg" alt="AI:W — WRITE (AI has read-write permissions)" width="40" height="40">
+    </picture>
+  </a>
+</p>
