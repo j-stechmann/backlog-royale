@@ -89,3 +89,16 @@ docker-compose up --build
 ## License
 
 GPLv2
+
+<!-- 0rwx AI:W WRITE label. The #gh-*-mode-only fragments are understood by
+     GitHub's stylesheet and follow the reader's GitHub theme; prefers-color-scheme
+     would follow the OS instead and can pick the wrong icon. -->
+
+<p align="right">
+  <a href="https://0rwx.com#gh-light-mode-only">
+    <img src="assets/0rwx/AI-W-light.svg" alt="AI:W — WRITE (AI has read-write permissions)" width="40" height="40">
+  </a>
+  <a href="https://0rwx.com#gh-dark-mode-only">
+    <img src="assets/0rwx/AI-W-dark.svg" alt="AI:W — WRITE (AI has read-write permissions)" width="40" height="40">
+  </a>
+</p>
