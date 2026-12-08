@@ -4,8 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.10.19] - 2026-12-08
+
 ### Documentation
 - Added the [0rwx](https://0rwx.com) **AI:W WRITE** label to the README footer, using the CC0 light/dark SVGs vendored in `assets/0rwx/` ([#192](https://github.com/j-stechmann/backlog-royale/issues/192)). The light/dark variants are selected with GitHub's `#gh-light-mode-only` / `#gh-dark-mode-only` URL fragments so the label follows the reader's GitHub theme setting, not the OS color scheme.
+
+### Technical
+- Updated frontend dependency: lucide-react (1.83.0 → 1.88.0).
+- Updated frontend dev dependencies: @vitejs/plugin-react (6.3.0 → 6.3.1), globals (17.14.0 → 17.15.0), minimatch (11.0.4 → 11.0.10), vite (8.4.0 → 8.4.1).
+- Updated frontend build image: node (26.13.1-alpine3.23 → 26.14.0-alpine3.23).
+- Updated backend runtime image: alpine (3.24.4 → 3.25.0).
+- Bumped `frontend/package.json` and `frontend/package-lock.json` version to 1.10.19.
 
 ## [1.10.18] - 2026-12-01
 
