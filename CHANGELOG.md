@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Icon legend and first-run tutorial** ([#204](https://github.com/j-stechmann/backlog-royale/issues/204)): a `?` button in the header (inline on desktop, inside the burger menu below `sm`) opens an overlay that lists every control with what it does. The legend is rendered from the new `frontend/src/helpContent.ts` catalog, the single source shared with the control labels. First-time players get a six-step tutorial after joining (voting, reveal, next round, dealer, AFK, legend), shown once and remembered in `localStorage` under `backlog_royale_onboarding`. Both overlays use a shared `Modal` (labelled dialog, Escape, backdrop click, focus returned to the opener) and mark the page behind them `inert`. Reveal/Next Round gained explanatory `title` tooltips.
+
 ## [1.10.19] - 2026-12-08
 
 ### Documentation

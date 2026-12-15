@@ -15,6 +15,7 @@ interface HeaderProps {
   onToggleRole: () => void;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
+  onOpenLegend: () => void;
 }
 
 const afkToggleClasses = (isAFK: boolean) =>
@@ -53,6 +54,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleRole,
   theme,
   onSetTheme,
+  onOpenLegend,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -170,6 +172,27 @@ export const Header: React.FC<HeaderProps> = ({
     </button>
   );
 
+  const legendButton = (className?: string, withLabel = false) => (
+    <button
+      type="button"
+      data-testid={withLabel ? 'open-legend-menu' : 'open-legend'}
+      onClick={() => {
+        onOpenLegend();
+        closeMenu(true);
+      }}
+      aria-label="Open icon legend"
+      title="Icon legend"
+      className={
+        withLabel
+          ? `flex items-center gap-2 h-9 px-4 text-sm font-bold text-mid-text bg-surface border border-line rounded-xl hover:border-accent hover:text-accent-text transition-all active:scale-95 ${className ?? ''}`
+          : `${shareButtonClasses} ${className ?? ''}`
+      }
+    >
+      <span aria-hidden="true" className="text-sm font-black">?</span>
+      {withLabel && <span>Icon legend</span>}
+    </button>
+  );
+
   return (
     <nav className="bg-surface border-b border-line sticky top-0 z-10 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -196,6 +219,7 @@ export const Header: React.FC<HeaderProps> = ({
             {livePill()}
             {themeToggle(16, 'h-9')}
             {shareButton()}
+            {legendButton()}
           </div>
 
           <div className="sm:hidden shrink-0" ref={menuRef}>
@@ -234,6 +258,7 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Share2 size={16} /> Copy Invite Link
               </button>
+              {legendButton('w-full', true)}
             </div>
           </div>
         </div>

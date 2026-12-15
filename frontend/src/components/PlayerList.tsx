@@ -49,12 +49,14 @@ export const PlayerList: React.FC<PlayerListProps> = ({
               <button
                 onClick={onReveal}
                 disabled={reveal || players.length === 0 || !players.every((u) => u.hasVoted)}
+                title="Show everyone's votes"
                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
               >
                 <Eye size={18} /> Reveal Results
               </button>
               <button
                 onClick={onReset}
+                title="Clear all votes and start the next round"
                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30"
               >
                 <RotateCcw size={18} /> Next Round

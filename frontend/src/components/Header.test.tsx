@@ -13,6 +13,7 @@ const renderHeader = ({
   onToggleRole = vi.fn(),
   theme = 'system' as ThemeMode,
   onSetTheme = vi.fn(),
+  onOpenLegend = vi.fn(),
 } = {}) =>
   render(
     <Header
@@ -25,6 +26,7 @@ const renderHeader = ({
       onToggleRole={onToggleRole}
       theme={theme}
       onSetTheme={onSetTheme}
+      onOpenLegend={onOpenLegend}
     />
   );
 
@@ -111,6 +113,14 @@ describe('Header', () => {
     );
   });
 
+  it('opens the icon legend from the inline button', () => {
+    const onOpenLegend = vi.fn();
+    renderHeader({ onOpenLegend });
+
+    fireEvent.click(screen.getByTestId('open-legend'));
+    expect(onOpenLegend).toHaveBeenCalledTimes(1);
+  });
+
   describe('mobile menu', () => {
     const openMenu = () => {
       renderHeader();
@@ -195,6 +205,16 @@ describe('Header', () => {
           window.location.href
         )
       );
+      expect(screen.getByTestId('header-menu-toggle').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('opens the icon legend from the menu and closes it', () => {
+      const onOpenLegend = vi.fn();
+      renderHeader({ onOpenLegend });
+
+      fireEvent.click(screen.getByTestId('header-menu-toggle'));
+      fireEvent.click(screen.getByTestId('open-legend-menu'));
+      expect(onOpenLegend).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId('header-menu-toggle').getAttribute('aria-expanded')).toBe('false');
     });
 

@@ -27,6 +27,7 @@ All project documentation lives in the [`docs/`](docs/README.md) directory. Star
 - 📱 **Responsive Design:** Works great on desktop and mobile.
 - 🌙 **Dark Theme:** Light/dark/system theme with OS-preference detection and a manual override (persisted). Toggle in the header or on the join screen.
 - ⚖️ **Legal Pages:** Imprint and Privacy Policy built into the app, reachable via hash routes (`/#/imprint`, `/#/privacy`) from the footer.
+- 🧭 **Icon Legend & First-Run Tutorial:** A "?" button explains every control in an overlay, and a one-time tutorial walks new players through voting, reveal, and the roles.
 
 ## Tech Stack
 

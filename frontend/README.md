@@ -11,6 +11,7 @@ A modern, responsive React frontend for real-time Scrum Poker. Built with Vite, 
 - **Version Indicator**: Displays the current app version in an in-flow footer at the bottom of the page.
 - **Legal Pages**: Imprint and Privacy Policy via hash routes (`/#/imprint`, `/#/privacy`; no router dependency), linked from the footer next to the version.
 - **Dark Theme**: Light, dark, and system (follows OS) modes with a persisted manual override. Toggle via the segmented control in the header (joined view) or the top-right of the join card.
+- **Icon Legend & Tutorial**: A "?" button in the header opens a legend of every control (backed by `src/helpContent.ts`); a six-step tutorial runs once after the first join.
 
 Deep dives: [architecture](../docs/architecture/frontend.md) · [theming](../docs/adr/0009-semantic-tokens-and-dark-theme.md) · [legal pages](../docs/adr/0013-hash-based-legal-pages.md) · [docs map](../docs/README.md).
 
@@ -56,6 +57,7 @@ Thresholds live in `lighthouserc.json`; reports land in `.lighthouseci/` (gitign
 
 - `src/components`: UI components (Card, Logo, ThemeToggle, etc.)
 - `src/hooks`: Custom hooks, notably `useBacklogRoyale` for WebSocket logic and `useTheme` for theme switching.
+- `src/helpContent.ts`: Single catalog of controls (icon, name, description) behind the icon legend and the tooltip labels.
 - `src/utils/theme.ts`: Vote-band color mapping (emerald/blue/rose by point value) with light/dark variants.
 - `src/index.css`: Tailwind v4 setup, semantic color tokens (`:root`/`.dark` + `@theme inline`), and the `bounce-subtle` animation.
 - `src/test`: Testing setup and utilities.

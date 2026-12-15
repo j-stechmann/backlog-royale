@@ -45,6 +45,12 @@ When the dealer leaves or a room starts dealer-free, the fallback kicks in autom
 - **Use "?" productively:** a cluster of "?" usually means the story needs to be split or clarified before it can be pointed.
 - **Abstain counts:** "A" keeps the round honest when someone must recuse themselves (e.g. they'll work on the story).
 
+## Icon legend and the first-run tutorial
+
+New to the room? The first time you join, a six-step tutorial explains voting, reveal, the next round, the dealer seat, AFK, and the legend. Skip it with **Skip tutorial** — it won't appear again.
+
+Forgot what an icon does? Click the **"?"** button in the header (on phones: inside the burger menu) to open the icon legend — every control with a one-line explanation. Close it with Escape, a click outside, or the close button; focus returns to where it was.
+
 ## Theme and accessibility
 
 The theme toggle (sun/moon/monitor) switches between light, dark, and follow-the-OS. Your choice is remembered across sessions and applied before first paint (no flash on reload). The same toggle lives on the join screen, so you can set it before joining.
