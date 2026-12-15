@@ -39,6 +39,7 @@ For the Docker Compose workflow no env file is needed: on `localhost` the client
 | `backlog_royale_name` | any string | Display name; enables one-click rejoin |
 | `backlog_royale_id` | 16-hex-char server-assigned ID | Last assigned ID; used only as `prevId` on room switches. **Not a credential** ([ADR 0003](../adr/0003-server-authoritative-identity.md)) |
 | `backlog_royale_theme` | `light` \| `dark` \| `system` | Theme mode; invalid values normalize to `system` |
+| `backlog_royale_onboarding` | `done` | First-run tutorial completed; absent (or any other value) shows the tutorial again |
 
 ## Content-Security-Policy note
 

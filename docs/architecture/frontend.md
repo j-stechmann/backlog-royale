@@ -10,11 +10,13 @@ src/
 ├── main.tsx                entry (StrictMode)
 ├── index.css               Tailwind v4 + semantic color tokens + animation
 ├── constants.ts            cards, roles, actions, message types
+├── helpContent.ts          icon/action catalog behind the legend and tooltips
 ├── global.d.ts             __APP_VERSION__ declaration
 ├── hooks/
 │   ├── useGameState.ts     app-level state (room, name, join, prevId)
 │   ├── useBacklogRoyale.ts WebSocket connection + reconnection
 │   ├── useHashRoute.ts     hash-based legal-page routing (#/imprint, #/privacy)
+│   ├── useOnboarding.ts    first-run tutorial flag (localStorage)
 │   └── useTheme.ts         light/dark/system theme
 ├── components/
 │   ├── JoinView.tsx        room + name form
@@ -28,6 +30,9 @@ src/
 │   ├── Imprint.tsx         imprint content (§ 5 DDG)
 │   ├── PrivacyPolicy.tsx   privacy policy content
 │   ├── Footer.tsx          version label + imprint/privacy links (new tab)
+│   ├── Modal.tsx           shared labelled dialog (Escape, backdrop, focus return)
+│   ├── IconLegend.tsx      "?" overlay listing every control
+│   ├── OnboardingTutorial.tsx  six-step first-run walkthrough
 │   ├── ThemeToggle.tsx     shared light/dark/system segmented control
 │   └── Logo.tsx            SVG card + crown
 ├── utils/theme.ts          vote-band color mapping
@@ -56,6 +61,10 @@ src/
 
 Three modes (`light` | `dark` | `system`), persisted under `localStorage` key `backlog_royale_theme`; invalid values normalize to `system`. While in system mode the hook subscribes to `prefers-color-scheme` changes; the resolved theme toggles the `.dark` class on `<html>`. An inline pre-paint script in `index.html` applies the class before React mounts to avoid a flash of the wrong theme (deployments with a strict CSP must allow that inline script — see [Configuration](../reference/configuration.md)). The resolved theme is derived state, not an effect, so there is no cascading render.
 
+### `useOnboarding` — first-run tutorial flag
+
+Reads `localStorage` key `backlog_royale_onboarding` (`done` means the tutorial ran); `complete()` writes the flag and flips the in-memory state. The hook mirrors `useTheme`'s storage handling, including the try/catch fallback for private-mode storage. `App` derives `tutorialOpen` from `isJoined && !completed && !dismissed` — no effect, so closing the tutorial cannot trigger a cascading render.
+
 ### `useHashRoute` — legal-page routing
 
 Hash-based view switch for the legal pages — no router dependency ([ADR 0013](../adr/0013-hash-based-legal-pages.md)). The hook parses `window.location.hash` leniently (`#/imprint`, `#imprint`, trailing slashes all normalize; unknown hashes resolve to `null`, i.e. the normal app), listens to both `hashchange` (hash edits) and `popstate` (back/forward across `pushState` entries), and exposes `route`/`navigate`. `navigate(route)` assigns the hash (adding a history entry so browser Back returns to the app); `navigate(null)` rewrites the URL via `pushState(pathname + search)` so `?room=` survives while the fragment is dropped. Lazy state initialization means a direct load of `/#/imprint` renders the legal page on first paint; the fragment never reaches the server, so this works on the static nginx image with no SPA fallback.
@@ -64,14 +73,17 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 
 | Component | Responsibility |
 | :--- | :--- |
-| `App.tsx` | Orchestration: joins state, role-change toasts ("You are now the Dealer/AFK/Player"), vote/reveal/reset handlers, legal-route switching, sonner `<Toaster>` (receives the theme so toasts follow light/dark). |
+| `App.tsx` | Orchestration: joins state, role-change toasts ("You are now the Dealer/AFK/Player"), vote/reveal/reset handlers, legal-route switching, sonner `<Toaster>` (receives the theme so toasts follow light/dark). Owns the legend/tutorial open state: both overlays render outside the page wrapper, which receives `inert` while either is open, so the background is unreachable. |
 | `JoinView` | Room + display name form; reads `?room=` from the URL so shared links prefill. |
-| `Header` | Room ID (truncated, `min-w-0`), copy-invite-link button, AFK and Dealer toggles with active/inactive styling, live/reconnecting pill (status-tinted), `ThemeToggle`. Below `sm` the controls collapse into a burger menu (`aria-expanded`/`aria-controls`; closes on outside pointer-down, Escape — refocusing the burger — and after any action); the brand row keeps a truncated room ID so long names cannot push the page horizontally. |
+| `Header` | Room ID (truncated, `min-w-0`), copy-invite-link button, icon-legend "?" button (inline on desktop, in the burger menu below `sm`), AFK and Dealer toggles with active/inactive styling, live/reconnecting pill (status-tinted), `ThemeToggle`. Below `sm` the controls collapse into a burger menu (`aria-expanded`/`aria-controls`; closes on outside pointer-down, Escape — refocusing the burger — and after any action); the brand row keeps a truncated room ID so long names cannot push the page horizontally. |
 | `VotingPanel` | One panel shell for the three stacked views (card grid, vote summary, dealer notice; AFK is a separate swap). All layers share one CSS grid cell, so the panel height always equals the tallest view and reveal/reset never shift the layout. Visibility switches `opacity-100` ↔ `opacity-0 invisible pointer-events-none` with a 300 ms crossfade (opacity + visibility, so the outgoing view fades out rather than vanishing); hidden layers also get `inert` + `aria-hidden` so buttons stay unreachable. Summary/dealer layers are vertically centered in the shell without nested panel chrome of their own. When the visible view changes (reveal, next round, dealer takeover, AFK toggling), focus moves to the new view's heading; the mount-time render is skipped so initial page load never steals focus. |
 | `PlayerList` | Voting progress (`x / y Voted`, players only), Reveal/Next-Round buttons for those authorized, per-player rows. |
 | `UserStatus` | Per-player status glyph: dealer hand, AFK coffee, revealed vote card, voted checkmark, or an empty dashed slot; hover overlay lets the dealer send a player AFK. Voted players bounce subtly before the reveal. |
 | `Card` / `CardFace` | Playing-card UI. `CardFace` renders the "A" abstain card as a Ban icon (`ABSTAIN_VALUE` sentinel centralized in `constants.ts`). |
 | `VoteSummary` | Distribution as `count × card`, sorted by count with ties broken by `CARD_VALUES` order (matches the voting screen order). Accepts an optional `headingRef` so `VotingPanel` can move focus to its heading on reveal. |
+| `Modal` | Shared dialog shell for the legend and the tutorial: labelled `role="dialog"` + `aria-modal`, moves focus in on open and back to the opener on close, closes on Escape, backdrop click, or the close button. |
+| `IconLegend` | Renders `helpContent.ts` as a list of icon/symbol · name · description; opened from the header's "?" button. |
+| `OnboardingTutorial` | Six-step walkthrough (pick a card → reveal → next round → dealer → AFK → legend) with Back/Next and Skip. Mounts only while open, so every opening starts at step one. |
 | `ThemeToggle` | Shared segmented control used in both the header and the join screen (`role="group"` + `aria-pressed`, a plain-button pattern chosen over a `radiogroup` that lacked the arrow-key pattern). Chrome matches the app's outlined-surface button language: `rounded-xl` bordered surface with a `rounded-lg` highlighted active segment. |
 | `Footer` | In-flow footer on all app views, pushed to the viewport bottom by the app's flex-column layout: version + Imprint/Privacy links. Not `position: fixed` — content must never scroll underneath it ([#126](https://github.com/j-stechmann/backlog-royale/issues/126)). Links are origin-absolute **without the query string** and open in a new tab — a bare relative hash would inherit `?room=` and the new tab would silently auto-join the room as a duplicate player. |
 | `LegalPage` / `Imprint` / `PrivacyPolicy` | Legal views rendered by hash route: shared wrapper (heading, intro, back link, section layout) plus the imprint (§ 5 DDG) and privacy policy content. Replaces the app view tree entirely while active. |

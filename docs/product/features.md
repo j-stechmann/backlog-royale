@@ -122,6 +122,14 @@ Three modes — light, dark, and system (follows the OS `prefers-color-scheme`).
 - The toast stack follows the theme too (`<Toaster theme={...}>`).
 - Status: shipped (v1.9.0).
 
+## Icon legend and first-run tutorial
+
+Every control is explained in-app. A **"?" button** in the header (inline on desktop, inside the burger menu below `sm`) opens an icon legend listing each control with a one-line explanation. The legend is rendered from `frontend/src/helpContent.ts` — the single catalog shared with the control labels, so legend and tooltips cannot drift apart. On the first joined session, a six-step tutorial walks new players through picking a card, reveal, next round, the dealer seat, AFK, and the legend; it is shown once and remembered in `localStorage` (`backlog_royale_onboarding`).
+
+- Implemented by: `frontend/src/components/Modal.tsx`, `IconLegend.tsx`, `OnboardingTutorial.tsx`, `frontend/src/helpContent.ts`, `frontend/src/hooks/useOnboarding.ts`, `Header.tsx` ("?" button), `App.tsx` (overlay state).
+- Both overlays are labelled modal dialogs (`aria-modal`, Escape, backdrop click, focus returned to the opener) and set the page behind them `inert`, so the background stays unreachable while they are open.
+- Status: unreleased.
+
 ## Version indicator
 
 The app version (from `frontend/package.json`, injected at build time) is displayed as a small unobtrusive label at the bottom-right of the page on all views, including the join screen — so bug reports are self-identifying. The label lives in a footer that is part of the normal page flow (pushed to the viewport bottom on short pages), so content never scrolls underneath it.
@@ -176,4 +184,4 @@ Dropped connections show a "Reconnecting..." pill and reconnect automatically af
 | 1.8.0 | Version indicator |
 | 1.9.0 | Dark theme + semantic tokens; clean room transitions (`prevId`); multi-tab coexistence |
 | 1.9.2 | Docker builder bumped to Go 1.27 |
-| Unreleased | Automated dependency merging (grouped PRs + auto-merge); Go 1.27 alignment (go.mod, CI, Docker); legal pages (Imprint, Privacy Policy) |
+| Unreleased | Automated dependency merging (grouped PRs + auto-merge); Go 1.27 alignment (go.mod, CI, Docker); legal pages (Imprint, Privacy Policy); icon legend + first-run tutorial |

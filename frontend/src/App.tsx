@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { JoinView } from './components/JoinView';
 import { Header } from './components/Header';
@@ -7,9 +7,12 @@ import { PlayerList } from './components/PlayerList';
 import { Imprint } from './components/Imprint';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { Footer } from './components/Footer';
+import { IconLegend } from './components/IconLegend';
+import { OnboardingTutorial } from './components/OnboardingTutorial';
 import { useGameState } from './hooks/useGameState';
 import { useTheme } from './hooks/useTheme';
 import { useHashRoute } from './hooks/useHashRoute';
+import { useOnboarding } from './hooks/useOnboarding';
 import { ACTIONS, ROLES } from './constants';
 
 function App() {
@@ -29,6 +32,17 @@ function App() {
   } = useGameState();
 
   const { theme, setTheme } = useTheme();
+  const onboarding = useOnboarding();
+  const [legendOpen, setLegendOpen] = useState(false);
+  const [tutorialDismissed, setTutorialDismissed] = useState(false);
+
+  const tutorialOpen = isJoined && !onboarding.completed && !tutorialDismissed;
+  const overlayOpen = legendOpen || tutorialOpen;
+
+  const closeTutorial = () => {
+    onboarding.complete();
+    setTutorialDismissed(true);
+  };
 
   const currentUser = state?.users.find(u => u.id === userID);
   const isDealer = currentUser?.role === ROLES.DEALER;
@@ -97,54 +111,59 @@ function App() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      {!isJoined ? (
-        <div className="flex-1 flex flex-col">
-          <JoinView initialRoomID={roomID} initialName={name} onJoin={joinRoom} theme={theme} onSetTheme={setTheme} />
-        </div>
-      ) : (
-        <div className="flex-1 bg-base pb-4">
-          <Header
-            roomID={roomID}
-            connected={connected}
-            connectionError={connectionError}
-            isAFK={isAFK}
-            isDealer={isDealer}
-            onToggleAFK={() => toggleAFK()}
-            onToggleRole={toggleRole}
-            theme={theme}
-            onSetTheme={setTheme}
-          />
+    <>
+      <div className="min-h-dvh flex flex-col" inert={overlayOpen}>
+        {!isJoined ? (
+          <div className="flex-1 flex flex-col">
+            <JoinView initialRoomID={roomID} initialName={name} onJoin={joinRoom} theme={theme} onSetTheme={setTheme} />
+          </div>
+        ) : (
+          <div className="flex-1 bg-base pb-4">
+            <Header
+              roomID={roomID}
+              connected={connected}
+              connectionError={connectionError}
+              isAFK={isAFK}
+              isDealer={isDealer}
+              onToggleAFK={() => toggleAFK()}
+              onToggleRole={toggleRole}
+              theme={theme}
+              onSetTheme={setTheme}
+              onOpenLegend={() => setLegendOpen(true)}
+            />
 
-          <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-            <div className="space-y-6">
-              <VotingPanel
-                isAFK={isAFK}
-                isDealer={isDealer}
-                selectedVote={selectedVote}
-                onVote={handleVote}
-                reveal={state?.reveal || false}
-                onReturnToGame={() => toggleAFK()}
-                users={state?.users || []}
-              />
+            <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+              <div className="space-y-6">
+                <VotingPanel
+                  isAFK={isAFK}
+                  isDealer={isDealer}
+                  selectedVote={selectedVote}
+                  onVote={handleVote}
+                  reveal={state?.reveal || false}
+                  onReturnToGame={() => toggleAFK()}
+                  users={state?.users || []}
+                />
 
-              <PlayerList
-                users={state?.users || []}
-                currentUserID={userID}
-                reveal={state?.reveal || false}
-                isDealer={isDealer}
-                canManageRound={canManageRound}
-                onReveal={handleReveal}
-                onReset={handleReset}
-                onToggleAFK={(id) => toggleAFK(id)}
-              />
-            </div>
-          </main>
-        </div>
-      )}
-      <Footer />
-      <Toaster position="top-center" richColors theme={theme} />
-    </div>
+                <PlayerList
+                  users={state?.users || []}
+                  currentUserID={userID}
+                  reveal={state?.reveal || false}
+                  isDealer={isDealer}
+                  canManageRound={canManageRound}
+                  onReveal={handleReveal}
+                  onReset={handleReset}
+                  onToggleAFK={(id) => toggleAFK(id)}
+                />
+              </div>
+            </main>
+          </div>
+        )}
+        <Footer />
+        <Toaster position="top-center" richColors theme={theme} />
+      </div>
+      <IconLegend open={legendOpen} onClose={() => setLegendOpen(false)} />
+      <OnboardingTutorial open={tutorialOpen} onClose={closeTutorial} />
+    </>
   );
 }
 
