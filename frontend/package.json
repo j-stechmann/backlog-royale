@@ -1,7 +1,7 @@
 {
   "name": "backlog-royale-frontend",
   "private": true,
-  "version": "1.10.19",
+  "version": "1.10.20",
   "license": "GPL-2.0-only",
   "type": "module",
   "scripts": {
