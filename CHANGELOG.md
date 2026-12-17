@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.10.21] - 2026-12-17
+
+### Security
+- Patched the open Dependabot alert for `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [CVE-2026-137201](https://nvd.nist.gov/vuln/detail/CVE-2026-137201), moderate, CVSS 6.2: ReDoS in range parsing): bumped 6.3.1 → 6.3.2. Parsing a range with a long run of `v` or `=` characters scales quadratically, so a crafted ~64 KB range blocks the event loop for seconds; the fix swaps the regex-based comparator whitespace normalization for a scanner. This repo never parses untrusted ranges — the 6.x copy is dev-only, reached through `@babel/core` (`eslint-plugin-react-hooks`) and only sees version strings from the dependency tree at lint time, so no path was reachable. The fix landed inside the declared range (`^6.3.1`), so no `overrides` entry was needed: the lockfile absorbed it and `package.json` is unchanged. The other `semver` copy (`typescript-eslint`, 7.8.6) was already patched.
+- `npm audit` in `frontend/` now reports 0 vulnerabilities (was 1 moderate).
+
+### Technical
+- Updated frontend dependency: lucide-react (1.88.0 → 1.91.0).
+- Updated frontend dev dependencies: @types/node (26.6.11 → 26.6.12), @types/react (19.3.3 → 19.3.4), eslint (10.16.0 → 10.17.0), jsdom (31.0.1 → 31.3.0), postcss (8.5.34 → 8.5.35), typescript-eslint (8.74.0 → 8.76.0), vite (8.4.1 → 8.4.3).
+- Updated frontend base image: nginx/nginx-unprivileged (1.31.9-alpine3.24 → 1.31.11-alpine3.24).
+
 ## [1.10.20] - 2026-12-17
 
 ### Security
