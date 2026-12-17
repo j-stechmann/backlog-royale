@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Security
+- Bumped the frontend Docker builder image: node (26.14.0-alpine3.23 → 26.15.1-alpine3.25), moving it onto the release that fixes [CVE-2026-143945](https://nvd.nist.gov/vuln/detail/CVE-2026-143945) (critical, CVSS 9.8, CWE-416: use-after-free in the V8 JSON parser bundled with Node.js 26). Malformed, deeply nested `JSON.parse()` input makes the iterative parser return early from syntax-error paths without unwinding its continuation stack, so per-level `HandleScope`s close out of order and a still-live handle block is freed and reused; the call throws `SyntaxError` as expected but the process keeps running with corrupted memory, which means `try`/`catch` and framework JSON body parsers offer no protection. A remote unauthenticated attacker gets a crash, and the project demonstrated RCE under narrow conditions (endpoint echoing parsed JSON back, exact binary, no reverse proxy). Affects Node.js 26.0.0–26.15.0 only — 22 and 24 ship older V8 builds without the affected code. No path was reachable here: the builder is the only Node.js surface in the repo (backend is Go, the nginx runtime stage serves static files, and CI's floating `node-version: 26` already resolves to ≥ 26.15.1), and nothing in the build parses attacker-controlled JSON — `npm ci`, `vite build`, `tsc`, `eslint` and `vitest` only see repository data. The bump also moves the builder base from Alpine 3.23 to 3.25, because the `node` image dropped its `-alpine3.23` variant on 26.15.x; the published `node:26.15.1-alpine3.25` config reports `NODE_VERSION=26.15.1`.
+
+### Technical
+- Corrected the stale Docker base-image pins in the toolchain table ([Development setup](docs/development/setup.md)) and the build-stage table ([Self-hosting](docs/guides/self-hosting.md)) to match the Dockerfiles: golang 1.27.4-alpine3.23, node 26.15.1-alpine3.25, alpine 3.25.0.
+
 ## [1.10.19] - 2026-12-08
 
 ### Documentation
