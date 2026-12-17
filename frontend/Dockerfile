@@ -1,5 +1,5 @@
 # Build stage
-FROM node:26.14.0-alpine3.23 AS builder
+FROM node:26.15.1-alpine3.25 AS builder
 
 WORKDIR /app
 
