@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.10.21] - 2026-12-17
+
 ### Security
 - Patched the open Dependabot alert for `semver` ([GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), [CVE-2026-137201](https://nvd.nist.gov/vuln/detail/CVE-2026-137201), moderate, CVSS 6.2: ReDoS in range parsing): bumped 6.3.1 → 6.3.2. Parsing a range with a long run of `v` or `=` characters scales quadratically, so a crafted ~64 KB range blocks the event loop for seconds; the fix swaps the regex-based comparator whitespace normalization for a scanner. This repo never parses untrusted ranges — the 6.x copy is dev-only, reached through `@babel/core` (`eslint-plugin-react-hooks`) and only sees version strings from the dependency tree at lint time, so no path was reachable. The fix landed inside the declared range (`^6.3.1`), so no `overrides` entry was needed: the lockfile absorbed it and `package.json` is unchanged. The other `semver` copy (`typescript-eslint`, 7.8.6) was already patched.
 - `npm audit` in `frontend/` now reports 0 vulnerabilities (was 1 moderate).
