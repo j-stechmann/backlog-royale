@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Inline card guide on the voting screen: a small `?` button at the end of the prompt explains choosing an estimate by number, `?` for questions or missing information, `⊘` for abstaining, and that votes can change until results are revealed. It opens on hover, keyboard focus, or click/tap; clicking or tapping pins it open, and clicking/tapping again closes it. It also closes on blur, Escape, or an outside press, and on pointer leave when it is neither pinned nor focused. The guide resets on reveal, a new round, or a role change. It uses a theme-matched `TooltipSurface` style (`surface-3` background / `content` text), and the `?` button keeps the browser's default focus outline like the other focusable controls. The `?` trigger icon matches the prompt text size, and the tooltip body uses the same `text-sm` size as the prompt. The tooltip renders in a fixed `TooltipLayer` portal, centered above its trigger without an arrow; the layer flips below when there isn't room above, stays anchored to the trigger and absorbs top-gutter clearance into its bridge padding so the hover bridge remains contiguous, clamps horizontally to the viewport using the same responsive gutters as the page content, caps its height (scrolling internally) instead of covering the trigger when neither side fits and constrains the tooltip width to the scroll container so classic scrollbars cannot cause horizontal overflow, remains open while the pointer moves onto the tooltip (WCAG 1.4.13 hoverable), tracks the trigger on scroll/resize and via a `ResizeObserver`, and closes when the trigger scrolls out of view. The `?` trigger exposes only tooltip description semantics (`aria-describedby`, present only while the tooltip is open) rather than disclosure attributes (`aria-expanded`/`aria-controls`).
+
+### Changed
+- Reworded the voting screen card-guide tooltip to explain choosing story points, `?`, `⊘` for abstaining, and that votes can change until results are revealed.
+- Switched focus indicators in `CardGuide`, `JoinView`, `Footer`, `LegalPage`, `Imprint`, and `PrivacyPolicy` from `accent` to the theme-aware `accent-text` token so they stay legible in both light and dark modes. This was picked up while reviewing and fixing the card-guide work.
+
+### Removed
+- The unreachable "Voting is locked" hover tooltip on voting cards (cards are only disabled while the voting layer is hidden).
+
+### Fixed
+- Fully qualified all Dockerfile base images with `docker.io/...` (`library/node`, `nginx/nginx-unprivileged`, `library/golang`, `library/alpine`). `nginx/nginx-unprivileged` is not in Podman's short-name alias list, so on hosts without an `unqualified-search-registries` entry in `registries.conf` the frontend build failed with "short-name ... did not resolve to an alias and no containers-registries.conf(5) was found"; Docker and Podman now resolve the same images without host-side configuration. This was picked up while reviewing and fixing the card-guide work.
+
 ## [1.10.21] - 2026-12-17
 
 ### Security

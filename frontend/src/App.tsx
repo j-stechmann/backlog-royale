@@ -21,6 +21,8 @@ function App() {
     isJoined,
     selectedVote,
     setSelectedVote,
+    roundKey,
+    advanceRound,
     state,
     connected,
     connectionError,
@@ -61,6 +63,7 @@ function App() {
   const handleReveal = () => sendAction(ACTIONS.REVEAL);
   const handleReset = () => {
     setSelectedVote(null);
+    advanceRound();
     sendAction(ACTIONS.RESET);
   };
 
@@ -126,6 +129,7 @@ function App() {
                 reveal={state?.reveal || false}
                 onReturnToGame={() => toggleAFK()}
                 users={state?.users || []}
+                roundKey={roundKey}
               />
 
               <PlayerList

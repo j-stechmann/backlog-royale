@@ -14,7 +14,7 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
   const theme = getTheme(value);
 
   return (
-    <div className="relative group m-2">
+    <div className="m-2">
       <button
         onClick={onClick}
         disabled={disabled}
@@ -48,13 +48,6 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
           <CardFace value={value} textClassName="text-2xl sm:text-4xl font-black" iconClassName="w-6 h-6 sm:w-9 sm:h-9" />
         </div>
       </button>
-      
-      {disabled && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-surface-inverse text-content-inverse text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20 shadow-xl border border-glass">
-          Voting is locked
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-surface-inverse" />
-        </div>
-      )}
     </div>
   );
 };

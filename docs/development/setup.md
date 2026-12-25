@@ -6,8 +6,8 @@ The precise toolchain, the commands, and the pitfalls that are easy to trip over
 
 | Tool | Version | Where pinned |
 | :--- | :--- | :--- |
-| Go | **1.27.x** | `backend/go.mod` (`go 1.27.0`), `ci.yml` (`go-version: '1.27.x'`), `backend/Dockerfile` builder (`golang:1.27.4-alpine3.23`) |
-| Node.js | **26** | `ci.yml` (`node-version: 26`), `frontend/Dockerfile` builder (`node:26.15.1-alpine3.25`); jsdom 31 requires `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` (its range also permits 22/24, so the CI/Docker pins are the enforcement) |
+| Go | **1.27.x** | `backend/go.mod` (`go 1.27.0`), `ci.yml` (`go-version: '1.27.x'`), `backend/Dockerfile` builder (`docker.io/library/golang:1.27.4-alpine3.23`) |
+| Node.js | **26** | `ci.yml` (`node-version: 26`), `frontend/Dockerfile` builder (`docker.io/library/node:26.15.1-alpine3.25`); jsdom 31 requires `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` (its range also permits 22/24, so the CI/Docker pins are the enforcement) |
 
 **Go version triangle:** the three Go pins must be bumped *together, by hand*. Dependabot ignores every version update of the `go` directive — a mismatch would silently download a different toolchain via `GOTOOLCHAIN=auto` and desynchronize CI from the Docker build. The full story is [ADR 0011](../adr/0011-go-version-triangle.md).
 

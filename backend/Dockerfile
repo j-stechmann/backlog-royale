@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.27.4-alpine3.23 AS builder
+FROM docker.io/library/golang:1.27.4-alpine3.23 AS builder
 
 WORKDIR /app
 
@@ -14,7 +14,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o backlog-server .
 
 # Final stage
-FROM alpine:3.25.1
+FROM docker.io/library/alpine:3.25.1
 
 WORKDIR /app
 
