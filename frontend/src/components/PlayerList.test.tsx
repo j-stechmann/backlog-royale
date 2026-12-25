@@ -70,7 +70,7 @@ describe('PlayerList', () => {
       <PlayerList
         {...baseProps}
         users={users}
-        isDealer={false}
+        isDealer={true}
         canManageRound={true}
       />
     );
