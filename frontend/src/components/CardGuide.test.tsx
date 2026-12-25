@@ -10,7 +10,8 @@ describe('CardGuide', () => {
     render(<CardGuide />);
 
     const trigger = screen.getByRole('button', { name: 'Card guide' });
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.hasAttribute('aria-expanded')).toBe(false);
+    expect(trigger.hasAttribute('aria-controls')).toBe(false);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
@@ -21,7 +22,6 @@ describe('CardGuide', () => {
     fireEvent.pointerOver(trigger, { pointerType: 'mouse' });
 
     const tooltip = screen.getByRole('tooltip');
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
     const text = tooltipText();
     expect(text).toContain('Choose a number of points for the given story.');
@@ -34,7 +34,6 @@ describe('CardGuide', () => {
 
     fireEvent.pointerOut(trigger, { pointerType: 'mouse' });
     expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens on keyboard focus and closes on blur', () => {

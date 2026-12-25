@@ -55,9 +55,6 @@ describe('VotingPanel', () => {
     rerender(renderPanel({ reveal: true }));
     rerender(renderPanel());
     expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Card guide' }).getAttribute('aria-expanded')
-    ).toBe('false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
     expect(screen.getByRole('tooltip')).toBeDefined();
@@ -65,9 +62,6 @@ describe('VotingPanel', () => {
     rerender(renderPanel({ isDealer: true }));
     rerender(renderPanel());
     expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(
-      screen.getByRole('button', { name: 'Card guide' }).getAttribute('aria-expanded')
-    ).toBe('false');
   });
 
   it('shows the VoteSummary to a regular player after reveal', () => {

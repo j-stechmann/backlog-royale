@@ -100,8 +100,6 @@ export const CardGuide: React.FC = () => {
         ref={triggerRef}
         type="button"
         aria-label="Card guide"
-        aria-expanded={open}
-        aria-controls={tooltipId}
         aria-describedby={tooltipId}
         onClick={handleClick}
         className="relative inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted before:absolute before:-inset-0.5 before:content-[''] transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:ring-2 focus-visible:ring-accent-text"
