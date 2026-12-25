@@ -34,17 +34,17 @@ export const PlayerList: React.FC<PlayerListProps> = ({
       className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden"
     >
       {canManageRound && (
-        <div className="p-4 border-b border-line bg-surface-2/50 flex items-center gap-2">
+        <div className="p-4 border-b border-line bg-surface-2/50 flex flex-col sm:flex-row sm:items-center gap-2">
           <button
             onClick={onReveal}
             disabled={reveal || players.length === 0 || !players.every((u) => u.hasVoted)}
-            className="flex-1 flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
+            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
           >
             <Eye size={18} /> {`Reveal Results (${votedPlayersCount}/${players.length})`}
           </button>
           <button
             onClick={onReset}
-            className="flex-1 flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30"
+            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30"
           >
             <RotateCcw size={18} /> Next Round
           </button>
