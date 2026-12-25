@@ -81,9 +81,9 @@ export const CardGuide: React.FC = () => {
         aria-controls={tooltipId}
         aria-describedby={tooltipId}
         onClick={handleClick}
-        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:ring-2 focus-visible:ring-accent-text"
+        className="relative inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted before:absolute before:-inset-0.5 before:content-[''] transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:ring-2 focus-visible:ring-accent-text"
       >
-        <CircleHelp size={16} strokeWidth={2.25} aria-hidden="true" />
+        <CircleHelp size={14} strokeWidth={2.25} aria-hidden="true" />
       </button>
 
       <div
@@ -102,7 +102,7 @@ export const CardGuide: React.FC = () => {
           <p className="mt-1.5">
             If you wish to abstain from voting for any reason, select{' '}
             <Ban
-              className="inline-block h-3 w-3 align-[-0.2em]"
+              className="inline-block h-3.5 w-3.5 align-[-0.2em]"
               strokeWidth={2.5}
               aria-hidden="true"
             />
