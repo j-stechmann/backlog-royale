@@ -15,7 +15,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ title, intro, onBack, children })
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:text-accent-strong transition-colors mb-8 focus-visible:ring-2 focus-visible:ring-accent rounded"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:text-accent-strong transition-colors mb-8 focus-visible:ring-2 focus-visible:ring-accent-text rounded"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Back

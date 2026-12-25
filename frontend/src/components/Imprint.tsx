@@ -22,7 +22,7 @@ export const Imprint: React.FC<ImprintProps> = ({ onBack }) => {
           Contact:{' '}
           <a
             href="mailto:jonathanstechmann@pm.me"
-            className="text-accent-text hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent rounded"
+            className="text-accent-text hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent-text rounded"
           >
             jonathanstechmann@pm.me
           </a>

@@ -34,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({ className }) => {
           href={legalHref(route)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted hover:text-mid-text focus-visible:ring-2 focus-visible:ring-accent rounded transition-colors"
+          className="text-muted hover:text-mid-text focus-visible:ring-2 focus-visible:ring-accent-text rounded transition-colors"
         >
           {label}
         </a>
