@@ -102,7 +102,7 @@ export const CardGuide: React.FC = () => {
           <p className="mt-1.5">
             If you wish to abstain from voting for any reason, select{' '}
             <Ban
-              className="inline-block h-3.5 w-3.5 align-[-0.2em]"
+              className="inline-block h-3 w-3 align-[-0.2em]"
               strokeWidth={2.5}
               aria-hidden="true"
             />
