@@ -87,12 +87,14 @@ export const CardGuide: React.FC = () => {
       </button>
 
       <div
-        className="absolute right-0 top-full z-20 w-72 max-w-[calc(100vw-4rem)] pt-2"
+        className="absolute right-0 top-full z-20 w-72 max-w-[calc(100vw-4rem)] pt-3 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
         hidden={!open}
       >
         <TooltipSurface
           id={tooltipId}
           role="tooltip"
+          arrow="top"
+          arrowClassName="absolute bottom-full right-0.5 border-8 border-transparent border-b-surface-3 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
           className="rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
         >
           <p>Choose a number of points for the given story.</p>

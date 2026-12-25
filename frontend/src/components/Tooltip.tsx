@@ -1,11 +1,13 @@
 import React from 'react';
 
 interface TooltipSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
-  withArrow?: boolean;
+  arrow?: 'top' | 'bottom';
+  arrowClassName?: string;
 }
 
 export const TooltipSurface: React.FC<TooltipSurfaceProps> = ({
-  withArrow = false,
+  arrow,
+  arrowClassName,
   className = '',
   children,
   ...props
@@ -15,10 +17,17 @@ export const TooltipSurface: React.FC<TooltipSurfaceProps> = ({
     className={`border border-line bg-surface-3 text-content shadow-xl ${className}`.trim()}
   >
     {children}
-    {withArrow && (
+    {arrow && (
       <div
         aria-hidden="true"
-        className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-surface-3"
+        className={
+          arrowClassName ??
+          `absolute left-1/2 -translate-x-1/2 border-8 border-transparent ${
+            arrow === 'top'
+              ? 'bottom-full border-b-surface-3'
+              : 'top-full border-t-surface-3'
+          }`
+        }
       />
     )}
   </div>

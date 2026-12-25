@@ -52,7 +52,7 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
       
       {disabled && (
         <TooltipSurface
-          withArrow
+          arrow="bottom"
           className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20"
         >
           Voting is locked
