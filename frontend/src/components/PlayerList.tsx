@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Eye, RotateCcw } from 'lucide-react';
+import { Eye, RotateCcw } from 'lucide-react';
 import { UserStatus } from './UserStatus';
 import type { User } from '../hooks/useBacklogRoyale';
 import { ROLES } from '../constants';
@@ -29,40 +29,27 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
 
   return (
-    <div className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden">
-      <div className="p-4 border-b border-line bg-surface-2/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center justify-between sm:justify-start gap-4">
-          <div className="flex items-center gap-2">
-            <Users size={20} className="text-accent-text" />
-            <h2 className="font-bold text-content text-sm">Players</h2>
-          </div>
-          <div className="px-3 py-1 bg-accent-soft border border-accent/30 rounded-lg">
-            <span className="text-xs font-bold text-accent-strong">
-              {votedPlayersCount} / {players.length} Voted
-            </span>
-          </div>
+    <section
+      aria-label="Players"
+      className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden"
+    >
+      {canManageRound && (
+        <div className="p-4 border-b border-line bg-surface-2/50 flex flex-col sm:flex-row sm:items-center gap-2">
+          <button
+            onClick={onReveal}
+            disabled={reveal || players.length === 0 || !players.every((u) => u.hasVoted)}
+            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
+          >
+            <Eye size={18} /> {`Reveal Results (${votedPlayersCount}/${players.length})`}
+          </button>
+          <button
+            onClick={onReset}
+            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30"
+          >
+            <RotateCcw size={18} /> Next Round
+          </button>
         </div>
-
-        <div className="flex items-center gap-2">
-          {canManageRound && (
-            <>
-              <button
-                onClick={onReveal}
-                disabled={reveal || players.length === 0 || !players.every((u) => u.hasVoted)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
-              >
-                <Eye size={18} /> Reveal Results
-              </button>
-              <button
-                onClick={onReset}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30"
-              >
-                <RotateCcw size={18} /> Next Round
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+      )}
       <div className="divide-y divide-line">
         {users.map((user) => (
           <div key={user.id} className="p-4 flex justify-between items-center group">
@@ -99,6 +86,6 @@ export const PlayerList: React.FC<PlayerListProps> = ({
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };

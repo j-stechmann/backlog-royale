@@ -76,7 +76,7 @@ Players can step out without leaving the room. Going AFK clears the player's vot
 
 ## Voting progress
 
-The player list header shows `x / y Voted` counting players only (dealer and AFK players are excluded). The "Reveal Results" button is disabled in the UI until every player has voted.
+Voting progress is shown in the "Reveal Results" button as `Reveal Results (N/M)` for whoever can manage the round (dealer, or any non-AFK player when no dealer exists); other viewers see the player list without the round-control header. The count includes players only (dealer and AFK players are excluded). The button is disabled in the UI until every player has voted.
 
 - Implemented by: `frontend/src/components/PlayerList.tsx`, driven by the `hasVoted` flags in each `STATE`.
 - Status: shipped (v0.1.0).
