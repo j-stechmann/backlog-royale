@@ -132,7 +132,7 @@ export const CardGuide: React.FC = () => {
         <TooltipSurface
           id={tooltipId}
           role="tooltip"
-          className="w-72 max-w-[calc(100vw-4rem)] rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
+          className="w-72 max-w-[min(100%,calc(100vw-4rem))] rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
         >
           <p>- Choose your estimated amount of story points by clicking a number.</p>
           <p className="mt-1.5">
