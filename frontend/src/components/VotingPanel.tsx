@@ -3,6 +3,7 @@ import { Card } from './Card';
 import { Coffee, HandHelping } from 'lucide-react';
 import { CARD_VALUES } from '../constants';
 import { VoteSummary } from './VoteSummary';
+import { CardGuide } from './CardGuide';
 import type { User } from '../hooks/useBacklogRoyale';
 
 interface VotingPanelProps {
@@ -88,7 +89,10 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
       >
         <div className="text-center mb-10">
           <h2 ref={voteGridHeadingRef} tabIndex={-1} className="text-2xl font-black text-content-soft mb-2 outline-none">Cast your vote</h2>
-          <p className="text-muted text-sm">Select a card to point this story</p>
+          <div className="inline-flex items-center justify-center gap-1">
+            <p className="text-muted text-sm">Select a card to point this story</p>
+            <CardGuide />
+          </div>
         </div>
 
         <div className="flex flex-wrap justify-center max-w-3xl mx-auto gap-2">

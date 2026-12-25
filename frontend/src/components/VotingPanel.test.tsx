@@ -30,6 +30,9 @@ describe('VotingPanel', () => {
     expect(screen.getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'Voting Summary' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'You are the Dealer' })).toBeNull();
+    const subline = screen.getByText('Select a card to point this story');
+    const guideButton = screen.getByRole('button', { name: 'Card guide' });
+    expect(subline.parentElement?.contains(guideButton)).toBe(true);
   });
 
   it('shows the VoteSummary to a regular player after reveal', () => {

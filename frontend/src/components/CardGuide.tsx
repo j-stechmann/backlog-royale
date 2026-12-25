@@ -1,0 +1,108 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Ban, CircleHelp } from 'lucide-react';
+
+const isHoverPointer = (event: React.PointerEvent) =>
+  event.pointerType !== 'touch' && event.pointerType !== 'pen';
+
+export const CardGuide: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  const hoveredRef = useRef(false);
+  const pinnedRef = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const tooltipId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      pinnedRef.current = false;
+      setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      pinnedRef.current = false;
+      setOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isHoverPointer(event)) return;
+    hoveredRef.current = true;
+    setOpen(true);
+  };
+
+  const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isHoverPointer(event)) return;
+    hoveredRef.current = false;
+    if (!pinnedRef.current) setOpen(false);
+  };
+
+  const handleFocus = () => setOpen(true);
+
+  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (rootRef.current?.contains(event.relatedTarget as Node | null)) return;
+    if (!pinnedRef.current && !hoveredRef.current) setOpen(false);
+  };
+
+  const handleClick = () => {
+    const nextPinned = !pinnedRef.current;
+    pinnedRef.current = nextPinned;
+    setOpen(nextPinned || hoveredRef.current);
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative inline-flex shrink-0"
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    >
+      <button
+        type="button"
+        aria-label="Card guide"
+        aria-expanded={open}
+        aria-controls={tooltipId}
+        aria-describedby={tooltipId}
+        onClick={handleClick}
+        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
+        <CircleHelp size={16} strokeWidth={2.25} aria-hidden="true" />
+      </button>
+
+      <div
+        className="absolute right-0 top-full z-20 w-72 max-w-[calc(100vw-4rem)] pt-2"
+        hidden={!open}
+      >
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className="rounded-xl border border-glass bg-surface-inverse px-4 py-3 text-left text-xs leading-relaxed text-content-inverse shadow-xl"
+        >
+          <p>Choose a number of points for the given story.</p>
+          <p className="mt-1.5">
+            If you're unable to give an estimate due to a lack of information, select ?.
+          </p>
+          <p className="mt-1.5">
+            If you wish to abstain from voting for any reason, select{' '}
+            <Ban
+              className="inline-block h-3.5 w-3.5 align-[-0.2em]"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+            <span className="sr-only">abstain</span>.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
