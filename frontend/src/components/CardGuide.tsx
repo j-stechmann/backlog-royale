@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Ban, CircleHelp } from 'lucide-react';
-import { TooltipSurface } from './Tooltip';
+import { TooltipLayer, TooltipSurface } from './Tooltip';
 
 const isHoverPointer = (event: React.PointerEvent) =>
   event.pointerType !== 'touch' && event.pointerType !== 'pen';
@@ -11,6 +11,7 @@ export const CardGuide: React.FC = () => {
   const focusedRef = useRef(false);
   const pinnedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const tooltipId = useId();
 
   useEffect(() => {
@@ -75,6 +76,7 @@ export const CardGuide: React.FC = () => {
       onBlur={handleBlur}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-label="Card guide"
         aria-expanded={open}
@@ -86,14 +88,11 @@ export const CardGuide: React.FC = () => {
         <CircleHelp size={14} strokeWidth={2.25} aria-hidden="true" />
       </button>
 
-      <div
-        className="absolute bottom-full right-0 z-20 w-72 max-w-[calc(100vw-4rem)] pb-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
-        hidden={!open}
-      >
+      <TooltipLayer open={open} anchorRef={triggerRef}>
         <TooltipSurface
           id={tooltipId}
           role="tooltip"
-          className="rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
+          className="w-72 max-w-[calc(100vw-4rem)] rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
         >
           <p>Choose a number of points for the given story.</p>
           <p className="mt-1.5">
@@ -109,7 +108,7 @@ export const CardGuide: React.FC = () => {
             <span className="sr-only">abstain</span>.
           </p>
         </TooltipSurface>
-      </div>
+      </TooltipLayer>
     </div>
   );
 };

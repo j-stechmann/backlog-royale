@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { getTheme } from '../utils/theme';
 import { CardFace } from './CardFace';
-import { TooltipSurface } from './Tooltip';
+import { TooltipLayer, TooltipSurface } from './Tooltip';
 import { ABSTAIN_VALUE } from '../constants';
 
 interface CardProps {
@@ -13,9 +13,20 @@ interface CardProps {
 
 export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }) => {
   const theme = getTheme(value);
+  const isDisabled = Boolean(disabled);
+  const [hover, setHover] = useState({ hovered: false, disabled: false });
+  const cardRef = useRef<HTMLDivElement>(null);
+  const lockedHovered = isDisabled && hover.disabled === isDisabled && hover.hovered;
 
   return (
-    <div className="relative group m-2">
+    <div
+      ref={cardRef}
+      className="relative group m-2"
+      onMouseEnter={() => {
+        if (isDisabled) setHover({ hovered: true, disabled: isDisabled });
+      }}
+      onMouseLeave={() => setHover({ hovered: false, disabled: isDisabled })}
+    >
       <button
         onClick={onClick}
         disabled={disabled}
@@ -51,9 +62,11 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
       </button>
       
       {disabled && (
-        <TooltipSurface className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20">
-          Voting is locked
-        </TooltipSurface>
+        <TooltipLayer open={lockedHovered} anchorRef={cardRef}>
+          <TooltipSurface className="px-3 py-2 text-xs font-bold rounded-lg whitespace-nowrap">
+            Voting is locked
+          </TooltipSurface>
+        </TooltipLayer>
       )}
     </div>
   );
