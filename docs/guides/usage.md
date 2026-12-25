@@ -40,7 +40,7 @@ When the dealer leaves or a room starts dealer-free, the fallback kicks in autom
 
 ## Tips for facilitators
 
-- **Reveal on everyone's vote:** the Reveal button enables when the button count reaches `N/M` with `N = M` — wait for it to avoid cutting off slow voters.
+- **Reveal on everyone's vote:** the Reveal button enables when it shows `N/M` with `N = M` — wait for it to avoid cutting off slow voters.
 - **Discuss outliers, not the average:** the summary is deliberately a distribution. A `1` next to a `21` is where the interesting conversation is.
 - **Use "?" productively:** a cluster of "?" usually means the story needs to be split or clarified before it can be pointed.
 - **Abstain counts:** "A" keeps the round honest when someone must recuse themselves (e.g. they'll work on the story).
