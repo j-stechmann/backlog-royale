@@ -27,7 +27,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toBeDefined();
+    expect(screen.getByText('Reveal Results (2/2)')).toBeDefined();
     expect(screen.getByText('Next Round')).toBeDefined();
   });
 
@@ -40,7 +40,7 @@ describe('PlayerList', () => {
         canManageRound={false}
       />
     );
-    expect(screen.queryByText('Reveal Results')).toBeNull();
+    expect(screen.queryByText(/Reveal Results/)).toBeNull();
     expect(screen.queryByText('Next Round')).toBeNull();
   });
 
@@ -53,7 +53,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toBeDefined();
+    expect(screen.getByText('Reveal Results (2/2)')).toBeDefined();
     expect(screen.getByText('Next Round')).toBeDefined();
   });
 
@@ -70,7 +70,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toHaveProperty('disabled', true);
+    expect(screen.getByText('Reveal Results (1/2)')).toHaveProperty('disabled', true);
   });
 
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {
@@ -86,7 +86,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    fireEvent.click(screen.getByText('Reveal Results'));
+    fireEvent.click(screen.getByText('Reveal Results (2/2)'));
     expect(onReveal).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Next Round'));
     expect(onReset).toHaveBeenCalledTimes(1);
