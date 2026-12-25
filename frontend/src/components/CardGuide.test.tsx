@@ -48,6 +48,28 @@ describe('CardGuide', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('stays open on pointer leave while the trigger keeps focus', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.focus(trigger);
+    fireEvent.pointerOver(trigger, { pointerType: 'mouse' });
+    fireEvent.pointerOut(trigger, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toBeDefined();
+  });
+
+  it('closes on blur even after a pinning click', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.focus(trigger);
+    fireEvent.click(trigger);
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    fireEvent.blur(trigger);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('toggles on click so touch users can open and close it', () => {
     render(<CardGuide />);
 

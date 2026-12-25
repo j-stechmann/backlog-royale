@@ -1,6 +1,7 @@
 import React from 'react';
 import { getTheme } from '../utils/theme';
 import { CardFace } from './CardFace';
+import { TooltipSurface } from './Tooltip';
 import { ABSTAIN_VALUE } from '../constants';
 
 interface CardProps {
@@ -50,10 +51,12 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
       </button>
       
       {disabled && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-surface-inverse text-content-inverse text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20 shadow-xl border border-glass">
+        <TooltipSurface
+          withArrow
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-20"
+        >
           Voting is locked
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-surface-inverse" />
-        </div>
+        </TooltipSurface>
       )}
     </div>
   );

@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Inline card guide on the voting screen: a small `?` button at the end of the prompt explains that number cards assign story points, `?` is for missing information, and the Ban-icon card is for abstaining. It opens on hover, keyboard focus, or click/tap (click pins it for touch), and closes on pointer leave, blur, Escape, or an outside press.
+- Inline card guide on the voting screen: a small `?` button at the end of the prompt explains that number cards assign story points, `?` is for missing information, and the Ban-icon card is for abstaining. It opens on hover, keyboard focus, or click/tap (click pins it for touch), and closes on pointer leave, blur, Escape, or an outside press. The guide resets on reveal, a new round, or a role change. Both this guide and the card's "Voting is locked" tooltip now share a theme-matched `TooltipSurface` style (`surface-3` background / `content` text) instead of the inverse palette.
+
 
 ## [1.10.21] - 2026-12-17
 

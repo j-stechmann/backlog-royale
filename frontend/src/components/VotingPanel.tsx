@@ -91,7 +91,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
           <h2 ref={voteGridHeadingRef} tabIndex={-1} className="text-2xl font-black text-content-soft mb-2 outline-none">Cast your vote</h2>
           <div className="inline-flex items-center justify-center gap-1">
             <p className="text-muted text-sm">Select a card to point this story</p>
-            <CardGuide />
+            <CardGuide key={view} />
           </div>
         </div>
 

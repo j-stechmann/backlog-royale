@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Ban, CircleHelp } from 'lucide-react';
+import { TooltipSurface } from './Tooltip';
 
 const isHoverPointer = (event: React.PointerEvent) =>
   event.pointerType !== 'touch' && event.pointerType !== 'pen';
@@ -7,6 +8,7 @@ const isHoverPointer = (event: React.PointerEvent) =>
 export const CardGuide: React.FC = () => {
   const [open, setOpen] = useState(false);
   const hoveredRef = useRef(false);
+  const focusedRef = useRef(false);
   const pinnedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
@@ -42,14 +44,19 @@ export const CardGuide: React.FC = () => {
   const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isHoverPointer(event)) return;
     hoveredRef.current = false;
-    if (!pinnedRef.current) setOpen(false);
+    if (!pinnedRef.current && !focusedRef.current) setOpen(false);
   };
 
-  const handleFocus = () => setOpen(true);
+  const handleFocus = () => {
+    focusedRef.current = true;
+    setOpen(true);
+  };
 
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     if (rootRef.current?.contains(event.relatedTarget as Node | null)) return;
-    if (!pinnedRef.current && !hoveredRef.current) setOpen(false);
+    focusedRef.current = false;
+    pinnedRef.current = false;
+    if (!hoveredRef.current) setOpen(false);
   };
 
   const handleClick = () => {
@@ -83,10 +90,10 @@ export const CardGuide: React.FC = () => {
         className="absolute right-0 top-full z-20 w-72 max-w-[calc(100vw-4rem)] pt-2"
         hidden={!open}
       >
-        <div
+        <TooltipSurface
           id={tooltipId}
           role="tooltip"
-          className="rounded-xl border border-glass bg-surface-inverse px-4 py-3 text-left text-xs leading-relaxed text-content-inverse shadow-xl"
+          className="rounded-xl px-4 py-3 text-left text-xs leading-relaxed"
         >
           <p>Choose a number of points for the given story.</p>
           <p className="mt-1.5">
@@ -101,7 +108,7 @@ export const CardGuide: React.FC = () => {
             />
             <span className="sr-only">abstain</span>.
           </p>
-        </div>
+        </TooltipSurface>
       </div>
     </div>
   );
