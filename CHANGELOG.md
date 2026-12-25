@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - The unreachable "Voting is locked" hover tooltip on voting cards (cards are only disabled while the voting layer is hidden).
 
 ### Fixed
+- Kept the hover lift on voting and result cards while fixing the bottom-right number/icon shifting relative to the card. The corner marker now uses an explicit `transform: rotate(180deg)` instead of the `rotate-180` utility, so it stays fixed to its position on the card when the card translates on hover.
 - Fully qualified all Dockerfile base images with `docker.io/...` (`library/node`, `nginx/nginx-unprivileged`, `library/golang`, `library/alpine`). `nginx/nginx-unprivileged` is not in Podman's short-name alias list, so on hosts without an `unqualified-search-registries` entry in `registries.conf` the frontend build failed with "short-name ... did not resolve to an alias and no containers-registries.conf(5) was found"; Docker and Podman now resolve the same images without host-side configuration. This was picked up while reviewing and fixing the card-guide work.
 
 ## [1.10.21] - 2026-12-17

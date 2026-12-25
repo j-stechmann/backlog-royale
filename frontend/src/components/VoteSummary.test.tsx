@@ -35,6 +35,16 @@ describe('VoteSummary', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('keeps the hover lift and rotates bottom markers with an explicit transform', () => {
+    render(<VoteSummary users={mockUsers} />);
+    const card = screen.getAllByTestId('vote-card')[0];
+    expect(card.className).toContain('hover:-translate-y-2');
+    const marker = card.querySelector('.absolute.bottom-2.right-2') as HTMLElement;
+    expect(marker).not.toBeNull();
+    expect(marker.className).not.toContain('rotate-180');
+    expect(marker.style.transform).toBe('rotate(180deg)');
+  });
+
   it('renders the multiplication sign next to counts', () => {
     render(<VoteSummary users={mockUsers} />);
     const symbols = screen.getAllByText('×');
