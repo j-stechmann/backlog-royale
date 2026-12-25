@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Ban, CircleHelp } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import { TooltipLayer, TooltipSurface } from './Tooltip';
 
 const isHoverPointer = (event: React.PointerEvent) =>
@@ -134,18 +134,14 @@ export const CardGuide: React.FC = () => {
           role="tooltip"
           className="w-72 max-w-[calc(100vw-4rem)] rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
         >
-          <p>Choose a number of points for the given story.</p>
+          <p>- Choose your estimated amount of story points by clicking a number.</p>
           <p className="mt-1.5">
-            If you're unable to give an estimate due to a lack of information, select ?.
+            - if you wish to ask a question or think something should be explained, choose
+            ?.
           </p>
+          <p className="mt-1.5">- if you wish to abstain from voting, choose ⊘.</p>
           <p className="mt-1.5">
-            If you wish to abstain from voting for any reason, select{' '}
-            <Ban
-              className="inline-block h-[1em] w-[1em] align-[-0.125em]"
-              strokeWidth={2.5}
-              aria-hidden="true"
-            />
-            <span className="sr-only">abstain</span>.
+            - you may change your vote until the results are revealed.
           </p>
         </TooltipSurface>
       </TooltipLayer>

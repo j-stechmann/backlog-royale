@@ -38,12 +38,15 @@ describe('CardGuide', () => {
     const tooltip = screen.getByRole('tooltip');
     expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
     const text = tooltipText();
-    expect(text).toContain('Choose a number of points for the given story.');
     expect(text).toContain(
-      "If you're unable to give an estimate due to a lack of information, select ?."
+      '- Choose your estimated amount of story points by clicking a number.'
     );
     expect(text).toContain(
-      'If you wish to abstain from voting for any reason, select abstain.'
+      '- if you wish to ask a question or think something should be explained, choose ?.'
+    );
+    expect(text).toContain('- if you wish to abstain from voting, choose ⊘.');
+    expect(text).toContain(
+      '- you may change your vote until the results are revealed.'
     );
 
     fireEvent.pointerOut(trigger, { pointerType: 'mouse' });

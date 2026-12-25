@@ -18,7 +18,7 @@ Anyone with the same room name ends up in the same session — the room name is 
 
 ## Voting
 
-Click any card to vote: **1, 2, 3, 5, 8, 13, 21**, **?** (no idea), or **A** (formally abstain). A small `?` at the end of the voting prompt opens a quick card guide on hover, focus, or tap; click or tap it to pin it open, and click or tap again to close. Your card lifts and locks in; everyone sees that you voted (green checkmark with a subtle bounce) but not *what* you picked. You can change your vote any time before the reveal.
+Click any card to vote: **1, 2, 3, 5, 8, 13, 21**, **?** (no idea), or **A** (formally abstain). A small `?` at the end of the voting prompt opens a quick card guide on hover, focus, or tap; it explains choosing story points by number, `?` for questions, `⊘` for abstaining, and changing your vote until results are revealed. Click or tap it to pin it open, and click or tap again to close. Your card lifts and locks in; everyone sees that you voted (green checkmark with a subtle bounce) but not *what* you picked. You can change your vote any time before the reveal.
 
 Cards are color-banded by size — small estimates are green, mid ones blue, large ones rose, and the oddball cards are gray — so the revealed distribution reads at a glance.
 
