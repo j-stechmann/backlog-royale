@@ -22,17 +22,28 @@ interface TooltipLayerProps {
   children: React.ReactNode;
   gap?: number;
   margin?: number;
+  onPointerEnter?: React.PointerEventHandler<HTMLDivElement>;
+  onPointerLeave?: React.PointerEventHandler<HTMLDivElement>;
 }
+
+// Matches the main content gutters (px-4 / sm:px-6 / lg:px-8).
+const gutterForViewport = (width: number) => (width >= 1024 ? 32 : width >= 640 ? 24 : 16);
 
 export const TooltipLayer: React.FC<TooltipLayerProps> = ({
   open,
   anchorRef,
   children,
   gap = 8,
-  margin = 8,
+  margin,
+  onPointerEnter,
+  onPointerLeave,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [position, setPosition] = useState<{
+    top: number;
+    left: number;
+    placement: 'above' | 'below';
+  } | null>(null);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -46,33 +57,43 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       const c = content.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
+      const edge = margin ?? gutterForViewport(viewportWidth);
 
-      const maxLeft = Math.max(margin, viewportWidth - c.width - margin);
+      const maxLeft = Math.max(edge, viewportWidth - c.width - edge);
       const left = Math.min(
-        Math.max(a.left + a.width / 2 - c.width / 2, margin),
+        Math.max(a.left + a.width / 2 - c.width / 2, edge),
         maxLeft
       );
 
       const above = a.top - gap - c.height;
       const below = a.bottom + gap;
-      const fitsAbove = above >= margin;
-      const fitsBelow = below + c.height <= viewportHeight - margin;
+      const fitsAbove = above >= edge;
+      const fitsBelow = below + c.height <= viewportHeight - edge;
       let top: number;
+      let placement: 'above' | 'below';
+
       if (fitsAbove) {
+        placement = 'above';
         top = above;
       } else if (fitsBelow) {
-        top = below;
+        placement = 'below';
+        top = a.bottom;
       } else {
-        const spaceAbove = a.top - margin;
-        const spaceBelow = viewportHeight - a.bottom - margin;
-        top =
-          spaceAbove >= spaceBelow
-            ? margin
-            : Math.max(margin, viewportHeight - c.height - margin);
+        const spaceAbove = a.top - edge;
+        const spaceBelow = viewportHeight - a.bottom - edge;
+        if (spaceAbove >= spaceBelow) {
+          placement = 'above';
+          top = Math.max(edge, above);
+        } else {
+          placement = 'below';
+          top = Math.max(edge, viewportHeight - edge - c.height - gap);
+        }
       }
 
       setPosition((prev) =>
-        prev && prev.top === top && prev.left === left ? prev : { top, left }
+        prev && prev.top === top && prev.left === left && prev.placement === placement
+          ? prev
+          : { top, left, placement }
       );
     };
 
@@ -98,15 +119,19 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
 
   return createPortal(
     <div
-      ref={contentRef}
-      className="pointer-events-none fixed z-50"
+      data-tooltip-layer=""
+      className="fixed z-50"
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
+        paddingTop: position?.placement === 'below' ? gap : undefined,
+        paddingBottom: position?.placement === 'above' ? gap : undefined,
         visibility: position ? 'visible' : 'hidden',
       }}
     >
-      {children}
+      <div ref={contentRef}>{children}</div>
     </div>,
     document.body
   );

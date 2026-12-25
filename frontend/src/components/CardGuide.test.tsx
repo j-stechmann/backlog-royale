@@ -48,6 +48,22 @@ describe('CardGuide', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('stays open when the pointer moves onto the tooltip and closes when it leaves', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.pointerOver(trigger, { pointerType: 'mouse' });
+    const layer = document.querySelector('[data-tooltip-layer]');
+    expect(layer).not.toBeNull();
+
+    fireEvent.pointerOut(trigger, { pointerType: 'mouse', relatedTarget: layer });
+    fireEvent.pointerOver(layer!, { pointerType: 'mouse' });
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    fireEvent.pointerOut(layer!, { pointerType: 'mouse', relatedTarget: document.body });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('stays open on pointer leave while the trigger keeps focus', () => {
     render(<CardGuide />);
 

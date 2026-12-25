@@ -14,18 +14,42 @@ interface CardProps {
 export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }) => {
   const theme = getTheme(value);
   const isDisabled = Boolean(disabled);
-  const [hover, setHover] = useState({ hovered: false, disabled: false });
+  const [hover, setHover] = useState<{
+    target: 'card' | 'tooltip' | null;
+    disabled: boolean;
+  }>({ target: null, disabled: false });
   const cardRef = useRef<HTMLDivElement>(null);
-  const lockedHovered = isDisabled && hover.disabled === isDisabled && hover.hovered;
+  const lockedHovered =
+    isDisabled && hover.disabled === isDisabled && hover.target !== null;
+
+  const handleCardLeave = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget instanceof Element &&
+      event.relatedTarget.closest('[data-tooltip-layer]') !== null
+    ) {
+      return;
+    }
+    setHover({ target: null, disabled: isDisabled });
+  };
+
+  const handleTooltipLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      cardRef.current?.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    setHover({ target: null, disabled: isDisabled });
+  };
 
   return (
     <div
       ref={cardRef}
       className="relative group m-2"
-      onMouseEnter={() => {
-        if (isDisabled) setHover({ hovered: true, disabled: isDisabled });
-      }}
-      onMouseLeave={() => setHover({ hovered: false, disabled: isDisabled })}
+      onMouseEnter={() =>
+        setHover({ target: isDisabled ? 'card' : null, disabled: isDisabled })
+      }
+      onMouseLeave={handleCardLeave}
     >
       <button
         onClick={onClick}
@@ -62,7 +86,12 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
       </button>
       
       {disabled && (
-        <TooltipLayer open={lockedHovered} anchorRef={cardRef}>
+        <TooltipLayer
+          open={lockedHovered}
+          anchorRef={cardRef}
+          onPointerEnter={() => setHover({ target: 'tooltip', disabled: isDisabled })}
+          onPointerLeave={handleTooltipLeave}
+        >
           <TooltipSurface className="px-3 py-2 text-xs font-bold rounded-lg whitespace-nowrap">
             Voting is locked
           </TooltipSurface>

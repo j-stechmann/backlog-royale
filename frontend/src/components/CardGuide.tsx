@@ -10,6 +10,7 @@ export const CardGuide: React.FC = () => {
   const hoveredRef = useRef(false);
   const focusedRef = useRef(false);
   const pinnedRef = useRef(false);
+  const tooltipHoveredRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const tooltipId = useId();
@@ -20,11 +21,13 @@ export const CardGuide: React.FC = () => {
     const handlePointerDown = (event: PointerEvent) => {
       if (rootRef.current?.contains(event.target as Node)) return;
       pinnedRef.current = false;
+      tooltipHoveredRef.current = false;
       setOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       pinnedRef.current = false;
+      tooltipHoveredRef.current = false;
       setOpen(false);
     };
 
@@ -45,7 +48,25 @@ export const CardGuide: React.FC = () => {
   const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isHoverPointer(event)) return;
     hoveredRef.current = false;
-    if (!pinnedRef.current && !focusedRef.current) setOpen(false);
+    const enteringTooltip =
+      event.relatedTarget instanceof Element &&
+      event.relatedTarget.closest('[data-tooltip-layer]') !== null;
+    if (enteringTooltip) return;
+    if (!pinnedRef.current && !focusedRef.current && !tooltipHoveredRef.current) {
+      setOpen(false);
+    }
+  };
+
+  const handleTooltipPointerEnter = () => {
+    tooltipHoveredRef.current = true;
+  };
+
+  const handleTooltipPointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
+    tooltipHoveredRef.current = false;
+    const enteringRoot =
+      event.relatedTarget instanceof Node && rootRef.current?.contains(event.relatedTarget);
+    if (enteringRoot) return;
+    if (!pinnedRef.current && !focusedRef.current && !hoveredRef.current) setOpen(false);
   };
 
   const handleFocus = () => {
@@ -57,7 +78,7 @@ export const CardGuide: React.FC = () => {
     if (rootRef.current?.contains(event.relatedTarget as Node | null)) return;
     focusedRef.current = false;
     pinnedRef.current = false;
-    if (!hoveredRef.current) setOpen(false);
+    if (!hoveredRef.current && !tooltipHoveredRef.current) setOpen(false);
   };
 
   const handleClick = () => {
@@ -88,7 +109,12 @@ export const CardGuide: React.FC = () => {
         <CircleHelp size={14} strokeWidth={2.25} aria-hidden="true" />
       </button>
 
-      <TooltipLayer open={open} anchorRef={triggerRef}>
+      <TooltipLayer
+        open={open}
+        anchorRef={triggerRef}
+        onPointerEnter={handleTooltipPointerEnter}
+        onPointerLeave={handleTooltipPointerLeave}
+      >
         <TooltipSurface
           id={tooltipId}
           role="tooltip"
