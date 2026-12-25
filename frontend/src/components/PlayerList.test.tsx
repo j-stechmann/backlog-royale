@@ -69,6 +69,7 @@ describe('PlayerList', () => {
     render(
       <PlayerList
         {...baseProps}
+        currentUserID="3"
         users={users}
         isDealer={true}
         canManageRound={true}
