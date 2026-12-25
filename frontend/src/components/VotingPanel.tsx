@@ -81,7 +81,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   }
 
   return (
-    <div className="bg-surface p-8 sm:p-12 rounded-3xl shadow-sm border border-line relative overflow-hidden grid">
+    <div className="bg-surface p-8 sm:p-12 rounded-3xl shadow-sm border border-line relative grid">
       <div
         aria-hidden={!showVoteGrid}
         inert={!showVoteGrid}
