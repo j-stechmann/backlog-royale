@@ -93,7 +93,7 @@ export const CardGuide: React.FC = () => {
         <TooltipSurface
           id={tooltipId}
           role="tooltip"
-          className="rounded-xl px-4 py-3 text-left text-xs leading-relaxed"
+          className="rounded-xl px-4 py-3 text-left text-sm leading-relaxed"
         >
           <p>Choose a number of points for the given story.</p>
           <p className="mt-1.5">
@@ -102,7 +102,7 @@ export const CardGuide: React.FC = () => {
           <p className="mt-1.5">
             If you wish to abstain from voting for any reason, select{' '}
             <Ban
-              className="inline-block h-3.5 w-3.5 align-[-0.2em]"
+              className="inline-block h-[1em] w-[1em] align-[-0.125em]"
               strokeWidth={2.5}
               aria-hidden="true"
             />
