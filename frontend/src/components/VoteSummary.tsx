@@ -59,7 +59,10 @@ export const VoteSummary: React.FC<VoteSummaryProps> = ({ users, headingRef }) =
                 </div>
 
                 {/* Bottom-right corner */}
-                <div className={`absolute bottom-2 right-2 flex flex-col items-center leading-none rotate-180 ${theme.text}`}>
+                <div
+                  className={`absolute bottom-2 right-2 flex flex-col items-center leading-none ${theme.text}`}
+                  style={{ transform: 'rotate(180deg)' }}
+                >
                   <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </div>
 
