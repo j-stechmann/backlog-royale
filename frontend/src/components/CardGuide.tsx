@@ -19,7 +19,11 @@ export const CardGuide: React.FC = () => {
     if (!open) return;
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (rootRef.current?.contains(event.target as Node)) return;
+      const target = event.target;
+      if (target instanceof Node && rootRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[data-tooltip-layer]') !== null) {
+        return;
+      }
       pinnedRef.current = false;
       tooltipHoveredRef.current = false;
       setOpen(false);
@@ -106,7 +110,7 @@ export const CardGuide: React.FC = () => {
         ref={triggerRef}
         type="button"
         aria-label="Card guide"
-        aria-describedby={tooltipId}
+        aria-describedby={open ? tooltipId : undefined}
         onClick={handleClick}
         className="relative inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-muted before:absolute before:-inset-0.5 before:content-[''] transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:ring-2 focus-visible:ring-accent-text"
       >

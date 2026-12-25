@@ -14,6 +14,7 @@ interface VotingPanelProps {
   reveal: boolean;
   onReturnToGame: () => void;
   users: User[];
+  roundKey?: number;
 }
 
 const layerBase =
@@ -29,6 +30,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   reveal,
   onReturnToGame,
   users,
+  roundKey = 0,
 }) => {
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
   const dealerHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -91,7 +93,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
           <h2 ref={voteGridHeadingRef} tabIndex={-1} className="text-2xl font-black text-content-soft mb-2 outline-none">Cast your vote</h2>
           <div className="inline-flex items-center justify-center gap-1">
             <p className="text-muted text-sm">Select a card to point this story</p>
-            <CardGuide key={view} />
+            <CardGuide key={`${view}-${roundKey}`} />
           </div>
         </div>
 

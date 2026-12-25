@@ -59,7 +59,6 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
     if (!open) return;
 
     let dismissed = false;
-    let frame: number | null = null;
 
     const update = () => {
       if (dismissed) return;
@@ -113,7 +112,8 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
           top = Math.max(edge, above);
         } else {
           placement = 'below';
-          top = Math.max(edge, viewportHeight - edge - c.height - gap);
+          const maxTop = viewportHeight - edge - c.height - gap;
+          top = Math.max(edge, Math.min(a.bottom, maxTop));
         }
       }
 
@@ -133,7 +133,6 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
     update();
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
-    document.addEventListener('scroll', update, true);
 
     let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
@@ -142,23 +141,9 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       if (anchorRef.current) observer.observe(anchorRef.current);
     }
 
-    const scheduleFrame = () => {
-      if (typeof requestAnimationFrame !== 'function' || dismissed) return;
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        update();
-        scheduleFrame();
-      });
-    };
-    scheduleFrame();
-
     return () => {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
-      document.removeEventListener('scroll', update, true);
-      if (frame !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(frame);
-      }
       observer?.disconnect();
     };
   }, [open, anchorRef, gap, margin]);

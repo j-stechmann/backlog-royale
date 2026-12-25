@@ -62,6 +62,12 @@ describe('VotingPanel', () => {
     rerender(renderPanel({ isDealer: true }));
     rerender(renderPanel());
     expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    rerender(renderPanel({ roundKey: 1 }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('shows the VoteSummary to a regular player after reveal', () => {

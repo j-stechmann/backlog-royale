@@ -25,6 +25,7 @@ describe('CardGuide', () => {
     const trigger = screen.getByRole('button', { name: 'Card guide' });
     expect(trigger.hasAttribute('aria-expanded')).toBe(false);
     expect(trigger.hasAttribute('aria-controls')).toBe(false);
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
@@ -135,6 +136,16 @@ describe('CardGuide', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('stays open on a pointer press inside the tooltip', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.click(trigger);
+    const tooltip = screen.getByRole('tooltip');
+    fireEvent.pointerDown(tooltip);
+    expect(screen.getByRole('tooltip')).toBeDefined();
+  });
+
   it('repositions on scroll and closes when the trigger scrolls out of view', () => {
     render(<CardGuide />);
 
@@ -156,5 +167,23 @@ describe('CardGuide', () => {
     anchorRect = rect(-50, 400, 20, 20);
     fireEvent.scroll(window);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('keeps the tooltip below a trigger near the top edge', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.click(trigger);
+    const layer = document.querySelector('[data-tooltip-layer]') as HTMLElement;
+    const contentWrapper = layer.firstElementChild as HTMLElement;
+
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect(0, 400, 20, 20));
+    vi.spyOn(contentWrapper, 'getBoundingClientRect').mockReturnValue(
+      rect(0, 0, 288, 100)
+    );
+
+    fireEvent.scroll(window);
+    expect(layer.style.top).toBe('32px');
+    expect(layer.style.left).toBe('266px');
   });
 });
