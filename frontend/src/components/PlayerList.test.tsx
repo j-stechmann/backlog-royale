@@ -42,6 +42,8 @@ describe('PlayerList', () => {
     );
     expect(screen.queryByText(/Reveal Results/)).toBeNull();
     expect(screen.queryByText('Next Round')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('region', { name: 'Players' })).toBeDefined();
   });
 
   it('shows Reveal Results and Next Round buttons for a player when no dealer is present', () => {

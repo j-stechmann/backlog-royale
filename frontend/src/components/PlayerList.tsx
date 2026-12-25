@@ -29,7 +29,10 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
 
   return (
-    <div className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden">
+    <section
+      aria-label="Players"
+      className="bg-surface rounded-2xl shadow-sm border border-line overflow-hidden"
+    >
       {canManageRound && (
         <div className="p-4 border-b border-line bg-surface-2/50 flex items-center gap-2">
           <button
@@ -83,6 +86,6 @@ export const PlayerList: React.FC<PlayerListProps> = ({
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 };
