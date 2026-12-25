@@ -59,6 +59,24 @@ describe('PlayerList', () => {
     expect(screen.getByText('Next Round')).toBeDefined();
   });
 
+  it('counts only players in the voting progress label', () => {
+    const users: User[] = [
+      { id: '1', name: 'Alice', role: ROLES.PLAYER, hasVoted: true, vote: '5' },
+      { id: '2', name: 'Bob', role: ROLES.PLAYER, hasVoted: false },
+      { id: '3', name: 'Dave', role: ROLES.DEALER, hasVoted: true, vote: '8' },
+      { id: '4', name: 'Eve', role: ROLES.AFK, hasVoted: true, vote: '3' },
+    ];
+    render(
+      <PlayerList
+        {...baseProps}
+        users={users}
+        isDealer={false}
+        canManageRound={true}
+      />
+    );
+    expect(screen.getByText('Reveal Results (1/2)')).toHaveProperty('disabled', true);
+  });
+
   it('disables Reveal Results until all players have voted', () => {
     const players: User[] = [
       { id: '1', name: 'Alice', role: ROLES.PLAYER, hasVoted: true, vote: '5' },
