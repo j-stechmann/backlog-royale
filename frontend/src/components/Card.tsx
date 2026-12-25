@@ -89,6 +89,7 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
         <TooltipLayer
           open={lockedHovered}
           anchorRef={cardRef}
+          onDismiss={() => setHover({ target: null, disabled: isDisabled })}
           onPointerEnter={() => setHover({ target: 'tooltip', disabled: isDisabled })}
           onPointerLeave={handleTooltipLeave}
         >

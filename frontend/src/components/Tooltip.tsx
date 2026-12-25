@@ -22,8 +22,15 @@ interface TooltipLayerProps {
   children: React.ReactNode;
   gap?: number;
   margin?: number;
+  onDismiss?: () => void;
   onPointerEnter?: React.PointerEventHandler<HTMLDivElement>;
   onPointerLeave?: React.PointerEventHandler<HTMLDivElement>;
+}
+
+interface TooltipPosition {
+  top: number;
+  left: number;
+  placement: 'above' | 'below';
 }
 
 // Matches the main content gutters (px-4 / sm:px-6 / lg:px-8).
@@ -35,20 +42,28 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
   children,
   gap = 8,
   margin,
+  onDismiss,
   onPointerEnter,
   onPointerLeave,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{
-    top: number;
-    left: number;
-    placement: 'above' | 'below';
-  } | null>(null);
+  const dismissRef = useRef(onDismiss);
+  const lastPositionRef = useRef<TooltipPosition | null>(null);
+  const [position, setPosition] = useState<TooltipPosition | null>(null);
+
+  useLayoutEffect(() => {
+    dismissRef.current = onDismiss;
+  });
 
   useLayoutEffect(() => {
     if (!open) return;
 
+    let dismissed = false;
+    let frame: number | null = null;
+
     const update = () => {
+      if (dismissed) return;
+
       const anchor = anchorRef.current;
       const content = contentRef.current;
       if (!anchor || !content) return;
@@ -57,6 +72,18 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       const c = content.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
+
+      if (
+        a.bottom < 0 ||
+        a.top > viewportHeight ||
+        a.right < 0 ||
+        a.left > viewportWidth
+      ) {
+        dismissed = true;
+        dismissRef.current?.();
+        return;
+      }
+
       const edge = margin ?? gutterForViewport(viewportWidth);
 
       const maxLeft = Math.max(edge, viewportWidth - c.width - edge);
@@ -67,8 +94,8 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
 
       const above = a.top - gap - c.height;
       const below = a.bottom + gap;
-      const fitsAbove = above >= edge;
-      const fitsBelow = below + c.height <= viewportHeight - edge;
+      const fitsAbove = above >= edge && above + c.height <= viewportHeight - edge;
+      const fitsBelow = below >= edge && below + c.height <= viewportHeight - edge;
       let top: number;
       let placement: 'above' | 'below';
 
@@ -90,16 +117,23 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         }
       }
 
-      setPosition((prev) =>
-        prev && prev.top === top && prev.left === left && prev.placement === placement
-          ? prev
-          : { top, left, placement }
-      );
+      const prev = lastPositionRef.current;
+      if (
+        !prev ||
+        prev.top !== top ||
+        prev.left !== left ||
+        prev.placement !== placement
+      ) {
+        const next = { top, left, placement };
+        lastPositionRef.current = next;
+        setPosition(next);
+      }
     };
 
     update();
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
+    document.addEventListener('scroll', update, true);
 
     let observer: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
@@ -108,9 +142,23 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       if (anchorRef.current) observer.observe(anchorRef.current);
     }
 
+    const scheduleFrame = () => {
+      if (typeof requestAnimationFrame !== 'function' || dismissed) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        update();
+        scheduleFrame();
+      });
+    };
+    scheduleFrame();
+
     return () => {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
+      document.removeEventListener('scroll', update, true);
+      if (frame !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(frame);
+      }
       observer?.disconnect();
     };
   }, [open, anchorRef, gap, margin]);

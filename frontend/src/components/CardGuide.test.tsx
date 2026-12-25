@@ -1,9 +1,22 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CardGuide } from './CardGuide';
 
 const tooltipText = () =>
   (screen.getByRole('tooltip').textContent ?? '').replace(/\s+/g, ' ').trim();
+
+const rect = (top: number, left: number, width: number, height: number) =>
+  ({
+    top,
+    left,
+    width,
+    height,
+    bottom: top + height,
+    right: left + width,
+    x: left,
+    y: top,
+    toJSON: () => ({}),
+  }) as DOMRect;
 
 describe('CardGuide', () => {
   it('is closed initially', () => {
@@ -119,6 +132,29 @@ describe('CardGuide', () => {
 
     fireEvent.click(trigger);
     fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('repositions on scroll and closes when the trigger scrolls out of view', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.click(trigger);
+    const layer = document.querySelector('[data-tooltip-layer]') as HTMLElement;
+    const contentWrapper = layer.firstElementChild as HTMLElement;
+
+    let anchorRect = rect(200, 400, 20, 20);
+    vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchorRect);
+    vi.spyOn(contentWrapper, 'getBoundingClientRect').mockReturnValue(
+      rect(0, 0, 288, 100)
+    );
+
+    fireEvent.scroll(window);
+    expect(layer.style.top).toBe('92px');
+    expect(layer.style.left).toBe('266px');
+
+    anchorRect = rect(-50, 400, 20, 20);
+    fireEvent.scroll(window);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

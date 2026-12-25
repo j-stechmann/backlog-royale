@@ -87,6 +87,12 @@ export const CardGuide: React.FC = () => {
     setOpen(nextPinned || hoveredRef.current);
   };
 
+  const handleDismiss = () => {
+    pinnedRef.current = false;
+    tooltipHoveredRef.current = false;
+    setOpen(false);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -110,6 +116,7 @@ export const CardGuide: React.FC = () => {
       <TooltipLayer
         open={open}
         anchorRef={triggerRef}
+        onDismiss={handleDismiss}
         onPointerEnter={handleTooltipPointerEnter}
         onPointerLeave={handleTooltipPointerLeave}
       >
