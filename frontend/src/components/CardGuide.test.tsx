@@ -204,6 +204,28 @@ describe('CardGuide', () => {
     expect(layer.style.left).toBe('266px');
   });
 
+  it('places the tooltip directly above a trigger near the bottom edge', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.click(trigger);
+    const layer = document.querySelector('[data-tooltip-layer]') as HTMLElement;
+    const contentWrapper = layer.firstElementChild as HTMLElement;
+
+    // jsdom's default viewport is 1024x768, so the bottom gutter is 32px.
+    // The anchor is within 24px of the bottom edge (above the gutter would fail
+    // a bottom-edge check), but the 100px tooltip still fits above it.
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect(750, 400, 20, 18));
+    vi.spyOn(contentWrapper, 'getBoundingClientRect').mockReturnValue(
+      rect(0, 0, 288, 100)
+    );
+
+    fireEvent.scroll(window);
+    expect(layer.style.top).toBe('642px');
+    expect(layer.style.left).toBe('266px');
+    expect(contentWrapper.style.maxHeight).toBe('');
+  });
+
   it('clamps the tooltip height instead of covering the trigger on short viewports', () => {
     const innerWidth = window.innerWidth;
     const innerHeight = window.innerHeight;

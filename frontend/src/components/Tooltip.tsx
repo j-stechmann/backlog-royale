@@ -95,8 +95,9 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       // scrollHeight is the unclamped height when maxHeight is applied.
       const contentHeight = Math.max(c.height, content.scrollHeight);
       const above = a.top - gap - contentHeight;
-      const fitsAbove =
-        above >= edge && above + contentHeight <= viewportHeight - edge;
+      // An above placement ends at `a.top - gap`, which is below the viewport
+      // bottom whenever the anchor is visible; only the top gutter matters.
+      const fitsAbove = above >= edge;
 
       // Below content starts at a.bottom + gap; shift down enough to clear the top gutter.
       const belowLayerTop = Math.max(a.bottom, edge - gap);
