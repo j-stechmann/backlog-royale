@@ -86,9 +86,14 @@ export const CardGuide: React.FC = () => {
   };
 
   const handleClick = () => {
-    const nextPinned = !pinnedRef.current;
-    pinnedRef.current = nextPinned;
-    setOpen(nextPinned || hoveredRef.current);
+    if (pinnedRef.current) {
+      pinnedRef.current = false;
+      tooltipHoveredRef.current = false;
+      setOpen(false);
+      return;
+    }
+    pinnedRef.current = true;
+    setOpen(true);
   };
 
   const handleDismiss = () => {

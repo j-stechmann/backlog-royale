@@ -26,7 +26,7 @@ The standard Fibonacci set **1, 2, 3, 5, 8, 13, 21**, plus:
 
 Cards render in a playing-card style with value-band colors (emerald ≤3, blue ≤8, rose ≤21, gray for "?"/"A") and hover lift; the selected card lifts higher with a ring. The abstain card is drawn with a Ban icon and is centralized as `ABSTAIN_VALUE` in `frontend/src/constants.ts`.
 
-A small `?` button at the end of the voting prompt opens an inline card guide on hover, keyboard focus, or click/tap. It explains that number cards assign story points, `?` means there is not enough information to estimate, and the Ban icon means abstaining. The guide stays open on click for touch users and closes on pointer leave, blur, Escape, or an outside press. It starts closed again after a reveal, a new round, or a role change.
+A small `?` button at the end of the voting prompt opens an inline card guide on hover, keyboard focus, or click/tap. It explains that number cards assign story points, `?` means there is not enough information to estimate, and the Ban icon means abstaining. Clicking or tapping pins the guide open and clicking/tapping again closes it; it also closes on pointer leave, blur, Escape, or an outside press. It starts closed again after a reveal, a new round, or a role change.
 
 - Implemented by: `frontend/src/components/Card.tsx`, `CardFace.tsx`, `CardGuide.tsx`, `frontend/src/utils/theme.ts`.
 - The valid vote set is enforced server-side in `backend/room.go` (`allowedVotes`).

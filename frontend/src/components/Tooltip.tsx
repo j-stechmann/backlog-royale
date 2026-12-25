@@ -31,6 +31,7 @@ interface TooltipPosition {
   top: number;
   left: number;
   placement: 'above' | 'below';
+  maxHeight?: number;
 }
 
 // Matches the main content gutters (px-4 / sm:px-6 / lg:px-8).
@@ -91,29 +92,42 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         maxLeft
       );
 
-      const above = a.top - gap - c.height;
-      const below = a.bottom + gap;
-      const fitsAbove = above >= edge && above + c.height <= viewportHeight - edge;
-      const fitsBelow = below >= edge && below + c.height <= viewportHeight - edge;
+      // scrollHeight is the unclamped height when maxHeight is applied.
+      const contentHeight = Math.max(c.height, content.scrollHeight);
+      const above = a.top - gap - contentHeight;
+      const fitsAbove =
+        above >= edge && above + contentHeight <= viewportHeight - edge;
+
+      // Below content starts at a.bottom + gap; shift down enough to clear the top gutter.
+      const belowLayerTop = Math.max(a.bottom, edge - gap);
+      const belowContentTop = belowLayerTop + gap;
+      const fitsBelow =
+        belowContentTop >= edge &&
+        belowContentTop + contentHeight <= viewportHeight - edge;
+
       let top: number;
       let placement: 'above' | 'below';
+      let maxHeight: number | undefined;
 
       if (fitsAbove) {
         placement = 'above';
         top = above;
       } else if (fitsBelow) {
         placement = 'below';
-        top = a.bottom;
+        top = belowLayerTop;
       } else {
-        const spaceAbove = a.top - edge;
-        const spaceBelow = viewportHeight - a.bottom - edge;
+        // Neither side fits: pick the roomier side, keep clear of the anchor,
+        // and clamp the content height so it scrolls instead of covering the trigger.
+        const spaceAbove = Math.max(0, a.top - gap - edge);
+        const spaceBelow = Math.max(0, viewportHeight - edge - belowContentTop);
         if (spaceAbove >= spaceBelow) {
           placement = 'above';
-          top = Math.max(edge, above);
+          maxHeight = spaceAbove;
+          top = a.top - gap - maxHeight;
         } else {
           placement = 'below';
-          const maxTop = viewportHeight - edge - c.height - gap;
-          top = Math.max(edge, Math.min(a.bottom, maxTop));
+          maxHeight = spaceBelow;
+          top = belowLayerTop;
         }
       }
 
@@ -122,9 +136,10 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         !prev ||
         prev.top !== top ||
         prev.left !== left ||
-        prev.placement !== placement
+        prev.placement !== placement ||
+        prev.maxHeight !== maxHeight
       ) {
-        const next = { top, left, placement };
+        const next = { top, left, placement, maxHeight };
         lastPositionRef.current = next;
         setPosition(next);
       }
@@ -164,7 +179,15 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         visibility: position ? 'visible' : 'hidden',
       }}
     >
-      <div ref={contentRef}>{children}</div>
+      <div
+        ref={contentRef}
+        style={{
+          maxHeight: position?.maxHeight,
+          overflowY: position?.maxHeight === undefined ? undefined : 'auto',
+        }}
+      >
+        {children}
+      </div>
     </div>,
     document.body
   );

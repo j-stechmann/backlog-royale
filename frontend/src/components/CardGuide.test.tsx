@@ -123,6 +123,23 @@ describe('CardGuide', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
+  it('closes on a second click even while the pointer is still over the trigger', () => {
+    render(<CardGuide />);
+
+    const trigger = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.pointerOver(trigger, { pointerType: 'mouse' });
+    // A mouse click also focuses the button before the click event fires.
+    fireEvent.focus(trigger);
+    fireEvent.click(trigger);
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.pointerOut(trigger, { pointerType: 'mouse' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('closes on Escape and on a pointer press outside', () => {
     render(<CardGuide />);
 
@@ -183,7 +200,44 @@ describe('CardGuide', () => {
     );
 
     fireEvent.scroll(window);
-    expect(layer.style.top).toBe('32px');
+    expect(layer.style.top).toBe('24px');
     expect(layer.style.left).toBe('266px');
+  });
+
+  it('clamps the tooltip height instead of covering the trigger on short viewports', () => {
+    const innerWidth = window.innerWidth;
+    const innerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 360, configurable: true });
+
+    try {
+      render(<CardGuide />);
+
+      const trigger = screen.getByRole('button', { name: 'Card guide' });
+      fireEvent.click(trigger);
+      const layer = document.querySelector('[data-tooltip-layer]') as HTMLElement;
+      const contentWrapper = layer.firstElementChild as HTMLElement;
+
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+        rect(180, 100, 20, 20)
+      );
+      vi.spyOn(contentWrapper, 'getBoundingClientRect').mockReturnValue(
+        rect(0, 0, 288, 190)
+      );
+
+      fireEvent.scroll(window);
+
+      // Space above (156px) beats space below (136px): place above, clamped to the top gutter.
+      expect(layer.style.top).toBe('16px');
+      expect(contentWrapper.style.maxHeight).toBe('156px');
+      expect(contentWrapper.style.overflowY).toBe('auto');
+      // Content bottom stays above the trigger: 16 + 156 = 172 < anchor top 180.
+      const contentTop = parseFloat(layer.style.top);
+      const contentBottom = contentTop + parseFloat(contentWrapper.style.maxHeight);
+      expect(contentBottom).toBeLessThanOrEqual(180 - 8);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
+    }
   });
 });
