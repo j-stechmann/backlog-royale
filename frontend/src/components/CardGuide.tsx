@@ -81,7 +81,7 @@ export const CardGuide: React.FC = () => {
         aria-controls={tooltipId}
         aria-describedby={tooltipId}
         onClick={handleClick}
-        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:text-accent-text focus-visible:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <CircleHelp size={16} strokeWidth={2.25} aria-hidden="true" />
       </button>
