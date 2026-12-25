@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Inline card guide on the voting screen: a small `?` button at the end of the prompt explains that number cards assign story points, `?` is for missing information, and the Ban-icon card is for abstaining. It opens on hover, keyboard focus, or click/tap (click pins it for touch), and closes on pointer leave, blur, Escape, or an outside press. The guide resets on reveal, a new round, or a role change. Both this guide and the card's "Voting is locked" tooltip now share a theme-matched `TooltipSurface` style (`surface-3` background / `content` text) instead of the inverse palette.
 
+### Fixed
+- Fully qualified all Dockerfile base images with `docker.io/...` (`library/node`, `nginx/nginx-unprivileged`, `library/golang`, `library/alpine`). `nginx/nginx-unprivileged` is not in Podman's short-name alias list, so on hosts without an `unqualified-search-registries` entry in `registries.conf` the frontend build failed with "short-name ... did not resolve to an alias and no containers-registries.conf(5) was found"; Docker and Podman now resolve the same images without host-side configuration.
 
 ## [1.10.21] - 2026-12-17
 

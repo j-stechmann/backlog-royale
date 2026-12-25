@@ -1,5 +1,5 @@
 # Build stage
-FROM node:26.15.1-alpine3.25 AS builder
+FROM docker.io/library/node:26.15.1-alpine3.25 AS builder
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ COPY . .
 RUN npm run build
 
 # Final stage (Nginx to serve static files, unprivileged)
-FROM nginx/nginx-unprivileged:1.31.11-alpine3.24
+FROM docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24
 
 # Copy built assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
