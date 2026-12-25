@@ -189,7 +189,7 @@ describe('CardGuide', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
-  it('keeps the tooltip below a trigger near the top edge', () => {
+  it('keeps the tooltip below a trigger near the top edge with a contiguous hover bridge', () => {
     render(<CardGuide />);
 
     const trigger = screen.getByRole('button', { name: 'Card guide' });
@@ -203,7 +203,10 @@ describe('CardGuide', () => {
     );
 
     fireEvent.scroll(window);
-    expect(layer.style.top).toBe('24px');
+    // The layer starts at the anchor's bottom edge (20px), then pads 12px down
+    // to clear the 32px top gutter. The bridge spans the full gap to the content.
+    expect(layer.style.top).toBe('20px');
+    expect(layer.style.paddingTop).toBe('12px');
     expect(layer.style.left).toBe('266px');
   });
 
