@@ -23,7 +23,6 @@ function App() {
     setSelectedVote,
     roundKey,
     state,
-    connected,
     ready,
     connectionError,
     sendAction,
@@ -111,7 +110,7 @@ function App() {
         <div className="flex-1 bg-base pb-4">
           <Header
             roomID={roomID}
-            connected={connected}
+            ready={ready}
             connectionError={connectionError}
             isAFK={isAFK}
             isDealer={isDealer}

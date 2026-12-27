@@ -5,7 +5,7 @@ import type { ThemeMode } from '../hooks/useTheme';
 
 const renderHeader = ({
   roomID = 'engineering-sprint-21',
-  connected = true,
+  ready = true,
   connectionError = null as string | null,
   isAFK = false,
   isDealer = false,
@@ -18,7 +18,7 @@ const renderHeader = ({
   render(
     <Header
       roomID={roomID}
-      connected={connected}
+      ready={ready}
       connectionError={connectionError}
       isAFK={isAFK}
       isDealer={isDealer}
@@ -68,23 +68,23 @@ describe('Header', () => {
     expect(screen.getByTestId('room-id').textContent).toBe('my-room');
   });
 
-  it('shows the Live pill when connected and Reconnecting when not', () => {
-    renderHeader({ connected: true });
+  it('shows the Live pill only when ready and Reconnecting otherwise', () => {
+    renderHeader({ ready: true });
     const pill = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;
     expect(pill.textContent).toContain('Live');
 
     cleanup();
-    renderHeader({ connected: false });
-    const pillDisconnected = screen
+    renderHeader({ ready: false });
+    const pillNotReady = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;
-    expect(pillDisconnected.textContent).toContain('Reconnecting...');
+    expect(pillNotReady.textContent).toContain('Reconnecting...');
   });
 
   it('shows the connection error in the pill instead of Reconnecting', () => {
-    renderHeader({ connected: false, connectionError: 'Could not reach the room.' });
+    renderHeader({ ready: false, connectionError: 'Could not reach the room.' });
     const pill = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;
