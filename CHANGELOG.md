@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Round boundaries are now explicit: `STATE` carries a server-owned `round` that increases on every accepted `RESET`, even when the resulting room is already empty and unrevealed. The frontend scopes the selected card and round-local UI such as the card guide to room + round instead of inferring resets from vote-count or reveal transitions, and a local reset no longer advances its own counter. Remote empty resets now close the guide and clear the selection, while unrelated transitions no longer do. The protocol field is documented in the [protocol reference](docs/reference/protocol.md).
+
 ## [1.11.0] - 2026-12-27
 
 ### Added

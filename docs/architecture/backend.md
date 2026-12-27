@@ -38,11 +38,12 @@ type Room struct {
     participants map[string]string  // player ID -> vote ("" = not voted)
     isRevealed   bool
     dealerID     string
+    round        int                // incremented by each accepted RESET
     // channels: register, unregister, evict, broadcast
 }
 ```
 
-Game state (`participants`, `isRevealed`, `dealerID`) is guarded by `Room.mu`. Membership (`clients`) is *not* guarded by it — it is owned exclusively by the `Run` goroutine. The full rules are in [Concurrency model](concurrency.md).
+Game state (`participants`, `isRevealed`, `dealerID`, `round`) is guarded by `Room.mu`. Membership (`clients`) is *not* guarded by it — it is owned exclusively by the `Run` goroutine. The full rules are in [Concurrency model](concurrency.md).
 
 Only **players** appear in `participants`. The dealer does not vote; AFK players are removed; the "A" (Abstain) card **is** stored as a vote and counts toward `HasVoted`. Users are sorted alphabetically (case-insensitive) in every broadcast.
 
@@ -59,6 +60,7 @@ A wrapper around one WebSocket connection: `ID` (server-generated), `name` (from
 type RoomState struct {
     Type     string `json:"type"`      // always "STATE"
     ID       string `json:"id"`        // room ID
+    Round    int    `json:"round"`     // increments on accepted RESET
     Users    []User `json:"users"`
     Reveal   bool   `json:"reveal"`
     DealerID string `json:"dealerId"`

@@ -40,10 +40,6 @@ Full list and rationale in [Game rules → Known gaps](../product/game-rules.md#
 
 Invalid or unauthorized actions fail silently: the server logs them, but the offending client receives no negative acknowledgment — only the next `STATE` re-asserting reality ([Protocol](../reference/protocol.md)).
 
-### Client-side reset heuristic
-
-The reset signal is inferred from state transitions (voted-count drop or reveal flip) rather than a dedicated protocol event; worst case it clears one local card selection ([Frontend](frontend.md#derived-state-reset-heuristic)).
-
 ### Fixed 3 s reconnect, no backoff or jitter
 
 Simple and predictable; the server's per-IP limiter (burst 10) tolerates small fleets retrying simultaneously. Would need revisiting for large deployments.

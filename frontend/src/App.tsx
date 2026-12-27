@@ -22,7 +22,6 @@ function App() {
     selectedVote,
     setSelectedVote,
     roundKey,
-    advanceRound,
     state,
     connected,
     connectionError,
@@ -61,11 +60,7 @@ function App() {
   };
 
   const handleReveal = () => sendAction(ACTIONS.REVEAL);
-  const handleReset = () => {
-    setSelectedVote(null);
-    advanceRound();
-    sendAction(ACTIONS.RESET);
-  };
+  const handleReset = () => sendAction(ACTIONS.RESET);
 
   const toggleAFK = (targetID?: string) => {
     sendAction(ACTIONS.TOGGLE_AFK, targetID ? { userId: targetID } : {});

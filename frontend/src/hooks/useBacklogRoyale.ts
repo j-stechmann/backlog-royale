@@ -13,6 +13,7 @@ export interface User {
 export interface RoomState {
   type: string;
   id: string;
+  round: number;
   users: User[];
   reveal: boolean;
   dealerId: string;

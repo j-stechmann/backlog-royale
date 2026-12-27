@@ -43,6 +43,7 @@ type Room struct {
 	isRevealed   bool
 	participants map[string]string // ID -> Vote
 	dealerID     string
+	round        int
 }
 
 func NewRoom(id string, hub *Hub) *Room {
@@ -66,6 +67,7 @@ type WelcomeMessage struct {
 type RoomState struct {
 	Type     string `json:"type"`
 	ID       string `json:"id"`
+	Round    int    `json:"round"`
 	Users    []User `json:"users"`
 	Reveal   bool   `json:"reveal"`
 	DealerID string `json:"dealerId"`
@@ -177,6 +179,7 @@ func (r *Room) handleReveal(client *Client) {
 func (r *Room) handleReset(client *Client) {
 	if client.ID == r.dealerID || (r.dealerID == "" && client.role == RolePlayer) {
 		r.isRevealed = false
+		r.round++
 		for k := range r.participants {
 			r.participants[k] = ""
 		}
@@ -248,6 +251,7 @@ func (r *Room) broadcastStateLocked() {
 	state := RoomState{
 		Type:     MessageTypeState,
 		ID:       r.ID,
+		Round:    r.round,
 		Users:    users,
 		Reveal:   r.isRevealed,
 		DealerID: r.dealerID,

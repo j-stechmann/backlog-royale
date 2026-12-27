@@ -39,6 +39,41 @@ func TestRoomVoting(t *testing.T) {
 	if room.participants[client1.ID] != "" {
 		t.Error("expected Alice's vote to be cleared after reset")
 	}
+	if room.round != 1 {
+		t.Errorf("expected reset to advance round to 1, got %d", room.round)
+	}
+}
+
+func TestRoundAdvancesOnlyOnAcceptedReset(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("test-room", hub)
+
+	dealer := &Client{ID: "1", name: "Alice", role: RoleDealer, send: make(chan []byte, 10)}
+	player := &Client{ID: "2", name: "Bob", role: RolePlayer, send: make(chan []byte, 10)}
+	room.clients[dealer.ID] = dealer
+	room.clients[player.ID] = player
+	room.dealerID = dealer.ID
+
+	// A player cannot reset while a dealer is present.
+	room.handleAction(ActionMessage{Type: ActionReset}, player)
+	if room.round != 0 {
+		t.Fatalf("expected rejected reset to leave round at 0, got %d", room.round)
+	}
+	<-dealer.send
+
+	// A reset advances the round even when the room is already empty and unrevealed.
+	room.handleAction(ActionMessage{Type: ActionReset}, dealer)
+	if room.round != 1 {
+		t.Fatalf("expected accepted reset to advance round to 1, got %d", room.round)
+	}
+
+	var state RoomState
+	if err := json.Unmarshal(<-dealer.send, &state); err != nil {
+		t.Fatalf("failed to decode broadcast state: %v", err)
+	}
+	if state.Round != 1 {
+		t.Errorf("expected broadcast round 1, got %d", state.Round)
+	}
 }
 
 func TestNameCollision(t *testing.T) {

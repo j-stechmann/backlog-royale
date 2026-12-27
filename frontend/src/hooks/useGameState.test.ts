@@ -1,0 +1,72 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { useBacklogRoyale } from './useBacklogRoyale';
+import { useGameState } from './useGameState';
+import { MESSAGE_TYPES, ROLES } from '../constants';
+import type { RoomState } from './useBacklogRoyale';
+
+vi.mock('./useBacklogRoyale', () => ({
+  useBacklogRoyale: vi.fn(),
+}));
+
+const mockedUseBacklogRoyale = vi.mocked(useBacklogRoyale);
+
+const makeState = (overrides: Partial<RoomState> = {}): RoomState => ({
+  type: MESSAGE_TYPES.STATE,
+  id: 'test-room',
+  round: 0,
+  users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
+  reveal: false,
+  dealerId: '',
+  ...overrides,
+});
+
+const setServerState = (state: RoomState) => {
+  mockedUseBacklogRoyale.mockReturnValue({
+    state,
+    connected: true,
+    connectionError: null,
+    sendAction: vi.fn(),
+  });
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test('keeps the selected vote until the server round or room changes', () => {
+  setServerState(makeState());
+  const { result, rerender } = renderHook(() => useGameState());
+
+  act(() => result.current.setSelectedVote('5'));
+  expect(result.current.selectedVote).toBe('5');
+
+  // Vote counts and reveal no longer imply a new round.
+  setServerState(makeState({ reveal: true, users: [{ id: '1', name: 'Alice', hasVoted: true, role: ROLES.PLAYER }] }));
+  rerender();
+  setServerState(makeState());
+  rerender();
+  expect(result.current.selectedVote).toBe('5');
+
+  // A reset while the snapshot otherwise looks identical still advances the round.
+  setServerState(makeState({ round: 1 }));
+  rerender();
+  expect(result.current.selectedVote).toBeNull();
+
+  act(() => result.current.setSelectedVote('8'));
+  expect(result.current.selectedVote).toBe('8');
+
+  setServerState(makeState({ id: 'other-room', round: 1 }));
+  rerender();
+  expect(result.current.selectedVote).toBeNull();
+});
+
+test('derives the round key from the server snapshot', () => {
+  setServerState(makeState({ round: 2 }));
+  const { result, rerender } = renderHook(() => useGameState());
+  expect(result.current.roundKey).toBe('test-room:2');
+
+  setServerState(makeState({ round: 3 }));
+  rerender();
+  expect(result.current.roundKey).toBe('test-room:3');
+});

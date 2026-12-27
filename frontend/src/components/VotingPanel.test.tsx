@@ -16,6 +16,7 @@ describe('VotingPanel', () => {
     selectedVote: null,
     onVote: vi.fn(),
     onReturnToGame: vi.fn(),
+    roundKey: 'test-room:0',
   };
 
   it('shows the voting cards for a player when not revealed', () => {
@@ -66,7 +67,7 @@ describe('VotingPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
     expect(screen.getByRole('tooltip')).toBeDefined();
 
-    rerender(renderPanel({ roundKey: 1 }));
+    rerender(renderPanel({ roundKey: 'test-room:1' }));
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 

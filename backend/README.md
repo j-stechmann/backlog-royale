@@ -56,13 +56,13 @@ Messages should be sent as JSON.
 | :--- | :--- | :--- |
 | `VOTE` | `{ "vote": "string" }` | Casts a vote. |
 | `REVEAL` | `none` | Reveals all votes in the room. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
-| `RESET` | `none` | Resets the room for a new round. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
+| `RESET` | `none` | Resets the room for a new round and increments the room's `round` counter. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
 
 ### Events (Server -> Client)
 
 | Event | Description |
 | :--- | :--- |
-| `STATE` | The current state of the room, sent after every change. |
+| `STATE` | The current state of the room, including its current `round`, sent after every change. |
 
 ## 🛠️ Project Structure
 

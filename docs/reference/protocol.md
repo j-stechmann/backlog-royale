@@ -36,6 +36,7 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 {
   "type": "STATE",
   "id": "engineering-sprint-21",
+  "round": 0,
   "users": [
     { "id": "a1b2c3d4e5f60718", "name": "Alice", "hasVoted": true,              "role": "player" },
     { "id": "f00dcafe01234567", "name": "Bob",   "hasVoted": false,              "role": "player" },
@@ -49,6 +50,7 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 
 Field notes:
 
+- `round` is the room's round generation, starting at `0` and incremented only by an accepted `RESET`. It changes even when the reset leaves the rest of the snapshot identical. Clients compare room + round for equality only; the value is meaningful within the room instance.
 - `vote` is omitted unless `reveal` is `true` — enforced server-side (`getVisibleVote`); hidden votes never cross the wire ([ADR 0005](../adr/0005-server-side-vote-secrecy.md)).
 - The dealer and AFK players never carry a `vote` value (the dealer does not vote; AFK clears votes).
 - `users` is sorted alphabetically, case-insensitive.
@@ -62,7 +64,7 @@ Actions are processed one at a time by the room's event loop; every accepted act
 | :--- | :--- | :--- | :--- |
 | `VOTE` | `{ "vote": "5" }` | Players only | Records the vote if it is one of `1 2 3 5 8 13 21 ? A`; otherwise ignored (previous vote kept) |
 | `REVEAL` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = true`; real votes now included in `STATE` |
-| `RESET` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = false`; all votes cleared |
+| `RESET` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = false`; all votes cleared; `round` incremented |
 | `TOGGLE_ROLE` | — | Any client | Player→dealer (demoting current dealer, clearing own vote) or dealer→player |
 | `TOGGLE_AFK` | `{ "userId": "<id>" }` (optional) | Self always; dealer may send others AFK | Toggle AFK state; un-AFK is self-only |
 
@@ -93,7 +95,7 @@ Client                          Server (Room goroutine)
   │── REVEAL ───────────────────►│  (authorized client)
   │◄────────── STATE ────────────│  reveal: true, votes visible
   │── RESET ────────────────────►│
-  │◄────────── STATE ────────────│  reveal: false, votes cleared
+  │◄────────── STATE ────────────│  round increments, reveal: false, votes cleared
 ```
 
 ## Sequence: room switch with `prevId`

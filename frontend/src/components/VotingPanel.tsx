@@ -14,7 +14,7 @@ interface VotingPanelProps {
   reveal: boolean;
   onReturnToGame: () => void;
   users: User[];
-  roundKey?: number;
+  roundKey: string;
 }
 
 const layerBase =
@@ -30,7 +30,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   reveal,
   onReturnToGame,
   users,
-  roundKey = 0,
+  roundKey,
 }) => {
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
   const dealerHeadingRef = useRef<HTMLHeadingElement>(null);

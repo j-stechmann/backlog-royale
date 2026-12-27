@@ -45,7 +45,7 @@ src/
 - Reads the room ID from the URL and name/ID from `localStorage` at startup; `isJoined` is true when the URL carries a room and a saved name exists (one-click rejoin).
 - `joinRoom(roomID, name)` persists the name, rewrites the URL via `history.pushState` (shareable links, no router) — serializing the URL **without the fragment** so a leftover legal-page hash cannot re-cover the game view ([ADR 0013](../adr/0013-hash-based-legal-pages.md)) — and sets `isJoined`.
 - Owns the `prevIdToEvict` lifecycle: set from the current ID on any `joinRoom` call (a room switch or a first-time form-join), cleared when the new connection's `WELCOME` arrives. Sending the shared localStorage ID on *every* connection would make a second tab evict the first — the reason this is a state field and not unconditional ([ADR 0008](../adr/0008-eviction-via-room-channel.md)).
-- Implements the [derived-state reset heuristic](#derived-state-reset-heuristic).
+- Derives the round key from the server snapshot (room + round) and scopes the selected vote to it; see [Round identity](#round-identity).
 
 ### `useBacklogRoyale` — the WebSocket
 
@@ -83,9 +83,17 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 | `LegalPage` / `Imprint` / `PrivacyPolicy` | Legal views rendered by hash route: shared wrapper (heading, intro, back link, section layout) plus the imprint (§ 5 DDG) and privacy policy content. Replaces the app view tree entirely while active. |
 | `Logo` | SVG card back with a second card tucked under it and only a gold crown emblem on the card; card chrome reads raw CSS variables (`var(--surface)`, `var(--accent-soft)`, `var(--accent)`) because Tailwind's `@theme inline` does not emit `--color-*` variables to `:root`. Crown and jewels are fixed brand colors; `CrownPaths` is shared with `CardBack`, which draws the hidden-vote mini card as one SVG so the crown stays locked to the card during the bounce animation, and the same artwork (muted) appears in card-front corners. |
 
-## Derived-state reset heuristic
+<a id="derived-state-reset-heuristic"></a>
 
-The server does not push a dedicated "round reset" event. Instead `useGameState` watches each `STATE`: if the voted-count drops to zero after having been positive, or `reveal` flips from true to false, the locally selected card is cleared. This keeps the optimistic UI in sync with dealer-initiated resets. It is a heuristic rather than protocol — worst case it merely clears a local card selection.
+## Round identity
+
+The server includes a `round` counter in every `STATE`; an accepted `RESET` increments it, so a reset is observable even when it leaves users and `reveal` unchanged. `useGameState` derives a round key from the room ID and round, and round-scoped client state is tied to that key rather than reset by a transition check:
+
+- The selected vote is stored with the round key under which it was chosen, and is exposed only while that key still matches. Changing rooms or rounds therefore clears it without an effect.
+- `VotingPanel` keys `CardGuide` on the view and round key, so a new round remounts the guide closed. Reveal and role changes still change the view and remount it as before.
+- `handleReset` only sends `RESET`; it does not clear local state or bump a local counter. Local and remote resets follow the same server snapshot path.
+
+This replaces the former voted-count/reveal heuristic ([ADR 0016](../adr/0016-explicit-round-in-state.md)). Role changes remain a separate reason to clear the selected vote.
 
 ## Legal pages (hash routing)
 

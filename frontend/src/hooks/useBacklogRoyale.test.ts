@@ -107,6 +107,7 @@ test('should handle STATE updates', async () => {
   const mockState = {
     type: MESSAGE_TYPES.STATE,
     id: 'test-room',
+    round: 0,
     users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
     reveal: false,
     dealerId: ''
@@ -129,6 +130,7 @@ test('should handle role changes in state', async () => {
   const stateAsPlayer = {
     type: MESSAGE_TYPES.STATE,
     id: 'test-room',
+    round: 0,
     users: [{ id: 'user-123', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
     reveal: false,
     dealerId: ''
@@ -143,6 +145,7 @@ test('should handle role changes in state', async () => {
   const stateAsDealer = {
     type: MESSAGE_TYPES.STATE,
     id: 'test-room',
+    round: 0,
     users: [{ id: 'user-123', name: 'Alice', hasVoted: false, role: ROLES.DEALER }],
     reveal: false,
     dealerId: 'user-123'
