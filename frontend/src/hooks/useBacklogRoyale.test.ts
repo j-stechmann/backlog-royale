@@ -97,18 +97,35 @@ test('should handle WELCOME message', async () => {
   expect(onIDAssigned).toHaveBeenCalledWith('server-assigned-id');
 });
 
-test('should only become ready after WELCOME and reset readiness on close', async () => {
+test('should only become ready after WELCOME and a STATE snapshot, and reset readiness on close', async () => {
   const { result } = renderHook(() => useBacklogRoyale('test-room', 'Alice'));
 
   await vi.waitFor(() => {
     expect(result.current.connected).toBe(true);
   });
 
+  const mockState = {
+    type: MESSAGE_TYPES.STATE,
+    id: 'test-room',
+    instance: 'instance-a',
+    round: 0,
+    users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
+    reveal: false,
+    dealerId: ''
+  };
+
   // Socket is open, but the server has not assigned an ID yet.
   expect(result.current.ready).toBe(false);
 
   await act(async () => {
     lastWsInstance().onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'id-1' }) });
+  });
+
+  // Welcomed, but no snapshot for this connection yet.
+  expect(result.current.ready).toBe(false);
+
+  await act(async () => {
+    lastWsInstance().onmessage({ data: JSON.stringify(mockState) });
   });
 
   expect(result.current.ready).toBe(true);
@@ -118,6 +135,114 @@ test('should only become ready after WELCOME and reset readiness on close', asyn
   });
 
   expect(result.current.ready).toBe(false);
+});
+
+test('should require a fresh snapshot from the new connection after reconnect', async () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() => useBacklogRoyale('test-room', 'Alice'));
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const mockState = {
+    type: MESSAGE_TYPES.STATE,
+    id: 'test-room',
+    instance: 'instance-a',
+    round: 0,
+    users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
+    reveal: false,
+    dealerId: ''
+  };
+
+  await act(async () => {
+    wsInstances[0].onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'id-1' }) });
+    wsInstances[0].onmessage({ data: JSON.stringify(mockState) });
+  });
+
+  expect(result.current.ready).toBe(true);
+
+  await act(async () => {
+    wsInstances[0].onclose();
+  });
+
+  expect(result.current.ready).toBe(false);
+  // The previous snapshot is retained while disconnected for display, but it
+  // must not make the reconnected socket ready.
+  expect(result.current.state).toEqual(mockState);
+
+  await act(async () => {
+    vi.advanceTimersByTime(3000);
+  });
+  await vi.waitFor(() => {
+    expect(wsInstances).toHaveLength(2);
+  });
+  await act(async () => {
+    vi.runOnlyPendingTimers();
+  });
+  expect(result.current.connected).toBe(true);
+
+  await act(async () => {
+    wsInstances[1].onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'id-2' }) });
+  });
+  expect(result.current.ready).toBe(false);
+
+  await act(async () => {
+    wsInstances[1].onmessage({ data: JSON.stringify(mockState) });
+  });
+  expect(result.current.ready).toBe(true);
+
+  vi.useRealTimers();
+});
+
+test('should ignore messages and open events from a stale socket after a room switch', async () => {
+  const onIDAssigned = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ roomId }) => useBacklogRoyale(roomId, 'Alice', onIDAssigned),
+    { initialProps: { roomId: 'room-a' } }
+  );
+
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const oldSocket = wsInstances[0];
+  rerender({ roomId: 'room-b' });
+
+  // The old socket is closed and the new socket has not opened yet, so
+  // `connected` is false before any stale event is fired.
+  expect(wsInstances).toHaveLength(2);
+  expect(result.current.connected).toBe(false);
+
+  const staleState = {
+    type: MESSAGE_TYPES.STATE,
+    id: 'room-a',
+    instance: 'instance-a',
+    round: 0,
+    users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
+    reveal: false,
+    dealerId: ''
+  };
+
+  act(() => {
+    oldSocket.onopen();
+    oldSocket.onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'stale-id' }) });
+    oldSocket.onmessage({ data: JSON.stringify(staleState) });
+  });
+
+  expect(result.current.connected).toBe(false);
+  expect(onIDAssigned).not.toHaveBeenCalled();
+  expect(result.current.state).toBeNull();
+  expect(result.current.ready).toBe(false);
+
+  // The new socket's own open event still marks the hook connected.
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
 });
 
 test('should handle STATE updates', async () => {

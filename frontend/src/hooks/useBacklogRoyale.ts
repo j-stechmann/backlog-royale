@@ -32,6 +32,10 @@ export const useBacklogRoyale = (
   // before the server has assigned an ID; actions must wait for WELCOME so
   // they are not sent against a stale participant identity.
   const [welcomedKey, setWelcomedKey] = useState<string | null>(null);
+  // Key of the connection that delivered the current snapshot. `state` is not
+  // cleared on disconnect/reconnect, so a stale snapshot from a previous
+  // connection must not count as ready for the new one.
+  const [snapshotKey, setSnapshotKey] = useState<string | null>(null);
   // Surfaced after three consecutive closes without a WELCOME (failed
   // handshakes — e.g. the server rejected the upgrade with HTTP 400).
   // Keyed by the room/name it failed for, so it automatically stops
@@ -69,6 +73,7 @@ export const useBacklogRoyale = (
 
     const myGen = ++genRef.current;
     setWelcomedKey(null);
+    setSnapshotKey(null);
 
     // A new connection target resets the handshake-failure bookkeeping.
     if (connectKeyRef.current !== connectionKey) {
@@ -93,13 +98,16 @@ export const useBacklogRoyale = (
     let welcomed = false;
 
     socket.onopen = () => {
+      if (myGen !== genRef.current) return;
       setConnected(true);
     };
 
     socket.onmessage = (event) => {
+      if (myGen !== genRef.current) return;
       const data = JSON.parse(event.data);
       if (data.type === MESSAGE_TYPES.STATE) {
         setState(data);
+        setSnapshotKey(connectionKey);
       } else if (data.type === MESSAGE_TYPES.WELCOME) {
         welcomed = true;
         handshakeFailures.current = 0;
@@ -113,6 +121,7 @@ export const useBacklogRoyale = (
       if (myGen !== genRef.current) return;
       setConnected(false);
       setWelcomedKey(null);
+      setSnapshotKey(null);
       ws.current = null;
       if (!welcomed) {
         handshakeFailures.current++;
@@ -144,6 +153,7 @@ export const useBacklogRoyale = (
       ws.current = null;
       setConnected(false);
       setWelcomedKey(null);
+      setSnapshotKey(null);
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
@@ -157,11 +167,15 @@ export const useBacklogRoyale = (
     }
   };
 
-  // Ready means the socket is open and this connection has been welcomed, so
-  // the server-assigned ID matches the live participant and actions are safe
-  // to send. Keying on connectionKey also rejects a stale WELCOME/ready state
-  // after a room switch.
-  const ready = connected && welcomedKey === connectionKey;
+  // Ready means the socket is open, this connection has been welcomed (so the
+  // server-assigned ID matches the live participant), and its first snapshot
+  // has arrived (so `state` is not left over from a previous connection).
+  // Keying on connectionKey also rejects a stale WELCOME/ready state after a
+  // room switch.
+  const ready =
+    connected &&
+    welcomedKey === connectionKey &&
+    snapshotKey === connectionKey;
 
   return { state, connected, ready, connectionError, sendAction };
 };
