@@ -68,5 +68,5 @@ Most backend tests call `room.handleAction(...)` directly with hand-built `Clien
 
 1. New server behavior → `room_test.go`, handler-level, using the helpers; run `-race`.
 2. New hook logic → extend the hook's test file with the existing doubles; keep socket ordering synchronous.
-3. New UI behavior → component test with `data-testid`; assert *outcomes* (what is rendered/disabled), not class names.
+3. New UI behavior → component test with `data-testid`; assert *outcomes* (what is rendered/disabled), not class names. Exception: purely CSS behaviors that jsdom cannot compute (e.g. hover-lift or rotation workarounds) may assert the specific utility class token on a `data-testid` element.
 4. If you fix a flake, do not just retry — make the ordering deterministic (that is what both v1.9.x flake fixes did) and document the mechanism in the test comment.

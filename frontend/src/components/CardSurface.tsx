@@ -20,7 +20,7 @@ export const CardSurface: React.FC<CardSurfaceProps> = ({ value, textClassName }
 
     {/* Top-left corner */}
     <div
-      data-corner="top-left"
+      data-testid="card-corner-top-left"
       className={`absolute top-2 left-2 flex flex-col items-center leading-none ${textClassName}`}
     >
       <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -28,7 +28,7 @@ export const CardSurface: React.FC<CardSurfaceProps> = ({ value, textClassName }
 
     {/* Bottom-right corner: explicit transform instead of rotate-180 (#218) */}
     <div
-      data-corner="bottom-right"
+      data-testid="card-corner-bottom-right"
       className={`absolute bottom-2 right-2 flex flex-col items-center leading-none card-corner-rotated ${textClassName}`}
     >
       <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />

@@ -11,9 +11,9 @@ describe('CardSurface', () => {
   });
 
   it('positions the corner values in opposite corners', () => {
-    const { container } = render(<CardSurface value="5" textClassName="text-blue-600" />);
-    const topLeft = container.querySelector<HTMLElement>('[data-corner="top-left"]')!;
-    const bottomRight = container.querySelector<HTMLElement>('[data-corner="bottom-right"]')!;
+    render(<CardSurface value="5" textClassName="text-blue-600" />);
+    const topLeft = screen.getByTestId('card-corner-top-left');
+    const bottomRight = screen.getByTestId('card-corner-bottom-right');
     expect(classTokens(topLeft)).toEqual(expect.arrayContaining(['top-2', 'left-2']));
     expect(classTokens(bottomRight)).toEqual(expect.arrayContaining(['bottom-2', 'right-2']));
   });
@@ -21,8 +21,8 @@ describe('CardSurface', () => {
   // jsdom cannot compute Tailwind styles, so assert the shared rotation utility
   // (defined in index.css with an explicit `transform`, not `rotate-180`, for #218).
   it('applies the shared rotation utility to the bottom-right corner', () => {
-    const { container } = render(<CardSurface value="5" textClassName="text-blue-600" />);
-    const bottomRight = container.querySelector<HTMLElement>('[data-corner="bottom-right"]')!;
+    render(<CardSurface value="5" textClassName="text-blue-600" />);
+    const bottomRight = screen.getByTestId('card-corner-bottom-right');
     expect(classTokens(bottomRight)).toContain('card-corner-rotated');
   });
 });
