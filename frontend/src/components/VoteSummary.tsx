@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import type { User } from '../hooks/useBacklogRoyale';
 import { getTheme } from '../utils/theme';
 import { CARD_VALUES, ROLES } from '../constants';
-import { CardSurface } from './CardSurface';
+import { CardFront } from './CardFront';
 
 interface VoteSummaryProps {
   users: User[];
@@ -45,10 +45,10 @@ export const VoteSummary: React.FC<VoteSummaryProps> = ({ users, headingRef }) =
                 <span className="text-3xl sm:text-5xl font-black text-muted leading-none">×</span>
               </div>
               <div className={`
-                w-16 h-24 sm:w-24 sm:h-36 rounded-xl border-2 flex items-center justify-center text-2xl sm:text-4xl font-black relative overflow-hidden
-                ${theme.bg} ${theme.border} ${theme.text} shadow-xl ${theme.shadow}
+                w-16 h-24 sm:w-24 sm:h-36 rounded-[10px] sm:rounded-[14px] relative shadow-xl
+                ${theme.shadow}
               `}>
-                <CardSurface value={value} textClassName={theme.text} />
+                <CardFront value={value} theme={theme} className="w-full h-full" />
               </div>
             </div>
           );

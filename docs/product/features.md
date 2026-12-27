@@ -24,17 +24,17 @@ The standard Fibonacci set **1, 2, 3, 5, 8, 13, 21**, plus:
 - the **"?" card** — "I have no idea / not enough information";
 - the **"A" (Abstain) card** — a formal opt-out that still counts toward voting progress (shipped v1.7.0).
 
-Cards render in a playing-card style with value-band colors (emerald ≤3, blue ≤8, rose ≤21, gray for "?"/"A") and hover lift; the corner values stay fixed to their positions on the card as it lifts, and the selected card lifts higher with a ring. The abstain card is drawn with a Ban icon and is centralized as `ABSTAIN_VALUE` in `frontend/src/constants.ts`.
+Cards render in a playing-card style with value-band colors (emerald ≤3, blue ≤8, rose ≤21, gray for "?"/"A") and hover lift; the crown mark sits in the top-left and bottom-right corners (replacing the small corner values) and stays fixed to its positions on the card as it lifts, and the selected card lifts higher with a ring. The abstain card is drawn with a Ban icon and is centralized as `ABSTAIN_VALUE` in `frontend/src/constants.ts`.
 
 A small `?` button at the end of the voting prompt opens an inline card guide on hover, keyboard focus, or click/tap. It explains choosing an estimate by number, `?` for questions or explanations, `⊘` for abstaining, and that votes can change until results are revealed. Clicking or tapping pins the guide open and clicking/tapping again closes it; it also closes on blur, Escape, or an outside press, and on pointer leave when it is neither pinned nor focused. It starts closed again after a reveal, a new round, or a role change.
 
-- Implemented by: `frontend/src/components/Card.tsx`, `CardSurface.tsx`, `CardFace.tsx`, `CardGuide.tsx`, `frontend/src/utils/theme.ts`.
+- Implemented by: `frontend/src/components/Card.tsx`, `CardFront.tsx`, `CardFace.tsx`, `CardGuide.tsx`, `frontend/src/utils/theme.ts`.
 - The valid vote set is enforced server-side in `backend/room.go` (`allowedVotes`).
 - Status: shipped (v0.1.0; abstain v1.7.0).
 
 ## Hidden votes until reveal
 
-Votes are hidden until someone reveals. This is enforced **server-side** — the server never transmits hidden votes, so they cannot be read from devtools before a reveal (see [ADR 0005](../adr/0005-server-side-vote-secrecy.md)). Before the reveal, only `hasVoted` flags are visible, along with a subtle bounce animation on voted cards.
+Votes are hidden until someone reveals. This is enforced **server-side** — the server never transmits hidden votes, so they cannot be read from devtools before a reveal (see [ADR 0005](../adr/0005-server-side-vote-secrecy.md)). Before the reveal, only `hasVoted` flags are visible; voted players show the crown card back with a subtle bounce animation.
 
 - Implemented by: `backend/room.go` (`getVisibleVote`), `frontend/src/components/UserStatus.tsx`.
 - Status: shipped (v0.1.0).
@@ -83,9 +83,9 @@ Voting progress is shown in the "Reveal Results" button as `Reveal Results (N/M)
 
 ## Vote summary (distribution)
 
-After a reveal, votes are shown as a distribution — `3 × 5`, `2 × 8` — with the same card-face styling as the voting screen, including corner values that stay fixed to the card when it lifts on hover. Cards are sorted by count, with ties broken by card-deck order so equal counts always appear in the same order as on the voting screen (v1.9.0 fix). No average, no "consensus" value — see [ADR 0007](../adr/0007-distribution-only-vote-summary.md).
+After a reveal, votes are shown as a distribution — `3 × 5`, `2 × 8` — with the same card-face styling as the voting screen, including corner crowns that stay fixed to the card when it lifts on hover. Cards are sorted by count, with ties broken by card-deck order so equal counts always appear in the same order as on the voting screen (v1.9.0 fix). No average, no "consensus" value — see [ADR 0007](../adr/0007-distribution-only-vote-summary.md).
 
-- Implemented by: `frontend/src/components/VoteSummary.tsx`, `CardSurface.tsx`.
+- Implemented by: `frontend/src/components/VoteSummary.tsx`, `CardFront.tsx`.
 - Status: shipped (v1.0.0 dealer-only; v1.5.0 all players; v1.4.0 horizontal layout; tie-break v1.9.0).
 
 ## Shareable links
