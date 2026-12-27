@@ -12,6 +12,7 @@ interface UserStatusProps {
   vote?: string;
   reveal: boolean;
   isDealerAction: boolean;
+  disabled?: boolean;
   onToggleAFK: () => void;
 }
 
@@ -21,6 +22,7 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   vote,
   reveal,
   isDealerAction,
+  disabled = false,
   onToggleAFK,
 }) => {
   const renderStatus = () => {
@@ -76,11 +78,12 @@ export const UserStatus: React.FC<UserStatusProps> = ({
     <div className={`relative group/status w-12 h-16 flex items-center justify-center ${role === ROLES.PLAYER && hasVoted && !reveal ? 'animate-bounce-subtle' : ''}`}>
       {isDealerAction && role !== ROLES.AFK && (
         <button
+          disabled={disabled}
           onClick={(e) => {
             e.stopPropagation();
             onToggleAFK();
           }}
-          className="absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg opacity-0 group-hover/status:opacity-100 transition-opacity border-2 border-accent-soft shadow-md cursor-pointer"
+          className="absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg opacity-0 group-hover/status:opacity-100 transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed"
           title="Toggle AFK"
         >
           <Coffee size={20} />

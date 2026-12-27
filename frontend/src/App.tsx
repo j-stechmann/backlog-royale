@@ -64,6 +64,8 @@ function App() {
     });
   };
 
+  const actionsDisabled = !state || !ready;
+
   const handleReveal = () => sendAction(ACTIONS.REVEAL);
   const handleReset = () => sendAction(ACTIONS.RESET);
 
@@ -115,6 +117,7 @@ function App() {
             isDealer={isDealer}
             onToggleAFK={() => toggleAFK()}
             onToggleRole={toggleRole}
+            disabled={actionsDisabled}
             theme={theme}
             onSetTheme={setTheme}
           />
@@ -130,7 +133,7 @@ function App() {
                 onReturnToGame={() => toggleAFK()}
                 users={state?.users || []}
                 roundKey={roundKey}
-                disabled={!state || !ready}
+                disabled={actionsDisabled}
               />
 
               <PlayerList
@@ -139,6 +142,7 @@ function App() {
                 reveal={state?.reveal || false}
                 isDealer={isDealer}
                 canManageRound={canManageRound}
+                disabled={actionsDisabled}
                 onReveal={handleReveal}
                 onReset={handleReset}
                 onToggleAFK={(id) => toggleAFK(id)}

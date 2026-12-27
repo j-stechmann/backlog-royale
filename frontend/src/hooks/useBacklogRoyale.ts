@@ -161,12 +161,6 @@ export const useBacklogRoyale = (
     };
   }, [roomID, userName, connect]);
 
-  const sendAction = (type: string, payload: Record<string, unknown> = {}) => {
-    if (ws.current?.readyState === WebSocket.OPEN) {
-      ws.current.send(JSON.stringify({ type, ...payload }));
-    }
-  };
-
   // Ready means the socket is open, this connection has been welcomed (so the
   // server-assigned ID matches the live participant), and its first snapshot
   // has arrived (so `state` is not left over from a previous connection).
@@ -176,6 +170,14 @@ export const useBacklogRoyale = (
     connected &&
     welcomedKey === connectionKey &&
     snapshotKey === connectionKey;
+
+  const sendAction = (type: string, payload: Record<string, unknown> = {}) => {
+    // Acting before the current connection is ready would send an action based
+    // on a stale participant identity or a retained snapshot from the previous
+    // connection/room.
+    if (!ready || ws.current?.readyState !== WebSocket.OPEN) return;
+    ws.current.send(JSON.stringify({ type, ...payload }));
+  };
 
   return { state, connected, ready, connectionError, sendAction };
 };

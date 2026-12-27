@@ -11,6 +11,7 @@ const renderHeader = ({
   isDealer = false,
   onToggleAFK = vi.fn(),
   onToggleRole = vi.fn(),
+  disabled = false,
   theme = 'system' as ThemeMode,
   onSetTheme = vi.fn(),
 } = {}) =>
@@ -23,6 +24,7 @@ const renderHeader = ({
       isDealer={isDealer}
       onToggleAFK={onToggleAFK}
       onToggleRole={onToggleRole}
+      disabled={disabled}
       theme={theme}
       onSetTheme={onSetTheme}
     />
@@ -42,6 +44,22 @@ describe('Header', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('disables the AFK and dealer toggles when disabled', () => {
+    const onToggleAFK = vi.fn();
+    const onToggleRole = vi.fn();
+    renderHeader({ disabled: true, onToggleAFK, onToggleRole });
+
+    const afkButtons = screen.getAllByTestId('toggle-afk');
+    const dealerButtons = screen.getAllByTestId('toggle-dealer');
+    for (const button of [...afkButtons, ...dealerButtons]) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+    fireEvent.click(afkButtons[0]);
+    fireEvent.click(dealerButtons[0]);
+    expect(onToggleAFK).not.toHaveBeenCalled();
+    expect(onToggleRole).not.toHaveBeenCalled();
   });
 
   it('renders the brand and room ID', () => {

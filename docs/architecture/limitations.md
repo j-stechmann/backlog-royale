@@ -38,7 +38,7 @@ Full list and rationale in [Game rules → Known gaps](../product/game-rules.md#
 
 ### No server → client error channel
 
-Invalid or unauthorized actions fail silently: the server logs them, but the offending client receives no negative acknowledgment — only the next `STATE` re-asserting reality ([Protocol](../reference/protocol.md)).
+Invalid, unauthorized, or stale actions fail silently: they are dropped server-side without a log, and the offending client receives no negative acknowledgment — only the next `STATE` re-asserting reality ([Protocol](../reference/protocol.md)).
 
 ### Fixed 3 s reconnect, no backoff or jitter
 

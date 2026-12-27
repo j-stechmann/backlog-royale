@@ -94,6 +94,41 @@ describe('PlayerList', () => {
     expect(screen.getByText('Reveal Results (1/2)')).toHaveProperty('disabled', true);
   });
 
+  it('disables reveal, reset, and AFK toggle actions when disabled', () => {
+    const onReveal = vi.fn();
+    const onReset = vi.fn();
+    const onToggleAFK = vi.fn();
+    render(
+      <PlayerList
+        {...baseProps}
+        users={votedPlayers}
+        isDealer={true}
+        canManageRound={true}
+        disabled
+        onReveal={onReveal}
+        onReset={onReset}
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const reveal = screen.getByText('Reveal Results (2/2)').closest('button')!;
+    const reset = screen.getByText('Next Round').closest('button')!;
+    expect(reveal.hasAttribute('disabled')).toBe(true);
+    expect(reset.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(reveal);
+    fireEvent.click(reset);
+    expect(onReveal).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
+
+    const afkButtons = screen.getAllByTitle('Toggle AFK');
+    expect(afkButtons.length).toBeGreaterThan(0);
+    for (const button of afkButtons) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+      fireEvent.click(button);
+    }
+    expect(onToggleAFK).not.toHaveBeenCalled();
+  });
+
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {
     const onReveal = vi.fn();
     const onReset = vi.fn();

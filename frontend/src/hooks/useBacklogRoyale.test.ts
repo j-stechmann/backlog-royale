@@ -528,6 +528,29 @@ test('sendAction should target the new socket after a room switch', async () => 
   // Verify the hook is connected and ws.current points to the new socket.
   expect(result.current.connected).toBe(true);
 
+  // Actions are ignored until the new connection is welcomed and has a
+  // snapshot of its own.
+  expect(result.current.ready).toBe(false);
+  act(() => {
+    result.current.sendAction('VOTE', { vote: '5' });
+  });
+  expect(newSocket.send).not.toHaveBeenCalled();
+
+  const state = {
+    type: MESSAGE_TYPES.STATE,
+    id: 'room-b',
+    instance: 'instance-b',
+    round: 0,
+    users: [{ id: 'new-id', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
+    reveal: false,
+    dealerId: '',
+  };
+  await act(async () => {
+    newSocket.onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'new-id' }) });
+    newSocket.onmessage({ data: JSON.stringify(state) });
+  });
+  expect(result.current.ready).toBe(true);
+
   oldSocket.send.mockClear();
   newSocket.send.mockClear();
 

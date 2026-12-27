@@ -31,6 +31,7 @@ No server-to-client `RESET` message is added.
 - Reconnecting within a round (same room instance) preserves round-scoped UI such as the card guide, but clears the selected vote because the reconnect mints a new participant and the server drops the old participant's vote; reconnecting after a missed reset observes the new round; reconnecting to a recreated room observes a new instance and clears round-scoped state even when the room ID and round match.
 - The instance token is regenerated on every room creation, so neither empty-room recreation nor a server restart can collide with an earlier room identity. The token is opaque to clients and adds a small fixed field to each snapshot.
 - `RESET` remains a client action with the same authorisation rules; rejected resets leave the round unchanged.
+- This supersedes the client-side reset heuristic enabled as a consequence of [ADR 0002](0002-full-state-broadcasts.md); the full-state broadcast decision itself is unchanged.
 
 ## References
 

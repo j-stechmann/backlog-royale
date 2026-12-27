@@ -38,6 +38,25 @@ describe('VotingPanel', () => {
     expect(onVote).not.toHaveBeenCalled();
   });
 
+  it('disables the AFK return-to-game button when disabled', () => {
+    const onReturnToGame = vi.fn();
+    render(
+      <VotingPanel
+        {...baseProps}
+        onReturnToGame={onReturnToGame}
+        isAFK={true}
+        isDealer={false}
+        reveal={false}
+        users={mockUsers}
+        disabled
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Return to Game' });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(button);
+    expect(onReturnToGame).not.toHaveBeenCalled();
+  });
+
   it('shows the voting cards for a player when not revealed', () => {
     render(
       <VotingPanel
