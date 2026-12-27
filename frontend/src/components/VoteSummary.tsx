@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import type { User } from '../hooks/useBacklogRoyale';
 import { getTheme } from '../utils/theme';
 import { CARD_VALUES, ROLES } from '../constants';
-import { CardFace } from './CardFace';
+import { CardSurface } from './CardSurface';
 
 interface VoteSummaryProps {
   users: User[];
@@ -48,25 +48,7 @@ export const VoteSummary: React.FC<VoteSummaryProps> = ({ users, headingRef }) =
                 w-16 h-24 sm:w-24 sm:h-36 rounded-xl border-2 flex items-center justify-center text-2xl sm:text-4xl font-black relative overflow-hidden
                 ${theme.bg} ${theme.border} ${theme.text} shadow-xl ${theme.shadow}
               `}>
-                {/* Decorative background pattern */}
-                <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
-                  <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)', backgroundSize: '12px 12px' }} />
-                </div>
-
-                {/* Top-left corner */}
-                <div className={`absolute top-2 left-2 flex flex-col items-center leading-none ${theme.text}`}>
-                  <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </div>
-
-                {/* Bottom-right corner */}
-                <div className={`absolute bottom-2 right-2 flex flex-col items-center leading-none rotate-180 ${theme.text}`}>
-                  <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </div>
-
-                {/* Center value */}
-                <div className={`${theme.text} drop-shadow-sm`}>
-                  <CardFace value={value} textClassName="text-2xl sm:text-4xl font-black" iconClassName="w-6 h-6 sm:w-9 sm:h-9" />
-                </div>
+                <CardSurface value={value} textClassName={theme.text} />
               </div>
             </div>
           );

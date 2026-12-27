@@ -35,6 +35,12 @@ describe('VoteSummary', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('keeps the hover lift on result cards', () => {
+    render(<VoteSummary users={mockUsers} />);
+    const card = screen.getAllByTestId('vote-card')[0];
+    expect(Array.from(card.classList)).toContain('hover:-translate-y-2');
+  });
+
   it('renders the multiplication sign next to counts', () => {
     render(<VoteSummary users={mockUsers} />);
     const symbols = screen.getAllByText('×');

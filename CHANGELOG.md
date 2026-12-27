@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - The unreachable "Voting is locked" hover tooltip on voting cards (cards are only disabled while the voting layer is hidden).
 
 ### Fixed
+- Kept the hover lift on voting and result cards while fixing the bottom-right number/icon drifting relative to the card. Tailwind v4's `rotate-180` utility emits the individual CSS `rotate` property, which can render out of sync with the card while its ancestor translates on hover; the corner marker now uses a shared `card-corner-rotated` utility that sets the `transform` property explicitly, so it stays locked to its position on the card. The card surface (decorative pattern, corner markers, center value) is shared by `Card` and `VoteSummary` through a new `CardSurface` component, and `UserStatus`'s miniature revealed card uses the same utility, so the workaround lives in one place.
 - Fully qualified all Dockerfile base images with `docker.io/...` (`library/node`, `nginx/nginx-unprivileged`, `library/golang`, `library/alpine`). `nginx/nginx-unprivileged` is not in Podman's short-name alias list, so on hosts without an `unqualified-search-registries` entry in `registries.conf` the frontend build failed with "short-name ... did not resolve to an alias and no containers-registries.conf(5) was found"; Docker and Podman now resolve the same images without host-side configuration. This was picked up while reviewing and fixing the card-guide work.
 
 ## [1.10.21] - 2026-12-17

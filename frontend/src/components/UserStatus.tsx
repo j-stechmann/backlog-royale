@@ -50,7 +50,7 @@ export const UserStatus: React.FC<UserStatusProps> = ({
             <span className="absolute top-0.5 left-1 opacity-70 leading-none">
               <CardFace value={vote} textClassName="text-[8px] font-bold" iconClassName="w-2 h-2" />
             </span>
-            <span className="absolute bottom-0.5 right-1 opacity-70 rotate-180 leading-none">
+            <span className="absolute bottom-0.5 right-1 opacity-70 card-corner-rotated leading-none">
               <CardFace value={vote} textClassName="text-[8px] font-bold" iconClassName="w-2 h-2" />
             </span>
             <CardFace value={vote} textClassName="font-black text-lg" iconClassName="w-5 h-5" />
