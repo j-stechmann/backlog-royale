@@ -92,6 +92,7 @@ The server includes a `round` counter and an opaque room `instance` token in eve
 - The selected vote is stored with the round key under which it was chosen, and is exposed only while that key still matches. Changing rooms, room instances, or rounds therefore clears it without an effect.
 - `VotingPanel` keys `CardGuide` on the view and round key, so a new round remounts the guide closed. Reveal and role changes still change the view and remount it as before.
 - `handleReset` only sends `RESET`; it does not clear local state or bump a local counter. Local and remote resets follow the same server snapshot path.
+- Voting cards are disabled and `handleVote` ignores input until the first `STATE` supplies a round key, so a pre-snapshot click cannot send a vote that the UI then fails to highlight.
 
 This replaces the former voted-count/reveal heuristic ([ADR 0016](../adr/0016-explicit-round-in-state.md)). Role changes remain a separate reason to clear the selected vote.
 

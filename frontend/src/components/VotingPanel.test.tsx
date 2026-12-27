@@ -19,6 +19,25 @@ describe('VotingPanel', () => {
     roundKey: 'test-room:instance-a:0',
   };
 
+  it('disables voting cards while no server state is available', () => {
+    const onVote = vi.fn();
+    render(
+      <VotingPanel
+        {...baseProps}
+        onVote={onVote}
+        isAFK={false}
+        isDealer={false}
+        reveal={false}
+        users={[]}
+        disabled
+      />
+    );
+    const card = screen.getByRole('button', { name: '5' });
+    expect(card.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(card);
+    expect(onVote).not.toHaveBeenCalled();
+  });
+
   it('shows the voting cards for a player when not revealed', () => {
     render(
       <VotingPanel

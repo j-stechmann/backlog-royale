@@ -44,6 +44,21 @@ func TestRoomVoting(t *testing.T) {
 	}
 }
 
+func receiveState(t *testing.T, ch <-chan []byte) RoomState {
+	t.Helper()
+	select {
+	case data := <-ch:
+		var state RoomState
+		if err := json.Unmarshal(data, &state); err != nil {
+			t.Fatalf("failed to decode broadcast state: %v", err)
+		}
+		return state
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for broadcast state")
+		return RoomState{}
+	}
+}
+
 func TestRoundAdvancesOnlyOnAcceptedReset(t *testing.T) {
 	hub := NewHub()
 	room := NewRoom("test-room", hub)
@@ -59,19 +74,16 @@ func TestRoundAdvancesOnlyOnAcceptedReset(t *testing.T) {
 	if room.round != 0 {
 		t.Fatalf("expected rejected reset to leave round at 0, got %d", room.round)
 	}
-	<-dealer.send
+	if state := receiveState(t, dealer.send); state.Round != 0 {
+		t.Errorf("expected rejected reset broadcast round 0, got %d", state.Round)
+	}
 
 	// A reset advances the round even when the room is already empty and unrevealed.
 	room.handleAction(ActionMessage{Type: ActionReset}, dealer)
 	if room.round != 1 {
 		t.Fatalf("expected accepted reset to advance round to 1, got %d", room.round)
 	}
-
-	var state RoomState
-	if err := json.Unmarshal(<-dealer.send, &state); err != nil {
-		t.Fatalf("failed to decode broadcast state: %v", err)
-	}
-	if state.Round != 1 {
+	if state := receiveState(t, dealer.send); state.Round != 1 {
 		t.Errorf("expected broadcast round 1, got %d", state.Round)
 	}
 }
@@ -92,17 +104,8 @@ func TestRoomInstanceToken(t *testing.T) {
 	first.clients[client.ID] = client
 	first.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client)
 
-	select {
-	case data := <-client.send:
-		var state RoomState
-		if err := json.Unmarshal(data, &state); err != nil {
-			t.Fatalf("failed to decode broadcast state: %v", err)
-		}
-		if state.Instance != first.instance {
-			t.Errorf("expected broadcast instance %q, got %q", first.instance, state.Instance)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("timed out waiting for broadcast state")
+	if state := receiveState(t, client.send); state.Instance != first.instance {
+		t.Errorf("expected broadcast instance %q, got %q", first.instance, state.Instance)
 	}
 }
 
