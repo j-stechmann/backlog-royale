@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Round boundaries are now explicit: `STATE` carries a server-owned `round` that increases on every accepted `RESET`, even when the resulting room is already empty and unrevealed, plus a per-room-instance `instance` token so a recreated room (including a single-client reconnect after the empty room closed) cannot be confused with an earlier room at the same round. The frontend scopes the selected card and round-local UI such as the card guide to room + instance + round instead of inferring resets from vote-count or reveal transitions, and a local reset no longer advances its own counter. Remote empty resets now close the guide and clear the selection, while unrelated transitions no longer do, and voting cards plus the other game-action controls (reveal/reset, role/AFK toggles, AFK return-to-game) stay disabled, the header status pill stays "Reconnecting..." until that same ready state, and `sendAction` refuses to send while disconnected and until the current connection has been welcomed and delivered its first `STATE` snapshot (a retained snapshot from a previous connection does not count), with stale socket events from a superseded connection ignored by the generation guard. `VOTE` now carries the snapshot's `instance` and `round`; the server rejects votes for a previous room instance or round (including votes from pre-upgrade frontend tabs that omit those fields, which must be reloaded to resume voting), and the selected vote is also cleared when a reconnect assigns a fresh client ID (which drops the old participant's vote). The protocol fields are documented in the [protocol reference](docs/reference/protocol.md).
+
 ## [1.11.0] - 2026-12-27
 
 ### Added

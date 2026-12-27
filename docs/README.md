@@ -51,6 +51,8 @@ The documentation is organized by audience. Pick the section that matches what y
 - [0012 — Git Flow branching model](adr/0012-git-flow.md)
 - [0013 — Hash-based legal pages](adr/0013-hash-based-legal-pages.md)
 - [0014 — Solo-maintainer branch protection](adr/0014-solo-maintainer-branch-protection.md)
+- [0015 — Lighthouse performance gate in CI](adr/0015-lighthouse-performance-gate.md)
+- [0016 — Explicit round and room-instance identity in room state](adr/0016-explicit-round-in-state.md)
 
 ### Reference
 

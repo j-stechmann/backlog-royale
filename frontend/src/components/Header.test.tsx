@@ -5,24 +5,26 @@ import type { ThemeMode } from '../hooks/useTheme';
 
 const renderHeader = ({
   roomID = 'engineering-sprint-21',
-  connected = true,
+  ready = true,
   connectionError = null as string | null,
   isAFK = false,
   isDealer = false,
   onToggleAFK = vi.fn(),
   onToggleRole = vi.fn(),
+  disabled = false,
   theme = 'system' as ThemeMode,
   onSetTheme = vi.fn(),
 } = {}) =>
   render(
     <Header
       roomID={roomID}
-      connected={connected}
+      ready={ready}
       connectionError={connectionError}
       isAFK={isAFK}
       isDealer={isDealer}
       onToggleAFK={onToggleAFK}
       onToggleRole={onToggleRole}
+      disabled={disabled}
       theme={theme}
       onSetTheme={onSetTheme}
     />
@@ -44,29 +46,45 @@ describe('Header', () => {
     vi.unstubAllGlobals();
   });
 
+  it('disables the AFK and dealer toggles when disabled', () => {
+    const onToggleAFK = vi.fn();
+    const onToggleRole = vi.fn();
+    renderHeader({ disabled: true, onToggleAFK, onToggleRole });
+
+    const afkButtons = screen.getAllByTestId('toggle-afk');
+    const dealerButtons = screen.getAllByTestId('toggle-dealer');
+    for (const button of [...afkButtons, ...dealerButtons]) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+    fireEvent.click(afkButtons[0]);
+    fireEvent.click(dealerButtons[0]);
+    expect(onToggleAFK).not.toHaveBeenCalled();
+    expect(onToggleRole).not.toHaveBeenCalled();
+  });
+
   it('renders the brand and room ID', () => {
     renderHeader({ roomID: 'my-room' });
     expect(screen.getByText('Backlog Royale')).toBeDefined();
     expect(screen.getByTestId('room-id').textContent).toBe('my-room');
   });
 
-  it('shows the Live pill when connected and Reconnecting when not', () => {
-    renderHeader({ connected: true });
+  it('shows the Live pill only when ready and Reconnecting otherwise', () => {
+    renderHeader({ ready: true });
     const pill = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;
     expect(pill.textContent).toContain('Live');
 
     cleanup();
-    renderHeader({ connected: false });
-    const pillDisconnected = screen
+    renderHeader({ ready: false });
+    const pillNotReady = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;
-    expect(pillDisconnected.textContent).toContain('Reconnecting...');
+    expect(pillNotReady.textContent).toContain('Reconnecting...');
   });
 
   it('shows the connection error in the pill instead of Reconnecting', () => {
-    renderHeader({ connected: false, connectionError: 'Could not reach the room.' });
+    renderHeader({ ready: false, connectionError: 'Could not reach the room.' });
     const pill = screen
       .getAllByTestId('connection-status')
       .find((el) => !el.closest('[data-testid="header-menu"]'))!;

@@ -14,7 +14,8 @@ interface VotingPanelProps {
   reveal: boolean;
   onReturnToGame: () => void;
   users: User[];
-  roundKey?: number;
+  roundKey: string;
+  disabled?: boolean;
 }
 
 const layerBase =
@@ -30,7 +31,8 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   reveal,
   onReturnToGame,
   users,
-  roundKey = 0,
+  roundKey,
+  disabled = false,
 }) => {
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
   const dealerHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -74,7 +76,8 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
         </p>
         <button
           onClick={onReturnToGame}
-          className="bg-accent text-white px-6 py-2 rounded-xl font-bold hover:bg-accent-strong transition-all active:scale-95"
+          disabled={disabled}
+          className="bg-accent text-white px-6 py-2 rounded-xl font-bold hover:bg-accent-strong transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Return to Game
         </button>
@@ -104,7 +107,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
               value={val}
               selected={selectedVote === val}
               onClick={() => onVote(val)}
-              disabled={reveal}
+              disabled={disabled || reveal}
             />
           ))}
         </div>

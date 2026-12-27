@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useBacklogRoyale } from './useBacklogRoyale';
 
 export const useGameState = () => {
@@ -18,8 +18,11 @@ export const useGameState = () => {
     const savedName = localStorage.getItem('backlog_royale_name');
     return !!(room && savedName);
   });
-  const [selectedVote, setSelectedVote] = useState<string | null>(null);
-  const [roundKey, setRoundKey] = useState(0);
+  const [selection, setSelection] = useState<{
+    roundKey: string;
+    userID: string;
+    vote: string;
+  } | null>(null);
 
   // Holds the previous server-assigned ID to evict, set only when
   // switching rooms. Sending the shared localStorage ID on every
@@ -31,9 +34,12 @@ export const useGameState = () => {
     setUserID(id);
     localStorage.setItem('backlog_royale_id', id);
     setPrevIdToEvict('');
+    // Every connection gets a fresh server-side participant, so a vote
+    // selected under the previous ID no longer exists on the server.
+    setSelection(null);
   }, []);
 
-  const { state, connected, connectionError, sendAction } = useBacklogRoyale(
+  const { state, connected, ready, connectionError, sendAction } = useBacklogRoyale(
     isJoined ? roomID : '', 
     isJoined ? name : '', 
     handleIDAssigned,
@@ -41,26 +47,19 @@ export const useGameState = () => {
   );
 
 
-  const prevVotedCount = useRef(0);
-  const prevReveal = useRef(false);
+  const roundKey = state ? `${state.id}:${state.instance}:${state.round}` : null;
+  const selectedVote =
+    selection &&
+    selection.roundKey === roundKey &&
+    selection.userID === userID
+      ? selection.vote
+      : null;
 
-  useEffect(() => {
-    if (state) {
-      const votedCount = state.users.filter(u => u.hasVoted).length;
-      const resetHappened = (votedCount === 0 && prevVotedCount.current > 0) || 
-                           (prevReveal.current && !state.reveal);
-      
-      if (resetHappened) {
-        setSelectedVote(null);
-        setRoundKey((key) => key + 1);
-      }
-      
-      prevVotedCount.current = votedCount;
-      prevReveal.current = state.reveal;
-    }
-  }, [state]);
-
-  const advanceRound = useCallback(() => setRoundKey((key) => key + 1), []);
+  const setSelectedVote = useCallback((vote: string | null) => {
+    setSelection(
+      vote === null || roundKey === null ? null : { roundKey, userID, vote }
+    );
+  }, [roundKey, userID]);
 
   const joinRoom = (newRoomID: string, newName: string) => {
     setPrevIdToEvict(userID);
@@ -83,10 +82,10 @@ export const useGameState = () => {
     isJoined,
     selectedVote,
     setSelectedVote,
-    roundKey,
-    advanceRound,
+    roundKey: roundKey ?? '',
     state,
     connected,
+    ready,
     connectionError,
     sendAction,
     joinRoom

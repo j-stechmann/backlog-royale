@@ -22,9 +22,8 @@ function App() {
     selectedVote,
     setSelectedVote,
     roundKey,
-    advanceRound,
     state,
-    connected,
+    ready,
     connectionError,
     sendAction,
     joinRoom
@@ -55,17 +54,19 @@ function App() {
   }, [currentUser, setSelectedVote]);
 
   const handleVote = (value: string) => {
-    if (state?.reveal) return;
+    if (!state || !ready || state.reveal) return;
     setSelectedVote(value);
-    sendAction(ACTIONS.VOTE, { vote: value });
+    sendAction(ACTIONS.VOTE, {
+      vote: value,
+      instance: state.instance,
+      round: state.round,
+    });
   };
 
+  const actionsDisabled = !state || !ready;
+
   const handleReveal = () => sendAction(ACTIONS.REVEAL);
-  const handleReset = () => {
-    setSelectedVote(null);
-    advanceRound();
-    sendAction(ACTIONS.RESET);
-  };
+  const handleReset = () => sendAction(ACTIONS.RESET);
 
   const toggleAFK = (targetID?: string) => {
     sendAction(ACTIONS.TOGGLE_AFK, targetID ? { userId: targetID } : {});
@@ -109,12 +110,13 @@ function App() {
         <div className="flex-1 bg-base pb-4">
           <Header
             roomID={roomID}
-            connected={connected}
+            ready={ready}
             connectionError={connectionError}
             isAFK={isAFK}
             isDealer={isDealer}
             onToggleAFK={() => toggleAFK()}
             onToggleRole={toggleRole}
+            disabled={actionsDisabled}
             theme={theme}
             onSetTheme={setTheme}
           />
@@ -130,6 +132,7 @@ function App() {
                 onReturnToGame={() => toggleAFK()}
                 users={state?.users || []}
                 roundKey={roundKey}
+                disabled={actionsDisabled}
               />
 
               <PlayerList
@@ -138,6 +141,7 @@ function App() {
                 reveal={state?.reveal || false}
                 isDealer={isDealer}
                 canManageRound={canManageRound}
+                disabled={actionsDisabled}
                 onReveal={handleReveal}
                 onReset={handleReset}
                 onToggleAFK={(id) => toggleAFK(id)}

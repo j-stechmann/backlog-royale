@@ -73,7 +73,7 @@ The full wire-format for each action is in the [protocol reference](../reference
 The server's authorization model is deliberately minimal; the UI adds convenience gating that the server does not replicate. A user with devtools open can:
 
 - **reveal before everyone has voted** — the UI disables the Reveal button until all players have voted; the server checks role only, not completeness;
-- **vote after a reveal** — the UI blocks it; the server's `handleVote` validates role and card value only, so a client that bypasses the UI can change a vote while `reveal = true` and the changed vote is broadcast immediately;
+- **vote after a reveal** — the UI blocks it; the server's `handleVote` validates role, card value, and matching room instance/round only, so a client that bypasses the UI can change a vote while `reveal = true` and the changed vote is broadcast immediately;
 - **change votes between rounds** — votes persist in the server's `participants` map until a reset; the UI presents a reset as a clean slate.
 
 These are accepted for a trusted-team tool (see [Limitations](../architecture/limitations.md)); a hardened multi-tenant deployment would move these checks server-side.

@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+func voteAction(room *Room, vote string) ActionMessage {
+	room.mu.Lock()
+	round := room.round
+	room.mu.Unlock()
+	return ActionMessage{Type: ActionVote, Vote: vote, Instance: room.instance, Round: &round}
+}
+
 func TestRoomVoting(t *testing.T) {
 	hub := NewHub()
 	room := NewRoom("test-room", hub)
@@ -17,7 +24,7 @@ func TestRoomVoting(t *testing.T) {
 	room.clients[client2.ID] = client2
 
 	// Test VOTE
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client1)
+	room.handleAction(voteAction(room, "5"), client1)
 	if room.participants[client1.ID] != "5" {
 		t.Errorf("expected Alice to have voted 5, got %s", room.participants[client1.ID])
 	}
@@ -39,6 +46,118 @@ func TestRoomVoting(t *testing.T) {
 	if room.participants[client1.ID] != "" {
 		t.Error("expected Alice's vote to be cleared after reset")
 	}
+	if room.round != 1 {
+		t.Errorf("expected reset to advance round to 1, got %d", room.round)
+	}
+}
+
+func receiveState(t *testing.T, ch <-chan []byte) RoomState {
+	t.Helper()
+	select {
+	case data := <-ch:
+		var state RoomState
+		if err := json.Unmarshal(data, &state); err != nil {
+			t.Fatalf("failed to decode broadcast state: %v", err)
+		}
+		return state
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for broadcast state")
+		return RoomState{}
+	}
+}
+
+func TestRoundAdvancesOnlyOnAcceptedReset(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("test-room", hub)
+
+	dealer := &Client{ID: "1", name: "Alice", role: RoleDealer, send: make(chan []byte, 10)}
+	player := &Client{ID: "2", name: "Bob", role: RolePlayer, send: make(chan []byte, 10)}
+	room.clients[dealer.ID] = dealer
+	room.clients[player.ID] = player
+	room.dealerID = dealer.ID
+
+	// A player cannot reset while a dealer is present.
+	room.handleAction(ActionMessage{Type: ActionReset}, player)
+	if room.round != 0 {
+		t.Fatalf("expected rejected reset to leave round at 0, got %d", room.round)
+	}
+	if state := receiveState(t, dealer.send); state.Round != 0 {
+		t.Errorf("expected rejected reset broadcast round 0, got %d", state.Round)
+	}
+
+	// A reset advances the round even when the room is already empty and unrevealed.
+	room.handleAction(ActionMessage{Type: ActionReset}, dealer)
+	if room.round != 1 {
+		t.Fatalf("expected accepted reset to advance round to 1, got %d", room.round)
+	}
+	if state := receiveState(t, dealer.send); state.Round != 1 {
+		t.Errorf("expected broadcast round 1, got %d", state.Round)
+	}
+}
+
+func TestRoomInstanceToken(t *testing.T) {
+	hub := NewHub()
+	first := NewRoom("same-room", hub)
+	second := NewRoom("same-room", hub)
+
+	if first.instance == "" || second.instance == "" {
+		t.Fatal("expected non-empty room instance tokens")
+	}
+	if first.instance == second.instance {
+		t.Fatal("expected each room instance to get a distinct token")
+	}
+
+	client := &Client{ID: "1", name: "Alice", role: RolePlayer, send: make(chan []byte, 10)}
+	first.clients[client.ID] = client
+	first.handleAction(voteAction(first, "5"), client)
+
+	if state := receiveState(t, client.send); state.Instance != first.instance {
+		t.Errorf("expected broadcast instance %q, got %q", first.instance, state.Instance)
+	}
+}
+
+func TestStaleVotesRejected(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("test-room", hub)
+
+	dealer := &Client{ID: "1", name: "Alice", role: RoleDealer, send: make(chan []byte, 10)}
+	player := &Client{ID: "2", name: "Bob", role: RolePlayer, send: make(chan []byte, 10)}
+	room.clients[dealer.ID] = dealer
+	room.clients[player.ID] = player
+	room.dealerID = dealer.ID
+
+	currentRound := room.round
+	room.handleAction(ActionMessage{
+		Type:     ActionVote,
+		Vote:     "5",
+		Instance: "old-instance",
+		Round:    &currentRound,
+	}, player)
+	if room.participants[player.ID] != "" {
+		t.Fatalf("expected vote from an old room instance to be rejected")
+	}
+
+	room.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, player)
+	if room.participants[player.ID] != "" {
+		t.Fatalf("expected vote without round/instance to be rejected")
+	}
+
+	oldRound := room.round
+	room.handleAction(ActionMessage{Type: ActionReset}, dealer)
+	room.handleAction(ActionMessage{
+		Type:     ActionVote,
+		Vote:     "8",
+		Instance: room.instance,
+		Round:    &oldRound,
+	}, player)
+	if room.participants[player.ID] != "" {
+		t.Fatalf("expected vote from a stale round to be rejected")
+	}
+
+	room.handleAction(voteAction(room, "8"), player)
+	if room.participants[player.ID] != "8" {
+		t.Errorf("expected current-round vote to be accepted, got %q", room.participants[player.ID])
+	}
 }
 
 func TestNameCollision(t *testing.T) {
@@ -52,9 +171,9 @@ func TestNameCollision(t *testing.T) {
 	room.clients[client2.ID] = client2
 
 	// Alice 1 votes 5
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client1)
+	room.handleAction(voteAction(room, "5"), client1)
 	// Alice 2 votes 8
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "8"}, client2)
+	room.handleAction(voteAction(room, "8"), client2)
 
 	if room.participants[client1.ID] != "5" {
 		t.Errorf("Alice 1 vote overwritten: expected 5, got %s", room.participants[client1.ID])
@@ -71,19 +190,19 @@ func TestAllowedVotes(t *testing.T) {
 	room.clients[client.ID] = client
 
 	// Valid vote
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "13"}, client)
+	room.handleAction(voteAction(room, "13"), client)
 	if room.participants[client.ID] != "13" {
 		t.Errorf("expected vote 13 to be accepted")
 	}
 
 	// Invalid vote
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "100"}, client)
+	room.handleAction(voteAction(room, "100"), client)
 	if room.participants[client.ID] != "13" {
 		t.Errorf("expected invalid vote 100 to be ignored, kept 13")
 	}
 
 	// Abstain vote
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "A"}, client)
+	room.handleAction(voteAction(room, "A"), client)
 	if room.participants[client.ID] != "A" {
 		t.Errorf("expected abstain vote A to be accepted, got %s", room.participants[client.ID])
 	}
@@ -96,7 +215,7 @@ func TestAbstainVoteCountsAsVoted(t *testing.T) {
 	room.clients[client.ID] = client
 
 	// Cast an abstain vote.
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "A"}, client)
+	room.handleAction(voteAction(room, "A"), client)
 
 	// Broadcast state and inspect the serialized user to confirm the abstain
 	// vote counts toward the voting-progress total (HasVoted == true).
@@ -258,8 +377,8 @@ func TestNoDealerPlayerManageRound(t *testing.T) {
 	}
 
 	// Players vote
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client1)
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "8"}, client2)
+	room.handleAction(voteAction(room, "5"), client1)
+	room.handleAction(voteAction(room, "8"), client2)
 	if room.participants[client1.ID] != "5" || room.participants[client2.ID] != "8" {
 		t.Error("expected both players to have voted")
 	}
@@ -335,7 +454,7 @@ func TestAFKRole(t *testing.T) {
 	room.clients[client1.ID] = client1
 
 	// Alice votes
-	room.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client1)
+	room.handleAction(voteAction(room, "5"), client1)
 	if room.participants[client1.ID] != "5" {
 		t.Errorf("expected Alice to have voted 5")
 	}
@@ -462,9 +581,9 @@ func TestEvictClient(t *testing.T) {
 	// Alice votes "5" (as a player), then becomes dealer (which clears
 	// her vote). Bob votes "8" so we can verify his vote survives Alice's
 	// eviction.
-	room.broadcast <- ClientMessage{client: client1, payload: mustMarshal(t, ActionMessage{Type: ActionVote, Vote: "5"})}
+	room.broadcast <- ClientMessage{client: client1, payload: mustMarshal(t, voteAction(room, "5"))}
 	room.broadcast <- ClientMessage{client: client1, payload: mustMarshal(t, ActionMessage{Type: ActionToggleRole})}
-	room.broadcast <- ClientMessage{client: client2, payload: mustMarshal(t, ActionMessage{Type: ActionVote, Vote: "8"})}
+	room.broadcast <- ClientMessage{client: client2, payload: mustMarshal(t, voteAction(room, "8"))}
 
 	// Wait for Alice to be dealer and Bob to have voted.
 	waitForCondition(t, room, func() bool {
@@ -521,7 +640,7 @@ func TestEvictNonExistentClient(t *testing.T) {
 
 	// Give the evict a moment to be processed, then verify Alice is still
 	// present by sending a broadcast action and receiving the state update.
-	room.broadcast <- ClientMessage{client: client1, payload: mustMarshal(t, ActionMessage{Type: ActionVote, Vote: "5"})}
+	room.broadcast <- ClientMessage{client: client1, payload: mustMarshal(t, voteAction(room, "5"))}
 
 	// If Alice is still registered, we'll receive a state broadcast.
 	waitForBroadcast(t, client1.send, "state broadcast after evicting non-existent ID")

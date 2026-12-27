@@ -16,7 +16,46 @@ describe('VotingPanel', () => {
     selectedVote: null,
     onVote: vi.fn(),
     onReturnToGame: vi.fn(),
+    roundKey: 'test-room:instance-a:0',
   };
+
+  it('disables voting cards while no server state is available', () => {
+    const onVote = vi.fn();
+    render(
+      <VotingPanel
+        {...baseProps}
+        onVote={onVote}
+        isAFK={false}
+        isDealer={false}
+        reveal={false}
+        users={[]}
+        disabled
+      />
+    );
+    const card = screen.getByRole('button', { name: '5' });
+    expect(card.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(card);
+    expect(onVote).not.toHaveBeenCalled();
+  });
+
+  it('disables the AFK return-to-game button when disabled', () => {
+    const onReturnToGame = vi.fn();
+    render(
+      <VotingPanel
+        {...baseProps}
+        onReturnToGame={onReturnToGame}
+        isAFK={true}
+        isDealer={false}
+        reveal={false}
+        users={mockUsers}
+        disabled
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Return to Game' });
+    expect(button.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(button);
+    expect(onReturnToGame).not.toHaveBeenCalled();
+  });
 
   it('shows the voting cards for a player when not revealed', () => {
     render(
@@ -66,7 +105,7 @@ describe('VotingPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
     expect(screen.getByRole('tooltip')).toBeDefined();
 
-    rerender(renderPanel({ roundKey: 1 }));
+    rerender(renderPanel({ roundKey: 'test-room:instance-a:1' }));
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 

@@ -21,9 +21,11 @@ var allowedVotes = map[string]bool{
 }
 
 type ActionMessage struct {
-	Type   string `json:"type"`
-	Vote   string `json:"vote,omitempty"`
-	UserID string `json:"userId,omitempty"`
+	Type     string `json:"type"`
+	Vote     string `json:"vote,omitempty"`
+	UserID   string `json:"userId,omitempty"`
+	Instance string `json:"instance,omitempty"`
+	Round    *int   `json:"round,omitempty"`
 }
 
 type ClientMessage struct {
@@ -43,6 +45,8 @@ type Room struct {
 	isRevealed   bool
 	participants map[string]string // ID -> Vote
 	dealerID     string
+	round        int
+	instance     string // opaque token distinguishing room instances with the same ID
 }
 
 func NewRoom(id string, hub *Hub) *Room {
@@ -55,6 +59,7 @@ func NewRoom(id string, hub *Hub) *Room {
 		evict:        make(chan string, 64),
 		hub:          hub,
 		participants: make(map[string]string),
+		instance:     generateID(),
 	}
 }
 
@@ -66,6 +71,8 @@ type WelcomeMessage struct {
 type RoomState struct {
 	Type     string `json:"type"`
 	ID       string `json:"id"`
+	Instance string `json:"instance"`
+	Round    int    `json:"round"`
 	Users    []User `json:"users"`
 	Reveal   bool   `json:"reveal"`
 	DealerID string `json:"dealerId"`
@@ -149,7 +156,7 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 
 	switch action.Type {
 	case ActionVote:
-		r.handleVote(client, action.Vote)
+		r.handleVote(client, action)
 	case ActionReveal:
 		r.handleReveal(client)
 	case ActionReset:
@@ -162,10 +169,14 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 	r.broadcastStateLocked()
 }
 
-func (r *Room) handleVote(client *Client, vote string) {
-	if client.role == RolePlayer && allowedVotes[vote] {
-		r.participants[client.ID] = vote
+func (r *Room) handleVote(client *Client, action ActionMessage) {
+	if client.role != RolePlayer || !allowedVotes[action.Vote] {
+		return
 	}
+	if action.Instance != r.instance || action.Round == nil || *action.Round != r.round {
+		return
+	}
+	r.participants[client.ID] = action.Vote
 }
 
 func (r *Room) handleReveal(client *Client) {
@@ -177,6 +188,7 @@ func (r *Room) handleReveal(client *Client) {
 func (r *Room) handleReset(client *Client) {
 	if client.ID == r.dealerID || (r.dealerID == "" && client.role == RolePlayer) {
 		r.isRevealed = false
+		r.round++
 		for k := range r.participants {
 			r.participants[k] = ""
 		}
@@ -248,6 +260,8 @@ func (r *Room) broadcastStateLocked() {
 	state := RoomState{
 		Type:     MessageTypeState,
 		ID:       r.ID,
+		Instance: r.instance,
+		Round:    r.round,
 		Users:    users,
 		Reveal:   r.isRevealed,
 		DealerID: r.dealerID,

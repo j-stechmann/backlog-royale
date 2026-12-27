@@ -7,25 +7,26 @@ import type { ThemeMode } from '../hooks/useTheme';
 
 interface HeaderProps {
   roomID: string;
-  connected: boolean;
+  ready: boolean;
   connectionError?: string | null;
   isAFK: boolean;
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
+  disabled?: boolean;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
 }
 
 const afkToggleClasses = (isAFK: boolean) =>
-  `flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-bold transition-all active:scale-95 ${
+  `flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
     isAFK
       ? 'bg-accent-soft text-accent-strong border border-accent/30 hover:bg-accent-strong hover:text-content-inverse'
       : 'bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text'
   }`;
 
 const dealerToggleClasses = (isDealer: boolean) =>
-  `flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-bold transition-all active:scale-95 ${
+  `flex items-center gap-2 h-9 px-4 rounded-xl text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
     isDealer
       ? 'bg-warn-soft text-warn-strong border border-warn/30 hover:bg-warn-strong hover:text-content-inverse'
       : 'bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text'
@@ -34,9 +35,9 @@ const dealerToggleClasses = (isDealer: boolean) =>
 const shareButtonClasses =
   'flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm';
 
-const livePillClasses = (connected: boolean, failed: boolean) =>
+const livePillClasses = (ready: boolean, failed: boolean) =>
   `flex items-center h-9 px-3 rounded-lg text-xs font-bold transition-colors ${
-    connected
+    ready
       ? 'bg-accent-soft border border-accent/30 text-accent-strong'
       : failed
         ? 'bg-danger-soft text-danger-strong border border-danger/30'
@@ -45,12 +46,13 @@ const livePillClasses = (connected: boolean, failed: boolean) =>
 
 export const Header: React.FC<HeaderProps> = ({
   roomID,
-  connected,
+  ready,
   connectionError,
   isAFK,
   isDealer,
   onToggleAFK,
   onToggleRole,
+  disabled = false,
   theme,
   onSetTheme,
 }) => {
@@ -94,14 +96,14 @@ export const Header: React.FC<HeaderProps> = ({
   const livePill = (className?: string) => (
     <div
       data-testid="connection-status"
-      className={`${livePillClasses(connected, !!connectionError)} ${className ?? ''}`}
+      className={`${livePillClasses(ready, !!connectionError)} ${className ?? ''}`}
     >
       <div
         className={`w-2 h-2 rounded-full mr-2 ${
-          connected ? 'bg-ok animate-pulse' : connectionError ? 'bg-danger-strong' : 'bg-white'
+          ready ? 'bg-ok animate-pulse' : connectionError ? 'bg-danger-strong' : 'bg-white'
         }`}
       />
-      <span>{connected ? 'Live' : connectionError ?? 'Reconnecting...'}</span>
+      <span>{ready ? 'Live' : connectionError ?? 'Reconnecting...'}</span>
     </div>
   );
 
@@ -113,6 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
       type="button"
       data-testid="toggle-afk"
       aria-pressed={isAFK}
+      disabled={disabled}
       onClick={() => {
         onToggleAFK();
         closeMenu(true);
@@ -132,6 +135,7 @@ export const Header: React.FC<HeaderProps> = ({
       type="button"
       data-testid="toggle-dealer"
       aria-pressed={isDealer}
+      disabled={disabled}
       onClick={() => {
         onToggleRole();
         closeMenu(true);
