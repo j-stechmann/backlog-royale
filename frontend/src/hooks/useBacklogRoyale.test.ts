@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react';
-import { expect, test, vi, beforeEach } from 'vitest';
+import { expect, test, vi, beforeEach, afterEach } from 'vitest';
 import { useBacklogRoyale } from './useBacklogRoyale';
 import { MESSAGE_TYPES, ROLES } from '../constants';
 
@@ -41,6 +41,10 @@ const lastWsInstance = () => wsInstances[wsInstances.length - 1];
 beforeEach(() => {
   wsInstances.length = 0;
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 test('should connect to websocket', async () => {
@@ -520,13 +524,10 @@ test('sendAction should target the new socket after a room switch', async () => 
 
   const newSocket = wsInstances[1];
 
-  // Manually fire onopen for the new socket and wait for state to settle.
-  await act(async () => {
-    newSocket.onopen();
+  // Wait for the mock socket's scheduled onopen to fire and settle.
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
   });
-
-  // Verify the hook is connected and ws.current points to the new socket.
-  expect(result.current.connected).toBe(true);
 
   // Actions are ignored until the new connection is welcomed and has a
   // snapshot of its own.
