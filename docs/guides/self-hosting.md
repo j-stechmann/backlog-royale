@@ -15,8 +15,10 @@ Tags follow semver patterns (`1.9.2`, `1.9`, `1`) plus the commit SHA and branch
 
 | | Build | Runtime | Runs as | Port |
 | :--- | :--- | :--- | :--- | :--- |
-| Backend | `golang:1.27.4-alpine3.23` → `CGO_ENABLED=0` static binary | `alpine:3.25.0` | dedicated `appuser` | 8080 |
-| Frontend | `node:26.15.1-alpine3.25` → `npm ci` + `npm run build` | `nginx/nginx-unprivileged:1.31.9-alpine3.24` | nginx-unprivileged (uid 101) | 8080 |
+| Backend | `docker.io/library/golang:1.27.4-alpine3.23` → `CGO_ENABLED=0` static binary | `docker.io/library/alpine:3.25.1` | dedicated `appuser` | 8080 |
+| Frontend | `docker.io/library/node:26.15.1-alpine3.25` → `npm ci` + `npm run build` | `docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24` | nginx-unprivileged (uid 101) | 8080 |
+
+All base images are fully qualified with `docker.io/...` so Docker and Podman resolve the same images without host-side `registries.conf` configuration (`nginx/nginx-unprivileged` is not in Podman's short-name alias list).
 
 The frontend image serves **static files only** — it contains no proxy logic and no runtime configuration. `VITE_WS_URL` is baked at build time if set; otherwise the client derives the WebSocket URL at runtime (see [Configuration](../reference/configuration.md)).
 

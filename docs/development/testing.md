@@ -61,11 +61,12 @@ Most backend tests call `room.handleAction(...)` directly with hand-built `Clien
 
 - Use `data-testid` hooks rather than brittle text/structure assertions (v1.9.0's vote-card-selection test switch).
 - `VoteSummary` tests pin the exact ordering semantics (count-desc, then `CARD_VALUES` order) and the abstain card's Ban-icon rendering.
+- `CardFront` tests cover the unified card face (center value, both corner crowns in one SVG, value/neutral/hover-stroke classes, mini sizing); `Card`/`VoteSummary` tests cover their hover-lift classes.
 - `useTheme.test.ts` covers default/system mode, localStorage override, invalid-value normalization, OS-change reactivity (system mode only), class application, and persistence.
 
 ## Adding tests for a new feature
 
 1. New server behavior → `room_test.go`, handler-level, using the helpers; run `-race`.
 2. New hook logic → extend the hook's test file with the existing doubles; keep socket ordering synchronous.
-3. New UI behavior → component test with `data-testid`; assert *outcomes* (what is rendered/disabled), not class names.
+3. New UI behavior → component test with `data-testid`; assert *outcomes* (what is rendered/disabled), not class names. Exception: purely CSS behaviors that jsdom cannot compute (e.g. hover-lift or rotation workarounds) may assert the specific utility class token on a `data-testid` element.
 4. If you fix a flake, do not just retry — make the ordering deterministic (that is what both v1.9.x flake fixes did) and document the mechanism in the test comment.

@@ -67,7 +67,7 @@ Useful scripts:
 1. Open the frontend, join a room as **Alice**.
 2. Open a second browser window (or profile) at the same URL, join the same room as **Bob**.
 3. Both names should appear in each window's player list within a fraction of a second.
-4. Have Alice vote `5` and Bob vote `8`; Alice's row shows a green checkmark for both (vote hidden).
+4. Have Alice vote `5` and Bob vote `8`; both rows show the crown card back (vote hidden).
 5. Reveal: with no dealer in the room, any player can hit **Reveal Results** — both windows show the distribution `1 × 5`, `1 × 8`.
 
 ## Option 3: Production-ish single host

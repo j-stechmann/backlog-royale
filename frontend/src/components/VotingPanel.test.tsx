@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { ComponentProps } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { VotingPanel } from './VotingPanel';
 import { ROLES } from '../constants';
@@ -30,6 +31,43 @@ describe('VotingPanel', () => {
     expect(screen.getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'Voting Summary' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'You are the Dealer' })).toBeNull();
+    const subline = screen.getByText('Select a card to point this story');
+    const guideButton = screen.getByRole('button', { name: 'Card guide' });
+    expect(subline.parentElement?.contains(guideButton)).toBe(true);
+  });
+
+  it('resets the card guide on reveal, next round, and role change', () => {
+    const renderPanel = (overrides: Partial<ComponentProps<typeof VotingPanel>> = {}) => (
+      <VotingPanel
+        {...baseProps}
+        isAFK={false}
+        isDealer={false}
+        reveal={false}
+        users={mockUsers}
+        {...overrides}
+      />
+    );
+    const { rerender } = render(renderPanel());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    rerender(renderPanel({ reveal: true }));
+    rerender(renderPanel());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    rerender(renderPanel({ isDealer: true }));
+    rerender(renderPanel());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Card guide' }));
+    expect(screen.getByRole('tooltip')).toBeDefined();
+
+    rerender(renderPanel({ roundKey: 1 }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('shows the VoteSummary to a regular player after reveal', () => {

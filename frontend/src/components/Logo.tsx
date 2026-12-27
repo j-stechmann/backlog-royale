@@ -1,4 +1,5 @@
 import React from 'react';
+import { CrownPaths } from './Crown';
 
 interface LogoProps {
   className?: string;
@@ -7,36 +8,38 @@ interface LogoProps {
 
 export const Logo: React.FC<LogoProps> = ({ className, size = 32 }) => {
   return (
-    <svg 
-      width={size} 
-      height={size} 
-      viewBox="0 0 48 48" 
-      fill="none" 
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      {/* Background Card (Shadow/Depth) */}
-      <rect x="12" y="12" width="26" height="32" rx="3" style={{ fill: 'var(--surface-2)', stroke: 'var(--line)' }} strokeWidth="1" />
-
-      {/* Main Card */}
-      <rect x="10" y="8" width="26" height="32" rx="3" style={{ fill: 'var(--surface)', stroke: 'var(--accent)' }} strokeWidth="2" />
-      
-      {/* Crown - Centered on the card instead of a number */}
-      <path 
-        d="M15 28L13 16L19 20L23 12L27 20L33 16L31 28H15Z" 
-        fill="#FBBF24" 
-        stroke="#B45309" 
-        strokeWidth="1"
-        strokeLinejoin="round"
+      {/* Second card tucked under the main card */}
+      <rect
+        x="12"
+        y="8"
+        width="29"
+        height="38"
+        rx="4.5"
+        style={{ fill: 'var(--accent-soft)', stroke: 'var(--accent)', strokeOpacity: 0.35 }}
+        strokeWidth="1.5"
       />
-      
-      {/* Crown Jewels */}
-      <circle cx="23" cy="15" r="1.2" fill="#EF4444" />
-      <circle cx="17.5" cy="19.5" r="1" fill="#3B82F6" />
-      <circle cx="28.5" cy="19.5" r="1" fill="#3B82F6" />
-      
-      {/* Small base for the crown to make it feel like a card emblem */}
-      <rect x="18" y="28" width="10" height="2" rx="0.5" fill="#B45309" opacity="0.2" />
+
+      {/* Main card back */}
+      <rect
+        x="7"
+        y="4"
+        width="29"
+        height="38"
+        rx="4.5"
+        style={{ fill: 'var(--surface)', stroke: 'var(--accent)' }}
+        strokeWidth="2.5"
+      />
+
+      {/* Crown only */}
+      <CrownPaths />
     </svg>
   );
 };

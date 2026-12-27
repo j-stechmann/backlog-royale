@@ -14,11 +14,11 @@ Anyone with the same room name ends up in the same session — the room name is 
 
 - **Header:** room name, copy-invite button (share the link with teammates), your AFK/Dealer toggles, a connection indicator (`Live` / `Reconnecting...`), and the theme toggle. On phones the controls live behind the burger menu (top right); long room names are truncated.
 - **Voting area (center):** the card grid, or one of the special panels depending on your role and the round phase.
-- **Player list (bottom):** everyone in the room with their status; the `x / y Voted` counter and the round controls at the top.
+- **Player list (bottom):** everyone in the room with their status; full-width round controls at the top (for whoever can manage the round), with voting progress in the `Reveal Results (N/M)` button label.
 
 ## Voting
 
-Click any card to vote: **1, 2, 3, 5, 8, 13, 21**, **?** (no idea), or **A** (formally abstain). Your card lifts and locks in; everyone sees that you voted (green checkmark with a subtle bounce) but not *what* you picked. You can change your vote any time before the reveal.
+Click any card to vote: **1, 2, 3, 5, 8, 13, 21**, **?** (no idea), or **A** (formally abstain). A small `?` at the end of the voting prompt opens a quick card guide on hover, focus, or tap; it explains choosing story points by number, `?` for questions, `⊘` for abstaining, and changing your vote until results are revealed. Click or tap it to pin it open, and click or tap again to close. Your card lifts and locks in; everyone sees that you voted (a crown card back with a subtle bounce) but not *what* you picked. You can change your vote any time before the reveal.
 
 Cards are color-banded by size — small estimates are green, mid ones blue, large ones rose, and the oddball cards are gray — so the revealed distribution reads at a glance.
 
@@ -26,7 +26,7 @@ Cards are color-banded by size — small estimates are green, mid ones blue, lar
 
 - **Reveal Results** (eye icon) shows everyone's votes at once. Voting locks visually; the summary replaces the card grid as a distribution (`3 × 5`, `1 × 8`, …).
 - **Next Round** (reset icon) clears all votes and returns everyone to the card grid.
-- Who can do this: the **dealer**, or — when no dealer exists — **any player who isn't AFK**. The buttons appear in the player-list header for whoever is authorized; the Reveal button is enabled once every player has voted.
+- Who can do this: the **dealer**, or — when no dealer exists — **any player who isn't AFK**. The buttons appear in the player-list header for whoever is authorized; the Reveal button shows the voting progress as `Reveal Results (N/M)` and is enabled once every player has voted.
 
 ## The dealer
 
@@ -40,7 +40,7 @@ When the dealer leaves or a room starts dealer-free, the fallback kicks in autom
 
 ## Tips for facilitators
 
-- **Reveal on everyone's vote:** the Reveal button enables when the counter reaches `y / y` — wait for it to avoid cutting off slow voters.
+- **Reveal on everyone's vote:** the Reveal button enables when it shows `N/M` with `N = M` — wait for it to avoid cutting off slow voters.
 - **Discuss outliers, not the average:** the summary is deliberately a distribution. A `1` next to a `21` is where the interesting conversation is.
 - **Use "?" productively:** a cluster of "?" usually means the story needs to be split or clarified before it can be pointed.
 - **Abstain counts:** "A" keeps the round honest when someone must recuse themselves (e.g. they'll work on the story).

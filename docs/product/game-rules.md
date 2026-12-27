@@ -35,7 +35,7 @@ Every connection starts as a **player**. There are three roles, tracked per conn
               └──┘ (vote changes allowed until reveal)
 ```
 
-1. **Voting phase** (`reveal = false`): each player may cast or change a vote at any time. Votes are secret; only `hasVoted` is broadcast. Voting progress (`x / y Voted`) counts players only.
+1. **Voting phase** (`reveal = false`): each player may cast or change a vote at any time. Votes are secret; only `hasVoted` is broadcast. Voting progress (`Reveal Results (N/M)`) counts players only.
 2. **Reveal**: the dealer (or any non-AFK player, if no dealer exists) sends `REVEAL`. The room flips to `reveal = true`; the server now broadcasts real vote values, and clients show the distribution summary.
 3. **Reset**: the dealer (or any non-AFK player, if no dealer exists) sends `RESET`. All votes are cleared and hidden; the room returns to the voting phase.
 4. Rooms are destroyed automatically when the last participant leaves; a fresh join starts a brand-new room in the voting phase.

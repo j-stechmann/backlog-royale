@@ -27,7 +27,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toBeDefined();
+    expect(screen.getByText('Reveal Results (2/2)')).toBeDefined();
     expect(screen.getByText('Next Round')).toBeDefined();
   });
 
@@ -40,8 +40,10 @@ describe('PlayerList', () => {
         canManageRound={false}
       />
     );
-    expect(screen.queryByText('Reveal Results')).toBeNull();
+    expect(screen.queryByText(/Reveal Results/)).toBeNull();
     expect(screen.queryByText('Next Round')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('region', { name: 'Players' })).toBeDefined();
   });
 
   it('shows Reveal Results and Next Round buttons for a player when no dealer is present', () => {
@@ -53,8 +55,27 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toBeDefined();
+    expect(screen.getByText('Reveal Results (2/2)')).toBeDefined();
     expect(screen.getByText('Next Round')).toBeDefined();
+  });
+
+  it('counts only players in the voting progress label', () => {
+    const users: User[] = [
+      { id: '1', name: 'Alice', role: ROLES.PLAYER, hasVoted: true, vote: '5' },
+      { id: '2', name: 'Bob', role: ROLES.PLAYER, hasVoted: false },
+      { id: '3', name: 'Dave', role: ROLES.DEALER, hasVoted: true, vote: '8' },
+      { id: '4', name: 'Eve', role: ROLES.AFK, hasVoted: true, vote: '3' },
+    ];
+    render(
+      <PlayerList
+        {...baseProps}
+        currentUserID="3"
+        users={users}
+        isDealer={true}
+        canManageRound={true}
+      />
+    );
+    expect(screen.getByText('Reveal Results (1/2)')).toHaveProperty('disabled', true);
   });
 
   it('disables Reveal Results until all players have voted', () => {
@@ -70,7 +91,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    expect(screen.getByText('Reveal Results')).toHaveProperty('disabled', true);
+    expect(screen.getByText('Reveal Results (1/2)')).toHaveProperty('disabled', true);
   });
 
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {
@@ -86,7 +107,7 @@ describe('PlayerList', () => {
         canManageRound={true}
       />
     );
-    fireEvent.click(screen.getByText('Reveal Results'));
+    fireEvent.click(screen.getByText('Reveal Results (2/2)'));
     expect(onReveal).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Next Round'));
     expect(onReset).toHaveBeenCalledTimes(1);

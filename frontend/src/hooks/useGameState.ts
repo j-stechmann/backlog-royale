@@ -19,6 +19,7 @@ export const useGameState = () => {
     return !!(room && savedName);
   });
   const [selectedVote, setSelectedVote] = useState<string | null>(null);
+  const [roundKey, setRoundKey] = useState(0);
 
   // Holds the previous server-assigned ID to evict, set only when
   // switching rooms. Sending the shared localStorage ID on every
@@ -51,12 +52,15 @@ export const useGameState = () => {
       
       if (resetHappened) {
         setSelectedVote(null);
+        setRoundKey((key) => key + 1);
       }
       
       prevVotedCount.current = votedCount;
       prevReveal.current = state.reveal;
     }
   }, [state]);
+
+  const advanceRound = useCallback(() => setRoundKey((key) => key + 1), []);
 
   const joinRoom = (newRoomID: string, newName: string) => {
     setPrevIdToEvict(userID);
@@ -79,6 +83,8 @@ export const useGameState = () => {
     isJoined,
     selectedVote,
     setSelectedVote,
+    roundKey,
+    advanceRound,
     state,
     connected,
     connectionError,

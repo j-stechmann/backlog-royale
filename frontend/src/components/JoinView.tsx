@@ -46,7 +46,7 @@ export const JoinView: React.FC<JoinViewProps> = ({ initialRoomID, initialName, 
               onChange={(e) => setRoomID(e.target.value)}
               maxLength={40}
               placeholder="e.g. engineering-sprint-21"
-              className="w-full px-4 py-3 bg-surface-2 border border-line rounded-xl focus:ring-2 focus:ring-accent focus:border-accent outline-none transition-all placeholder:text-muted"
+              className="w-full px-4 py-3 bg-surface-2 border border-line rounded-xl focus:ring-2 focus:ring-accent-text focus:border-accent-text outline-none transition-all placeholder:text-muted"
               required
             />
           </div>
@@ -57,7 +57,7 @@ export const JoinView: React.FC<JoinViewProps> = ({ initialRoomID, initialName, 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="How should your team see you?"
-              className="w-full px-4 py-3 bg-surface-2 border border-line rounded-xl focus:ring-2 focus:ring-accent focus:border-accent outline-none transition-all placeholder:text-muted"
+              className="w-full px-4 py-3 bg-surface-2 border border-line rounded-xl focus:ring-2 focus:ring-accent-text focus:border-accent-text outline-none transition-all placeholder:text-muted"
               required
             />
           </div>

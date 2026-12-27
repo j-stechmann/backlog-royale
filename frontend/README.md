@@ -6,7 +6,7 @@ A modern, responsive React frontend for real-time Scrum Poker. Built with Vite, 
 
 - **Real-time Sync**: Uses WebSockets for zero-latency updates.
 - **Responsive UI**: Optimized for both mobile and desktop.
-- **Fibonacci Scoring**: Standard agile pointing system.
+- **Fibonacci Scoring**: Standard agile pointing system, with an inline card guide on the voting screen.
 - **Dynamic Routing**: Join any room via a simple URL.
 - **Version Indicator**: Displays the current app version in an in-flow footer at the bottom of the page.
 - **Legal Pages**: Imprint and Privacy Policy via hash routes (`/#/imprint`, `/#/privacy`; no router dependency), linked from the footer next to the version.

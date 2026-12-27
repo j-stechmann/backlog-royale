@@ -47,7 +47,7 @@ Wire strings (roles, actions, message types) live in `backend/constants.go` and 
 
 - Function components with TypeScript interfaces for props; named exports (`export const Component`).
 - Semantic token utilities only (`bg-surface`, `text-content`, …) — raw palette classes are reserved for the vote-band mapping ([ADR 0009](../adr/0009-semantic-tokens-and-dark-theme.md)).
-- Accessibility decisions are deliberate and test-covered: `role="group"` + `aria-pressed` for the theme toggle (plain-button pattern over a radiogroup without arrow-key support), AA-contrast accent split, dark glyph on the voted pill.
+- Accessibility decisions are deliberate and test-covered: `role="group"` + `aria-pressed` for the theme toggle (plain-button pattern over a radiogroup without arrow-key support), AA-contrast accent split, accessible label on the hidden-vote card back.
 - Shared markup gets extracted (the `ThemeToggle` consolidation in v1.9.0 is the pattern), including the constants that drive it.
 
 ### Testing

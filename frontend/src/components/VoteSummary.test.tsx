@@ -35,6 +35,12 @@ describe('VoteSummary', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('keeps the hover lift on result cards', () => {
+    render(<VoteSummary users={mockUsers} />);
+    const card = screen.getAllByTestId('vote-card')[0];
+    expect(Array.from(card.classList)).toContain('hover:-translate-y-2');
+  });
+
   it('renders the multiplication sign next to counts', () => {
     render(<VoteSummary users={mockUsers} />);
     const symbols = screen.getAllByText('×');
@@ -79,8 +85,10 @@ describe('VoteSummary', () => {
     expect(screen.getAllByText('2').length).toBe(1);
     expect(screen.getAllByText('1').length).toBe(1);
 
-    // The aggregated abstain card renders three Ban icons (two corners + center).
-    const banIcons = document.querySelectorAll('svg.lucide-ban');
-    expect(banIcons.length).toBe(3);
+    // The aggregated abstain card renders a Ban icon in the center; the corners show the crown.
+    const abstainCard = document.querySelector('svg.lucide-ban')?.closest('[data-testid="vote-card"]');
+    expect(abstainCard).not.toBeNull();
+    expect(abstainCard!.querySelectorAll('svg.lucide-ban')).toHaveLength(1);
+    expect(abstainCard!.querySelectorAll('svg g')).toHaveLength(2);
   });
 });
