@@ -54,7 +54,7 @@ export const CardFront: React.FC<CardFrontProps> = ({
           width="38"
           height="58"
           rx="6"
-          className={`${fillClassName} ${strokeClassName}`}
+          className={`${fillClassName} ${strokeClassName} transition-[fill,stroke] duration-300`}
           strokeWidth="2"
           vectorEffect="non-scaling-stroke"
         />
