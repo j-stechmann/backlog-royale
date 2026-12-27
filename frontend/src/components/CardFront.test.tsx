@@ -37,7 +37,9 @@ describe('CardFront', () => {
         'dark:group-hover:stroke-blue-500',
       ]),
     );
-    expect(classTokens(container.firstElementChild!)).toContain('text-blue-600');
+    expect(classTokens(container.firstElementChild!)).toContain('text-content-soft');
+    expect(classTokens(container.firstElementChild!)).not.toContain('text-blue-600');
+    expect(classTokens(screen.getByText('5').parentElement!)).toContain('text-blue-600');
     for (const crown of container.querySelectorAll('svg g')) {
       expect(classTokens(crown)).toContain('opacity-70');
       expect(crown.querySelector('path')!.getAttribute('stroke')).toBe('var(--muted)');
@@ -46,8 +48,10 @@ describe('CardFront', () => {
 
   it('keeps the value color on the center number for unselected cards', () => {
     render(<CardFront value="8" theme={getTheme('8')} variant="neutral" />);
-    expect(classTokens(screen.getByText('8'))).toEqual(expect.arrayContaining(['font-black']));
-    expect(classTokens(screen.getByText('8').parentElement!.parentElement!)).toContain('text-blue-600');
+    const value = screen.getByText('8');
+    expect(classTokens(value)).toEqual(expect.arrayContaining(['font-black']));
+    expect(classTokens(value.parentElement!)).toContain('text-blue-600');
+    expect(classTokens(value.parentElement!.parentElement!)).toContain('text-content-soft');
   });
 
   it('uses smaller center sizing for mini cards', () => {

@@ -23,6 +23,8 @@ src/
 │   ├── PlayerList.tsx      progress + reveal/next-round controls + rows
 │   ├── UserStatus.tsx      per-player glyph, dealer AFK hover control
 │   ├── Card.tsx / CardFront.tsx / CardFace.tsx  playing-card UI, unified card face, abstain icon
+│   ├── CardBack.tsx        hidden-vote mini card back (SVG chrome + crown)
+│   ├── Crown.tsx           shared crown artwork (CrownPaths, full-color and muted)
 │   ├── CardGuide.tsx       inline card explanations tooltip
 │   ├── Tooltip.tsx         shared tooltip surface + viewport-aware portal layer
 │   ├── VoteSummary.tsx     count × card distribution
@@ -79,7 +81,7 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 | `ThemeToggle` | Shared segmented control used in both the header and the join screen (`role="group"` + `aria-pressed`, a plain-button pattern chosen over a `radiogroup` that lacked the arrow-key pattern). Chrome matches the app's outlined-surface button language: `rounded-xl` bordered surface with a `rounded-lg` highlighted active segment. |
 | `Footer` | In-flow footer on all app views, pushed to the viewport bottom by the app's flex-column layout: version + Imprint/Privacy links. Not `position: fixed` — content must never scroll underneath it ([#126](https://github.com/j-stechmann/backlog-royale/issues/126)). Links are origin-absolute **without the query string** and open in a new tab — a bare relative hash would inherit `?room=` and the new tab would silently auto-join the room as a duplicate player. |
 | `LegalPage` / `Imprint` / `PrivacyPolicy` | Legal views rendered by hash route: shared wrapper (heading, intro, back link, section layout) plus the imprint (§ 5 DDG) and privacy policy content. Replaces the app view tree entirely while active. |
-| `Logo` | SVG card back with a second card tucked under it and only a gold crown emblem on the card; card chrome reads raw CSS variables (`var(--surface)`, `var(--accent-soft)`, `var(--accent)`) because Tailwind's `@theme inline` does not emit `--color-*` variables to `:root`. Crown and jewels are fixed brand colors; `CrownPaths` is shared with `CardBack`, which draws the hidden-vote mini card as one SVG so the crown stays locked to the card during the bounce animation, and the standalone `Crown` mark appears in card-front corners. |
+| `Logo` | SVG card back with a second card tucked under it and only a gold crown emblem on the card; card chrome reads raw CSS variables (`var(--surface)`, `var(--accent-soft)`, `var(--accent)`) because Tailwind's `@theme inline` does not emit `--color-*` variables to `:root`. Crown and jewels are fixed brand colors; `CrownPaths` is shared with `CardBack`, which draws the hidden-vote mini card as one SVG so the crown stays locked to the card during the bounce animation, and the same artwork (muted) appears in card-front corners. |
 
 ## Derived-state reset heuristic
 

@@ -29,7 +29,8 @@ export const CardFront: React.FC<CardFrontProps> = ({
   const neutral = variant === 'neutral';
   const fillClassName = neutral ? 'fill-surface' : theme.svgBg;
   const strokeClassName = neutral ? `stroke-line ${theme.svgHoverBorder}` : theme.svgBorder;
-  const textClassName = theme.text;
+  // Neutral cards keep a neutral pattern (currentColor); only the center face uses the value band color.
+  const textClassName = neutral ? 'text-content-soft' : theme.text;
   const centerTextClassName = size === 'mini' ? 'font-black text-lg' : 'text-2xl sm:text-4xl font-black';
   const centerIconClassName = size === 'mini' ? 'w-5 h-5' : 'w-6 h-6 sm:w-9 sm:h-9';
 
@@ -68,7 +69,7 @@ export const CardFront: React.FC<CardFrontProps> = ({
           <CrownPaths muted={neutral} />
         </g>
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center drop-shadow-sm">
+      <div className={`absolute inset-0 flex items-center justify-center drop-shadow-sm ${theme.text}`}>
         <CardFace
           value={value}
           textClassName={centerTextClassName}

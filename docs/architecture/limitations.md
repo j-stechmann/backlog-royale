@@ -51,6 +51,7 @@ Simple and predictable; the server's per-IP limiter (burst 10) tolerates small f
 ## Cosmetic / accepted
 
 - **The favicon does not theme** (favicons cannot be re-themed at runtime); it stays light/brand-colored. Documented in the v1.9.0 changelog notes.
+- **The logo crown's amber-900 outline** is low-contrast against the dark-mode card surface; the bright gold fill keeps the emblem legible. Replaces the v1.9.0 amber-700 stroke note.
 - **Vote summary shows distributions only** — no average, no consensus, by design ([ADR 0007](../adr/0007-distribution-only-vote-summary.md)).
 
 ## When these stop being acceptable
