@@ -76,6 +76,36 @@ func TestRoundAdvancesOnlyOnAcceptedReset(t *testing.T) {
 	}
 }
 
+func TestRoomInstanceToken(t *testing.T) {
+	hub := NewHub()
+	first := NewRoom("same-room", hub)
+	second := NewRoom("same-room", hub)
+
+	if first.instance == "" || second.instance == "" {
+		t.Fatal("expected non-empty room instance tokens")
+	}
+	if first.instance == second.instance {
+		t.Fatal("expected each room instance to get a distinct token")
+	}
+
+	client := &Client{ID: "1", name: "Alice", role: RolePlayer, send: make(chan []byte, 10)}
+	first.clients[client.ID] = client
+	first.handleAction(ActionMessage{Type: ActionVote, Vote: "5"}, client)
+
+	select {
+	case data := <-client.send:
+		var state RoomState
+		if err := json.Unmarshal(data, &state); err != nil {
+			t.Fatalf("failed to decode broadcast state: %v", err)
+		}
+		if state.Instance != first.instance {
+			t.Errorf("expected broadcast instance %q, got %q", first.instance, state.Instance)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("timed out waiting for broadcast state")
+	}
+}
+
 func TestNameCollision(t *testing.T) {
 	hub := NewHub()
 	room := NewRoom("test-room", hub)

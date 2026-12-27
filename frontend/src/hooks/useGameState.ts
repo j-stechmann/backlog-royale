@@ -40,7 +40,7 @@ export const useGameState = () => {
   );
 
 
-  const roundKey = state ? `${state.id}:${state.round}` : null;
+  const roundKey = state ? `${state.id}:${state.instance}:${state.round}` : null;
   const selectedVote =
     selection && selection.roundKey === roundKey ? selection.vote : null;
 

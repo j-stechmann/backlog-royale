@@ -44,6 +44,7 @@ type Room struct {
 	participants map[string]string // ID -> Vote
 	dealerID     string
 	round        int
+	instance     string // opaque token distinguishing room instances with the same ID
 }
 
 func NewRoom(id string, hub *Hub) *Room {
@@ -56,6 +57,7 @@ func NewRoom(id string, hub *Hub) *Room {
 		evict:        make(chan string, 64),
 		hub:          hub,
 		participants: make(map[string]string),
+		instance:     generateID(),
 	}
 }
 
@@ -67,6 +69,7 @@ type WelcomeMessage struct {
 type RoomState struct {
 	Type     string `json:"type"`
 	ID       string `json:"id"`
+	Instance string `json:"instance"`
 	Round    int    `json:"round"`
 	Users    []User `json:"users"`
 	Reveal   bool   `json:"reveal"`
@@ -251,6 +254,7 @@ func (r *Room) broadcastStateLocked() {
 	state := RoomState{
 		Type:     MessageTypeState,
 		ID:       r.ID,
+		Instance: r.instance,
 		Round:    r.round,
 		Users:    users,
 		Reveal:   r.isRevealed,

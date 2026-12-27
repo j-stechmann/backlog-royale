@@ -14,6 +14,7 @@ const mockedUseBacklogRoyale = vi.mocked(useBacklogRoyale);
 const makeState = (overrides: Partial<RoomState> = {}): RoomState => ({
   type: MESSAGE_TYPES.STATE,
   id: 'test-room',
+  instance: 'instance-a',
   round: 0,
   users: [{ id: '1', name: 'Alice', hasVoted: false, role: ROLES.PLAYER }],
   reveal: false,
@@ -61,12 +62,26 @@ test('keeps the selected vote until the server round or room changes', () => {
   expect(result.current.selectedVote).toBeNull();
 });
 
+test('clears the selection when a room instance is recreated with the same id and round', () => {
+  setServerState(makeState());
+  const { result, rerender } = renderHook(() => useGameState());
+
+  act(() => result.current.setSelectedVote('5'));
+  expect(result.current.selectedVote).toBe('5');
+
+  // A recreated room can have the same ID and start at round 0, but its
+  // instance token differs, so it must not reuse the old selection.
+  setServerState(makeState({ instance: 'instance-b' }));
+  rerender();
+  expect(result.current.selectedVote).toBeNull();
+});
+
 test('derives the round key from the server snapshot', () => {
   setServerState(makeState({ round: 2 }));
   const { result, rerender } = renderHook(() => useGameState());
-  expect(result.current.roundKey).toBe('test-room:2');
+  expect(result.current.roundKey).toBe('test-room:instance-a:2');
 
   setServerState(makeState({ round: 3 }));
   rerender();
-  expect(result.current.roundKey).toBe('test-room:3');
+  expect(result.current.roundKey).toBe('test-room:instance-a:3');
 });

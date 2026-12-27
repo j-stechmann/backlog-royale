@@ -1,4 +1,4 @@
-# 0016. Explicit round identity in room state
+# 0016. Explicit round and room-instance identity in room state
 
 **Status:** Proposed
 **Date:** 2026-12-27
@@ -11,7 +11,9 @@
 
 Add a server-owned `round` counter to `RoomState`. It starts at `0` for a new room and increments only when an authorised `RESET` is applied, whether or not the rest of the state changes. Every snapshot carries the current value.
 
-Clients scope round-local state by the pair (room ID, round). They compare values for equality; they do not infer rounds from other fields or advance the value locally. Round-scoped components use that identity as their React key, and local state such as the selected vote is stored with the identity it belongs to.
+Also add a server-generated opaque `instance` token to `RoomState`, unique to each in-memory room object. Rooms are in-memory: an empty room is removed and recreated under the same room ID, and a server restart also starts fresh, so `(room ID, round)` alone can collide with an earlier room instance (for example a single-client room that reconnects after closing, reusing round `0`). The token changes whenever a new room instance is created, making the identity collision-free without adding persistent state.
+
+Clients scope round-local state by the tuple (room ID, instance, round). They compare values for equality; they do not infer rounds from other fields or advance the value locally. Round-scoped components use that identity as their React key, and local state such as the selected vote is stored with the identity it belongs to.
 
 No server-to-client `RESET` message is added.
 
@@ -24,8 +26,8 @@ No server-to-client `RESET` message is added.
 ## Consequences
 
 - Resets, including empty and remote ones, are unambiguous and idempotent: repeated snapshots with the same round cause no UI reset.
-- Reconnecting within a round preserves round-scoped UI; reconnecting after a missed reset observes the new round.
-- The value is only meaningful within a room instance. Because rooms are in-memory, a server restart can reuse a room-and-round pair; an opaque token could remove that collision if it ever matters.
+- Reconnecting within a round (same room instance) preserves round-scoped UI; reconnecting after a missed reset observes the new round; reconnecting to a recreated room observes a new instance and clears round-scoped state even when the room ID and round match.
+- The instance token is regenerated on every room creation, so neither empty-room recreation nor a server restart can collide with an earlier room identity. The token is opaque to clients and adds a small fixed field to each snapshot.
 - `RESET` remains a client action with the same authorisation rules; rejected resets leave the round unchanged.
 
 ## References

@@ -45,7 +45,7 @@ src/
 - Reads the room ID from the URL and name/ID from `localStorage` at startup; `isJoined` is true when the URL carries a room and a saved name exists (one-click rejoin).
 - `joinRoom(roomID, name)` persists the name, rewrites the URL via `history.pushState` (shareable links, no router) — serializing the URL **without the fragment** so a leftover legal-page hash cannot re-cover the game view ([ADR 0013](../adr/0013-hash-based-legal-pages.md)) — and sets `isJoined`.
 - Owns the `prevIdToEvict` lifecycle: set from the current ID on any `joinRoom` call (a room switch or a first-time form-join), cleared when the new connection's `WELCOME` arrives. Sending the shared localStorage ID on *every* connection would make a second tab evict the first — the reason this is a state field and not unconditional ([ADR 0008](../adr/0008-eviction-via-room-channel.md)).
-- Derives the round key from the server snapshot (room + round) and scopes the selected vote to it; see [Round identity](#round-identity).
+- Derives the round key from the server snapshot (room + instance + round) and scopes the selected vote to it; see [Round identity](#round-identity).
 
 ### `useBacklogRoyale` — the WebSocket
 
@@ -87,9 +87,9 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 
 ## Round identity
 
-The server includes a `round` counter in every `STATE`; an accepted `RESET` increments it, so a reset is observable even when it leaves users and `reveal` unchanged. `useGameState` derives a round key from the room ID and round, and round-scoped client state is tied to that key rather than reset by a transition check:
+The server includes a `round` counter and an opaque room `instance` token in every `STATE`; an accepted `RESET` increments `round`, so a reset is observable even when it leaves users and `reveal` unchanged. A room recreated under the same ID (empty-room removal or server restart) gets a new `instance`, so it cannot be confused with an earlier room instance whose `round` happened to match. `useGameState` derives a round key from the room ID, instance, and round, and round-scoped client state is tied to that key rather than reset by a transition check:
 
-- The selected vote is stored with the round key under which it was chosen, and is exposed only while that key still matches. Changing rooms or rounds therefore clears it without an effect.
+- The selected vote is stored with the round key under which it was chosen, and is exposed only while that key still matches. Changing rooms, room instances, or rounds therefore clears it without an effect.
 - `VotingPanel` keys `CardGuide` on the view and round key, so a new round remounts the guide closed. Reveal and role changes still change the view and remount it as before.
 - `handleReset` only sends `RESET`; it does not clear local state or bump a local counter. Local and remote resets follow the same server snapshot path.
 

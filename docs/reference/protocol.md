@@ -36,6 +36,7 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 {
   "type": "STATE",
   "id": "engineering-sprint-21",
+  "instance": "3f9c2a7e5b1d4068",
   "round": 0,
   "users": [
     { "id": "a1b2c3d4e5f60718", "name": "Alice", "hasVoted": true,              "role": "player" },
@@ -50,7 +51,8 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 
 Field notes:
 
-- `round` is the room's round generation, starting at `0` and incremented only by an accepted `RESET`. It changes even when the reset leaves the rest of the snapshot identical. Clients compare room + round for equality only; the value is meaningful within the room instance.
+- `instance` is an opaque token regenerated whenever a room is created (including when an empty room is removed and later recreated, or after a server restart). Treat it as opaque and compare it for equality only.
+- `round` is the room's round generation, starting at `0` and incremented only by an accepted `RESET`. It changes even when the reset leaves the rest of the snapshot identical. Clients scope round-local state by `id` + `instance` + `round` (equality only); `round` is only meaningful within a room instance.
 - `vote` is omitted unless `reveal` is `true` — enforced server-side (`getVisibleVote`); hidden votes never cross the wire ([ADR 0005](../adr/0005-server-side-vote-secrecy.md)).
 - The dealer and AFK players never carry a `vote` value (the dealer does not vote; AFK clears votes).
 - `users` is sorted alphabetically, case-insensitive.

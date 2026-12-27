@@ -39,11 +39,12 @@ type Room struct {
     isRevealed   bool
     dealerID     string
     round        int                // incremented by each accepted RESET
+    instance     string             // opaque token, unique per in-memory room instance
     // channels: register, unregister, evict, broadcast
 }
 ```
 
-Game state (`participants`, `isRevealed`, `dealerID`, `round`) is guarded by `Room.mu`. Membership (`clients`) is *not* guarded by it — it is owned exclusively by the `Run` goroutine. The full rules are in [Concurrency model](concurrency.md).
+Game state (`participants`, `isRevealed`, `dealerID`, `round`) is guarded by `Room.mu`; `instance` is set in `NewRoom` and never mutated. Membership (`clients`) is *not* guarded by it — it is owned exclusively by the `Run` goroutine. The full rules are in [Concurrency model](concurrency.md).
 
 Only **players** appear in `participants`. The dealer does not vote; AFK players are removed; the "A" (Abstain) card **is** stored as a vote and counts toward `HasVoted`. Users are sorted alphabetically (case-insensitive) in every broadcast.
 
@@ -60,6 +61,7 @@ A wrapper around one WebSocket connection: `ID` (server-generated), `name` (from
 type RoomState struct {
     Type     string `json:"type"`      // always "STATE"
     ID       string `json:"id"`        // room ID
+    Instance string `json:"instance"`  // opaque token for this room instance
     Round    int    `json:"round"`     // increments on accepted RESET
     Users    []User `json:"users"`
     Reveal   bool   `json:"reveal"`
@@ -82,6 +84,7 @@ Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`
 ## Identity and deduplication
 
 - IDs are generated **server-side** per connection: 8 bytes from `crypto/rand`, hex-encoded (16 characters). Client-supplied IDs are never trusted ([ADR 0003](../adr/0003-server-authoritative-identity.md)).
+- Each in-memory `Room` is also assigned an opaque `instance` token via the same generator when created. A room that empties is removed and recreated from scratch under the same room ID (and `round` restarts at `0`), so the token lets clients distinguish the new instance from the old one.
 - The frontend stores the most recently assigned ID in `localStorage` (`backlog_royale_id`). This is a convenience value, **not** an auth token — it is only ever sent back as the optional `prevId` query parameter.
 - **Same-ID registration dedup (defensive):** if a client registers with an ID already present in the room, the old connection's send channel and socket are closed and the new one takes its place. Production traffic never hits this path — `serveWs` unconditionally mints a fresh ID per connection — so ordinary reconnects create a new participant row and the stale one disappears when the dead socket's `unregister` is processed. Dedup exists as a safety net for direct/test registration and against any future code path that re-uses an ID.
 - The `unregister` handler only removes a client if `r.clients[id]` is still that exact client pointer, so a stale unregister from a replaced/evicted socket cannot remove the live connection.

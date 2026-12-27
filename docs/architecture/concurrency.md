@@ -24,6 +24,7 @@ The event loop processes **one case per iteration** and then checks `len(r.clien
 | `Hub.rooms` | `Hub.mu` (`sync.RWMutex`) | Get/create/remove; creation also spawns the goroutine |
 | `Hub.index` (client-ID → room) | `Hub.idxMu` (`sync.Mutex`) | Separate mutex so index churn never contends room lookup |
 | `Room.participants`, `isRevealed`, `dealerID`, `round` | `Room.mu` | Held during `handleAction` and `broadcastStateLocked` |
+| `Room.instance` | *none — immutable* | Set in `NewRoom` before the room is published; never mutated |
 | `Room.clients` | *none — goroutine ownership* | Only `Run` touches it; tests never read it (see [Testing strategy](../development/testing.md)) |
 | `Client.send` | channel semantics | Closed by the owner when the client is removed |
 | `ipLimiters` | `sync.Map` | One rate limiter per IP |

@@ -62,7 +62,7 @@ Messages should be sent as JSON.
 
 | Event | Description |
 | :--- | :--- |
-| `STATE` | The current state of the room, including its current `round`, sent after every change. |
+| `STATE` | The current state of the room, including its `instance` token and current `round`, sent after every change. |
 
 ## 🛠️ Project Structure
 
