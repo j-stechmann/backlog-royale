@@ -54,7 +54,7 @@ Messages should be sent as JSON.
 
 | Action | Payload | Description |
 | :--- | :--- | :--- |
-| `VOTE` | `{ "vote": "string" }` | Casts a vote. |
+| `VOTE` | `{ "vote": "string", "instance": "string", "round": 0 }` | Casts a vote if it is from the room's current `instance` and `round`; stale round or instance votes are ignored. |
 | `REVEAL` | `none` | Reveals all votes in the room. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
 | `RESET` | `none` | Resets the room for a new round and increments the room's `round` counter. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
 

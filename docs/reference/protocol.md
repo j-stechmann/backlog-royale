@@ -64,7 +64,7 @@ Actions are processed one at a time by the room's event loop; every accepted act
 
 | Action | Payload | Authorization | Effect |
 | :--- | :--- | :--- | :--- |
-| `VOTE` | `{ "vote": "5" }` | Players only | Records the vote if it is one of `1 2 3 5 8 13 21 ? A`; otherwise ignored (previous vote kept) |
+| `VOTE` | `{ "vote": "5", "instance": "<state.instance>", "round": 0 }` | Players only | Records the vote if it is one of `1 2 3 5 8 13 21 ? A` and `instance`/`round` match the current snapshot; otherwise ignored (previous vote kept) |
 | `REVEAL` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = true`; real votes now included in `STATE` |
 | `RESET` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = false`; all votes cleared; `round` incremented |
 | `TOGGLE_ROLE` | — | Any client | Player→dealer (demoting current dealer, clearing own vote) or dealer→player |
@@ -73,13 +73,15 @@ Actions are processed one at a time by the room's event loop; every accepted act
 Wire examples:
 
 ```json
-{ "type": "VOTE", "vote": "5" }
+{ "type": "VOTE", "vote": "5", "instance": "3f9c2a7e5b1d4068", "round": 0 }
 { "type": "REVEAL" }
 { "type": "RESET" }
 { "type": "TOGGLE_ROLE" }
 { "type": "TOGGLE_AFK" }
 { "type": "TOGGLE_AFK", "userId": "f00dcafe01234567" }
 ```
+
+A `VOTE` must echo the `instance` and `round` from the `STATE` the player was looking at. If a `RESET` (or room recreation) happened while the vote was in flight, the server ignores it instead of applying it to the new round/instance.
 
 **Identity fields are decorative:** the server binds every action to the connection's own ID and the `name` from the query string. A client-declared `name` inside an action is ignored; `userId` is honored only for the dealer's AFK-targeting (permission-checked) ([ADR 0003](../adr/0003-server-authoritative-identity.md)).
 

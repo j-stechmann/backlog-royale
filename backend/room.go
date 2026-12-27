@@ -21,9 +21,11 @@ var allowedVotes = map[string]bool{
 }
 
 type ActionMessage struct {
-	Type   string `json:"type"`
-	Vote   string `json:"vote,omitempty"`
-	UserID string `json:"userId,omitempty"`
+	Type     string `json:"type"`
+	Vote     string `json:"vote,omitempty"`
+	UserID   string `json:"userId,omitempty"`
+	Instance string `json:"instance,omitempty"`
+	Round    *int   `json:"round,omitempty"`
 }
 
 type ClientMessage struct {
@@ -154,7 +156,7 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 
 	switch action.Type {
 	case ActionVote:
-		r.handleVote(client, action.Vote)
+		r.handleVote(client, action)
 	case ActionReveal:
 		r.handleReveal(client)
 	case ActionReset:
@@ -167,10 +169,14 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 	r.broadcastStateLocked()
 }
 
-func (r *Room) handleVote(client *Client, vote string) {
-	if client.role == RolePlayer && allowedVotes[vote] {
-		r.participants[client.ID] = vote
+func (r *Room) handleVote(client *Client, action ActionMessage) {
+	if client.role != RolePlayer || !allowedVotes[action.Vote] {
+		return
 	}
+	if action.Instance != r.instance || action.Round == nil || *action.Round != r.round {
+		return
+	}
+	r.participants[client.ID] = action.Vote
 }
 
 func (r *Room) handleReveal(client *Client) {

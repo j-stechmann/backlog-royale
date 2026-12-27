@@ -89,10 +89,10 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 
 The server includes a `round` counter and an opaque room `instance` token in every `STATE`; an accepted `RESET` increments `round`, so a reset is observable even when it leaves users and `reveal` unchanged. A room recreated under the same ID (empty-room removal or server restart) gets a new `instance`, so it cannot be confused with an earlier room instance whose `round` happened to match. `useGameState` derives a round key from the room ID, instance, and round, and round-scoped client state is tied to that key rather than reset by a transition check:
 
-- The selected vote is stored with the round key under which it was chosen, and is exposed only while that key still matches. Changing rooms, room instances, or rounds therefore clears it without an effect.
+- The selected vote is stored with the round key and server-assigned client ID under which it was chosen, and is exposed only while both still match. Changing rooms, room instances, or rounds clears it via the key; a reconnect also clears it because every connection receives a new server ID and loses the previous participant's vote.
 - `VotingPanel` keys `CardGuide` on the view and round key, so a new round remounts the guide closed. Reveal and role changes still change the view and remount it as before.
 - `handleReset` only sends `RESET`; it does not clear local state or bump a local counter. Local and remote resets follow the same server snapshot path.
-- Voting cards are disabled and `handleVote` ignores input until the first `STATE` supplies a round key, so a pre-snapshot click cannot send a vote that the UI then fails to highlight.
+- Voting cards are disabled and `handleVote` ignores input until the first `STATE` supplies a round key and the socket is connected, so a pre-snapshot or offline click cannot send or highlight a vote that the server did not record. `VOTE` includes the snapshot's `instance` and `round`; the server ignores a vote whose identity no longer matches, preventing a vote in flight across a reset from being applied to the new round without matching the UI.
 
 This replaces the former voted-count/reveal heuristic ([ADR 0016](../adr/0016-explicit-round-in-state.md)). Role changes remain a separate reason to clear the selected vote.
 

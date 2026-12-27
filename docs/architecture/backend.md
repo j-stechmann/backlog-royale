@@ -79,7 +79,7 @@ type User struct {
 
 **Vote secrecy is enforced here:** `getVisibleVote` returns the real vote only while `isRevealed` is true. The server never transmits hidden votes, so they cannot be leaked from devtools ([ADR 0005](../adr/0005-server-side-vote-secrecy.md)).
 
-Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`; every action ends with `broadcastStateLocked()`. There is no error channel back to clients — invalid or unauthorized actions are dropped with a server-side log, and the next `STATE` re-asserts reality. The rules each handler enforces are in [Game rules](../product/game-rules.md).
+Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`; every action ends with `broadcastStateLocked()`. `VOTE` carries the `instance` and `round` from the client's snapshot and is ignored unless both still match the room, so an in-flight vote cannot land in a different round or recreated room. There is no error channel back to clients — invalid or unauthorized actions are dropped with a server-side log, and the next `STATE` re-asserts reality. The rules each handler enforces are in [Game rules](../product/game-rules.md).
 
 ## Identity and deduplication
 

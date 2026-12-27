@@ -54,9 +54,13 @@ function App() {
   }, [currentUser, setSelectedVote]);
 
   const handleVote = (value: string) => {
-    if (!state || state.reveal) return;
+    if (!state || !connected || state.reveal) return;
     setSelectedVote(value);
-    sendAction(ACTIONS.VOTE, { vote: value });
+    sendAction(ACTIONS.VOTE, {
+      vote: value,
+      instance: state.instance,
+      round: state.round,
+    });
   };
 
   const handleReveal = () => sendAction(ACTIONS.REVEAL);
@@ -125,7 +129,7 @@ function App() {
                 onReturnToGame={() => toggleAFK()}
                 users={state?.users || []}
                 roundKey={roundKey}
-                disabled={!state}
+                disabled={!state || !connected}
               />
 
               <PlayerList

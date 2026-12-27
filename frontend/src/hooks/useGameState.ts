@@ -18,7 +18,11 @@ export const useGameState = () => {
     const savedName = localStorage.getItem('backlog_royale_name');
     return !!(room && savedName);
   });
-  const [selection, setSelection] = useState<{ roundKey: string; vote: string } | null>(null);
+  const [selection, setSelection] = useState<{
+    roundKey: string;
+    userID: string;
+    vote: string;
+  } | null>(null);
 
   // Holds the previous server-assigned ID to evict, set only when
   // switching rooms. Sending the shared localStorage ID on every
@@ -30,6 +34,9 @@ export const useGameState = () => {
     setUserID(id);
     localStorage.setItem('backlog_royale_id', id);
     setPrevIdToEvict('');
+    // Every connection gets a fresh server-side participant, so a vote
+    // selected under the previous ID no longer exists on the server.
+    setSelection(null);
   }, []);
 
   const { state, connected, connectionError, sendAction } = useBacklogRoyale(
@@ -42,11 +49,17 @@ export const useGameState = () => {
 
   const roundKey = state ? `${state.id}:${state.instance}:${state.round}` : null;
   const selectedVote =
-    selection && selection.roundKey === roundKey ? selection.vote : null;
+    selection &&
+    selection.roundKey === roundKey &&
+    selection.userID === userID
+      ? selection.vote
+      : null;
 
   const setSelectedVote = useCallback((vote: string | null) => {
-    setSelection(vote === null || roundKey === null ? null : { roundKey, vote });
-  }, [roundKey]);
+    setSelection(
+      vote === null || roundKey === null ? null : { roundKey, userID, vote }
+    );
+  }, [roundKey, userID]);
 
   const joinRoom = (newRoomID: string, newName: string) => {
     setPrevIdToEvict(userID);

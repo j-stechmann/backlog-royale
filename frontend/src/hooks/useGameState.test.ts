@@ -76,6 +76,22 @@ test('clears the selection when a room instance is recreated with the same id an
   expect(result.current.selectedVote).toBeNull();
 });
 
+test('clears the selection when a reconnect assigns a new client ID', () => {
+  setServerState(makeState());
+  const { result, rerender } = renderHook(() => useGameState());
+
+  act(() => result.current.setSelectedVote('5'));
+  expect(result.current.selectedVote).toBe('5');
+
+  // Reconnecting mints a fresh server-side participant and discards the
+  // old participant's vote, even though the room instance and round match.
+  const onIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
+  act(() => onIDAssigned?.('reconnected-client-id'));
+  rerender();
+  expect(result.current.userID).toBe('reconnected-client-id');
+  expect(result.current.selectedVote).toBeNull();
+});
+
 test('derives the round key from the server snapshot', () => {
   setServerState(makeState({ round: 2 }));
   const { result, rerender } = renderHook(() => useGameState());

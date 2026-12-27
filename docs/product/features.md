@@ -29,7 +29,7 @@ Cards render in a playing-card style with value-band colors (emerald ≤3, blue 
 A small `?` button at the end of the voting prompt opens an inline card guide on hover, keyboard focus, or click/tap. It explains choosing an estimate by number, `?` for questions or explanations, `⊘` for abstaining, and that votes can change until results are revealed. Clicking or tapping pins the guide open and clicking/tapping again closes it; it also closes on blur, Escape, or an outside press, and on pointer leave when it is neither pinned nor focused. It starts closed again after a reveal, a new round, or a role change.
 
 - Implemented by: `frontend/src/components/Card.tsx`, `CardFront.tsx`, `CardFace.tsx`, `CardGuide.tsx`, `frontend/src/utils/theme.ts`.
-- The valid vote set is enforced server-side in `backend/room.go` (`allowedVotes`).
+- The valid vote set is enforced server-side in `backend/room.go` (`allowedVotes`); votes carrying a stale room `instance` or `round` are ignored so a vote in flight across a reset cannot land in the next round.
 - Status: shipped (v0.1.0; abstain v1.7.0).
 
 ## Hidden votes until reveal
@@ -154,7 +154,7 @@ Switching rooms is ghost-free: the client sends its previous server-assigned ID 
 
 ## Reconnect handling
 
-Dropped connections show a "Reconnecting..." pill and reconnect automatically after 3 seconds with a fresh identity; the stale participant row is cleaned up server-side. A generation counter keeps stale socket handlers from interfering across room switches or StrictMode remounts. If the handshake keeps failing (e.g. an HTTP 400 for an invalid room link shared via URL), three consecutive failures switch the pill to an error message while the retry loop keeps running, so recovery is automatic once the server (or a valid link) is reachable again.
+Dropped connections show a "Reconnecting..." pill and reconnect automatically after 3 seconds with a fresh identity; the stale participant row is cleaned up server-side. The fresh identity also clears the locally selected card, because the server removed the previous participant's vote; voting cards stay disabled while disconnected. A generation counter keeps stale socket handlers from interfering across room switches or StrictMode remounts. If the handshake keeps failing (e.g. an HTTP 400 for an invalid room link shared via URL), three consecutive failures switch the pill to an error message while the retry loop keeps running, so recovery is automatic once the server (or a valid link) is reachable again.
 
 - Implemented by: `frontend/src/hooks/useBacklogRoyale.ts` (`genRef`, reconnect timer, handshake-failure counter), `frontend/src/components/Header.tsx` (live pill).
 - Status: shipped (v0.1.0; generation counter v1.9.0; handshake-failure surfacing unreleased).
