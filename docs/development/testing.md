@@ -61,6 +61,7 @@ Most backend tests call `room.handleAction(...)` directly with hand-built `Clien
 
 - Use `data-testid` hooks rather than brittle text/structure assertions (v1.9.0's vote-card-selection test switch).
 - `VoteSummary` tests pin the exact ordering semantics (count-desc, then `CARD_VALUES` order) and the abstain card's Ban-icon rendering.
+- `CardSurface` tests cover the shared card face once (corner placement and the `card-corner-rotated` utility workaround for #218); `Card`/`VoteSummary` tests cover their hover-lift classes.
 - `useTheme.test.ts` covers default/system mode, localStorage override, invalid-value normalization, OS-change reactivity (system mode only), class application, and persistence.
 
 ## Adding tests for a new feature

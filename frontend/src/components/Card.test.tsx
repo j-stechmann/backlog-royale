@@ -6,21 +6,18 @@ import { Card } from './Card';
 describe('Card', () => {
   const renderCard = (props: Partial<ComponentProps<typeof Card>> = {}) =>
     render(<Card value="5" selected={false} onClick={vi.fn()} {...props} />);
+  const classTokens = (el: Element) => Array.from(el.classList);
 
-  it('keeps the hover lift so the card moves', () => {
+  it('keeps the hover lift on unselected cards', () => {
     renderCard();
     const card = screen.getByRole('button', { name: '5' });
-    expect(card.className).toContain('hover:-translate-y-1');
+    expect(classTokens(card)).toContain('hover:-translate-y-1');
   });
 
-  it('rotates the bottom-right marker without the transform utility chain', () => {
-    renderCard();
+  it('lifts the selected card without a hover lift', () => {
+    renderCard({ selected: true });
     const card = screen.getByRole('button', { name: '5' });
-    const markers = Array.from(card.children).filter(
-      el => el.className.includes('absolute bottom-2 right-2')
-    );
-    expect(markers).toHaveLength(1);
-    expect(markers[0].className).not.toContain('rotate-180');
-    expect((markers[0] as HTMLElement).style.transform).toBe('rotate(180deg)');
+    expect(classTokens(card)).toContain('-translate-y-4');
+    expect(classTokens(card)).not.toContain('hover:-translate-y-1');
   });
 });

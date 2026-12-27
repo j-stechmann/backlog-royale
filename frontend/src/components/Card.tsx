@@ -1,6 +1,6 @@
 import React from 'react';
 import { getTheme } from '../utils/theme';
-import { CardFace } from './CardFace';
+import { CardSurface } from './CardSurface';
 import { ABSTAIN_VALUE } from '../constants';
 
 interface CardProps {
@@ -28,28 +28,7 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
           ${disabled ? 'opacity-50 cursor-not-allowed grayscale-[0.5]' : 'cursor-pointer'}
         `}
       >
-        {/* Decorative background pattern */}
-        <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
-          <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)', backgroundSize: '12px 12px' }} />
-        </div>
-
-        {/* Top-left corner */}
-        <div className={`absolute top-2 left-2 flex flex-col items-center leading-none ${theme.text}`}>
-          <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-        </div>
-
-        {/* Bottom-right corner */}
-        <div
-          className={`absolute bottom-2 right-2 flex flex-col items-center leading-none ${theme.text}`}
-          style={{ transform: 'rotate(180deg)' }}
-        >
-          <CardFace value={value} textClassName="text-xs sm:text-sm font-bold" iconClassName="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-        </div>
-
-        {/* Center value */}
-        <div className={`${theme.text} drop-shadow-sm`}>
-          <CardFace value={value} textClassName="text-2xl sm:text-4xl font-black" iconClassName="w-6 h-6 sm:w-9 sm:h-9" />
-        </div>
+        <CardSurface value={value} textClassName={theme.text} />
       </button>
     </div>
   );
