@@ -24,6 +24,7 @@ function App() {
     roundKey,
     state,
     connected,
+    ready,
     connectionError,
     sendAction,
     joinRoom
@@ -54,7 +55,7 @@ function App() {
   }, [currentUser, setSelectedVote]);
 
   const handleVote = (value: string) => {
-    if (!state || !connected || state.reveal) return;
+    if (!state || !ready || state.reveal) return;
     setSelectedVote(value);
     sendAction(ACTIONS.VOTE, {
       vote: value,
@@ -129,7 +130,7 @@ function App() {
                 onReturnToGame={() => toggleAFK()}
                 users={state?.users || []}
                 roundKey={roundKey}
-                disabled={!state || !connected}
+                disabled={!state || !ready}
               />
 
               <PlayerList

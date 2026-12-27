@@ -26,6 +26,7 @@ const setServerState = (state: RoomState) => {
   mockedUseBacklogRoyale.mockReturnValue({
     state,
     connected: true,
+    ready: true,
     connectionError: null,
     sendAction: vi.fn(),
   });

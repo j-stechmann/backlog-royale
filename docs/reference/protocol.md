@@ -81,7 +81,7 @@ Wire examples:
 { "type": "TOGGLE_AFK", "userId": "f00dcafe01234567" }
 ```
 
-A `VOTE` must echo the `instance` and `round` from the `STATE` the player was looking at. If a `RESET` (or room recreation) happened while the vote was in flight, the server ignores it instead of applying it to the new round/instance.
+A `VOTE` must echo the `instance` and `round` from the `STATE` the player was looking at. If a `RESET` (or room recreation) happened while the vote was in flight, the server ignores it instead of applying it to the new round/instance. `VOTE` messages without `instance`/`round` are also ignored, so tabs running a pre-`instance`/`round` frontend stop recording votes after a server upgrade until the page is reloaded.
 
 **Identity fields are decorative:** the server binds every action to the connection's own ID and the `name` from the query string. A client-declared `name` inside an action is ignored; `userId` is honored only for the dealer's AFK-targeting (permission-checked) ([ADR 0003](../adr/0003-server-authoritative-identity.md)).
 

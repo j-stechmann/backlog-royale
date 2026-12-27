@@ -39,7 +39,7 @@ export const useGameState = () => {
     setSelection(null);
   }, []);
 
-  const { state, connected, connectionError, sendAction } = useBacklogRoyale(
+  const { state, connected, ready, connectionError, sendAction } = useBacklogRoyale(
     isJoined ? roomID : '', 
     isJoined ? name : '', 
     handleIDAssigned,
@@ -85,6 +85,7 @@ export const useGameState = () => {
     roundKey: roundKey ?? '',
     state,
     connected,
+    ready,
     connectionError,
     sendAction,
     joinRoom

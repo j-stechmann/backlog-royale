@@ -28,6 +28,10 @@ export const useBacklogRoyale = (
 ) => {
   const [state, setState] = useState<RoomState | null>(null);
   const [connected, setConnected] = useState(false);
+  // Key of the connection whose WELCOME has been processed. A socket is open
+  // before the server has assigned an ID; actions must wait for WELCOME so
+  // they are not sent against a stale participant identity.
+  const [welcomedKey, setWelcomedKey] = useState<string | null>(null);
   // Surfaced after three consecutive closes without a WELCOME (failed
   // handshakes — e.g. the server rejected the upgrade with HTTP 400).
   // Keyed by the room/name it failed for, so it automatically stops
@@ -64,6 +68,7 @@ export const useBacklogRoyale = (
     }
 
     const myGen = ++genRef.current;
+    setWelcomedKey(null);
 
     // A new connection target resets the handshake-failure bookkeeping.
     if (connectKeyRef.current !== connectionKey) {
@@ -99,6 +104,7 @@ export const useBacklogRoyale = (
         welcomed = true;
         handshakeFailures.current = 0;
         setConnectionFailure(null);
+        setWelcomedKey(connectionKey);
         onIDAssignedRef.current?.(data.id);
       }
     };
@@ -106,6 +112,7 @@ export const useBacklogRoyale = (
     socket.onclose = () => {
       if (myGen !== genRef.current) return;
       setConnected(false);
+      setWelcomedKey(null);
       ws.current = null;
       if (!welcomed) {
         handshakeFailures.current++;
@@ -135,6 +142,8 @@ export const useBacklogRoyale = (
       genRef.current++;
       ws.current?.close();
       ws.current = null;
+      setConnected(false);
+      setWelcomedKey(null);
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
@@ -148,5 +157,11 @@ export const useBacklogRoyale = (
     }
   };
 
-  return { state, connected, connectionError, sendAction };
+  // Ready means the socket is open and this connection has been welcomed, so
+  // the server-assigned ID matches the live participant and actions are safe
+  // to send. Keying on connectionKey also rejects a stale WELCOME/ready state
+  // after a room switch.
+  const ready = connected && welcomedKey === connectionKey;
+
+  return { state, connected, ready, connectionError, sendAction };
 };

@@ -97,6 +97,29 @@ test('should handle WELCOME message', async () => {
   expect(onIDAssigned).toHaveBeenCalledWith('server-assigned-id');
 });
 
+test('should only become ready after WELCOME and reset readiness on close', async () => {
+  const { result } = renderHook(() => useBacklogRoyale('test-room', 'Alice'));
+
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  // Socket is open, but the server has not assigned an ID yet.
+  expect(result.current.ready).toBe(false);
+
+  await act(async () => {
+    lastWsInstance().onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id: 'id-1' }) });
+  });
+
+  expect(result.current.ready).toBe(true);
+
+  await act(async () => {
+    lastWsInstance().onclose();
+  });
+
+  expect(result.current.ready).toBe(false);
+});
+
 test('should handle STATE updates', async () => {
   const { result } = renderHook(() => useBacklogRoyale('test-room', 'Alice'));
 
