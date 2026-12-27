@@ -109,10 +109,3 @@ body {
 .animate-bounce-subtle {
   animation: bounce-subtle 1s infinite;
 }
-
-/* Tailwind v4's rotate-180 sets the individual `rotate` property, which can render
-   out of sync with the card while an ancestor translates on hover. Use the
-   explicit `transform` property so the corner stays locked to the card (#218). */
-@utility card-corner-rotated {
-  transform: rotate(180deg);
-}

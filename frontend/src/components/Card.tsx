@@ -1,6 +1,6 @@
 import React from 'react';
 import { getTheme } from '../utils/theme';
-import { CardSurface } from './CardSurface';
+import { CardFront } from './CardFront';
 import { ABSTAIN_VALUE } from '../constants';
 
 interface CardProps {
@@ -20,15 +20,20 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
         disabled={disabled}
         aria-label={value === ABSTAIN_VALUE ? 'Abstain' : value}
         className={`
-          w-16 h-24 sm:w-24 sm:h-36 rounded-xl border-2 transition-all duration-300 flex items-center justify-center text-2xl sm:text-4xl font-black relative overflow-hidden
-          ${selected 
-            ? `${theme.bg} ${theme.border} ${theme.text} transform -translate-y-4 shadow-2xl ${theme.shadow} ring-4 ${theme.ring}` 
-            : `bg-surface border-line text-content-soft ${theme.hoverBorder} hover:shadow-xl hover:-translate-y-1`
+          w-16 h-24 sm:w-24 sm:h-36 p-0 rounded-[10px] sm:rounded-[14px] transition-all duration-300 relative overflow-hidden group
+          ${selected
+            ? `transform -translate-y-4 shadow-2xl ${theme.shadow} ring-4 ${theme.ring}`
+            : 'hover:shadow-xl hover:-translate-y-1'
           }
           ${disabled ? 'opacity-50 cursor-not-allowed grayscale-[0.5]' : 'cursor-pointer'}
         `}
       >
-        <CardSurface value={value} textClassName={theme.text} />
+        <CardFront
+          value={value}
+          theme={theme}
+          variant={selected ? 'value' : 'neutral'}
+          className="w-full h-full"
+        />
       </button>
     </div>
   );
