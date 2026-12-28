@@ -187,11 +187,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Run a round as dealer',
     body: (
       <>
+        <p>The dealer does not partake in voting.</p>
         <p>
-          As dealer you don’t vote, so the card grid is replaced. Everyone
-          else has voted; the round is ready to reveal.
+          In this case, all players have already voted; you may now reveal the
+          results.
         </p>
-        <p>Try revealing it, then start the next round.</p>
       </>
     ),
     task: {
