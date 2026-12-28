@@ -158,12 +158,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     body: (
       <>
         <p>
-          A <strong>dealer</strong> is an optional player who runs the round
-          instead of voting. Morgan is in that seat now.
+          A dealer is an optional player who can run the round for other
+          players. Right now, Morgan is the dealer.
         </p>
         <p>
-          Take the seat from the header and watch what happens to your vote,
-          Morgan, and the round controls.
+          Click the &quot;Become Dealer&quot; button in the header to take over.
         </p>
       </>
     ),
