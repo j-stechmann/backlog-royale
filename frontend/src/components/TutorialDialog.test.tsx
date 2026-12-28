@@ -154,6 +154,12 @@ describe('TutorialDialog', () => {
     fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' }));
     expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
     expect(screen.getByText('Task complete')).toBeDefined();
+    expect(
+      screen.getByText(
+        'You revealed the results, as before. Keep in mind: When a dealer is present in a room, only they can reveal the results.'
+      )
+    ).toBeDefined();
+    expect(screen.queryByText('Worth knowing:')).toBeNull();
 
     fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
     expect(

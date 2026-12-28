@@ -197,9 +197,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     task: {
       prompt: 'Click Reveal Results.',
       feedback:
-        'Revealed. Everyone can now see the distribution and each player’s card.',
-      insight:
-        'The progress count only includes players — the dealer and anyone AFK never have to vote. Next Round clears the votes and starts over.',
+        'You revealed the results, as before. Keep in mind: When a dealer is present in a room, only they can reveal the results.',
       isComplete: (state) => state.reveal,
     },
     focus: 'reveal',
