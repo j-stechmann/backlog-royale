@@ -136,9 +136,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ),
     task: {
       prompt: 'Click Reveal Results.',
-      feedback: 'Revealed. The summary replaces the card grid for everyone.',
-      insight:
-        'Next Round clears every vote and starts a fresh round. Any non-AFK player can use these controls.',
+      feedback:
+        'The results were revealed. You now see a summary of the votes, and what each player individually voted.',
       isComplete: (state) => state.reveal,
     },
     focus: 'reveal',

@@ -97,12 +97,21 @@ describe('TutorialDialog', () => {
       screen.getByRole('region', { name: 'Players' }).className
     ).not.toContain('tutorial-attention');
 
+    // This step has no "Worth knowing" follow-up.
+    expect(screen.queryByText('Worth knowing:')).toBeNull();
+
     fireEvent.click(reveal);
     expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
     expect(
       practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }).className
     ).toContain('outline-ok');
     expect(screen.getByText('Task complete')).toBeDefined();
+    expect(
+      screen.getByText(
+        'The results were revealed. You now see a summary of the votes, and what each player individually voted.'
+      )
+    ).toBeDefined();
+    expect(screen.queryByText('Worth knowing:')).toBeNull();
   });
 
   it('takes over the dealer seat from the header before running any dealer round', () => {
