@@ -6,6 +6,7 @@ import {
   AfkToggle,
   ConnectionStatus,
   DealerToggle,
+  HelpButton,
   InviteButton,
 } from './HeaderControls';
 import { DESKTOP_MEDIA_QUERY } from '../constants';
@@ -18,6 +19,7 @@ interface MobileNavProps {
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
+  onOpenTutorial: () => void;
   onCopyLink: () => void;
   disabled?: boolean;
   theme: ThemeMode;
@@ -32,6 +34,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   isDealer,
   onToggleAFK,
   onToggleRole,
+  onOpenTutorial,
   onCopyLink,
   disabled = false,
   theme,
@@ -172,6 +175,17 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 onClick={runAndClose(onCopyLink)}
                 fullWidth
                 testId="share-link-menu"
+              />
+            </section>
+
+            <section aria-labelledby="mobile-help-heading" className="flex flex-col gap-2">
+              <h3 id="mobile-help-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                Help
+              </h3>
+              <HelpButton
+                onClick={runAndClose(onOpenTutorial)}
+                fullWidth
+                testId="help-menu"
               />
             </section>
           </div>

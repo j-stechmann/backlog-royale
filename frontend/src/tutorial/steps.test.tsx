@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ROLES } from '../constants';
+import { TUTORIAL_STEPS } from './steps';
+import type { TutorialStep } from './steps';
+
+const stepCopy = (step: TutorialStep) =>
+  [
+    step.title,
+    renderToStaticMarkup(<>{step.body}</>).replace(/<[^>]+>/g, ' '),
+    step.task?.prompt ?? '',
+    step.task?.feedback ?? '',
+    step.task?.insight ?? '',
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ');
+
+describe('TUTORIAL_STEPS', () => {
+  it('keeps each role in one contiguous block', () => {
+    expect(TUTORIAL_STEPS.map((step) => step.chapter)).toEqual([
+      'Player',
+      'Player',
+      'Player',
+      'Dealer',
+      'Dealer',
+      'Dealer',
+      'AFK',
+      'AFK',
+      'Recap',
+    ]);
+  });
+
+  it('keeps dealer mechanics out of the Player block and introduces them in the Dealer block', () => {
+    const playerSteps = TUTORIAL_STEPS.filter((step) => step.chapter === 'Player');
+    for (const step of playerSteps) {
+      expect(
+        step.fixture.users.some((user) => user.role === ROLES.DEALER)
+      ).toBe(false);
+      expect(stepCopy(step).toLowerCase()).not.toContain('dealer');
+    }
+
+    const firstDealerStep = TUTORIAL_STEPS.find(
+      (step) => step.chapter === 'Dealer'
+    );
+    expect(firstDealerStep?.id).toBe('become-dealer');
+    expect(
+      firstDealerStep?.fixture.users.some((user) => user.role === ROLES.DEALER)
+    ).toBe(true);
+    expect(stepCopy(firstDealerStep!).toLowerCase()).toContain(
+      'dealer is an optional player'
+    );
+  });
+
+  it('teaches taking the dealer seat before using dealer powers, and leaving AFK before returning', () => {
+    const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.indexOf('become-dealer')).toBeLessThan(ids.indexOf('run-round'));
+    expect(ids.indexOf('run-round')).toBeLessThan(ids.indexOf('dealer-afk'));
+    expect(ids.indexOf('dealer-afk')).toBeLessThan(ids.indexOf('afk'));
+    expect(ids.indexOf('afk')).toBeLessThan(ids.indexOf('return'));
+  });
+});

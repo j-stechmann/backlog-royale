@@ -138,9 +138,32 @@ body {
   animation: drawer-in 200ms ease-out;
 }
 
+@keyframes tutorial-attention {
+  0%, 100% { outline-color: var(--accent-text); }
+  50% { outline-color: color-mix(in srgb, var(--accent-text) 30%, transparent); }
+}
+
+.tutorial-attention {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
+  animation: tutorial-attention 1.6s ease-in-out infinite;
+}
+
+@keyframes tutorial-task-complete {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+.tutorial-task-complete {
+  animation: tutorial-task-complete 320ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drawer-overlay,
-  .drawer-panel {
+  .drawer-panel,
+  .tutorial-attention,
+  .tutorial-task-complete {
     animation: none;
   }
 }

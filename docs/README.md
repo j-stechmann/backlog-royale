@@ -54,6 +54,7 @@ The documentation is organized by audience. Pick the section that matches what y
 - [0015 — Lighthouse performance gate in CI](adr/0015-lighthouse-performance-gate.md)
 - [0016 — Explicit round and room-instance identity in room state](adr/0016-explicit-round-in-state.md)
 - [0017 — Radix Dialog for the mobile controls drawer](adr/0017-radix-dialog-mobile-drawer.md)
+- [0018 — Client-side practice-table tutorial](adr/0018-client-side-practice-table-tutorial.md)
 
 ### Reference
 

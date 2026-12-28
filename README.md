@@ -22,6 +22,7 @@ All project documentation lives in the [`docs/`](docs/README.md) directory. Star
 - 🃏 **Story Pointing:** Fibonacci-based voting (1, 2, 3, 5, 8, 13, 21) plus the "?" card and the "A" (Abstain) card, with an inline card guide on the voting screen.
 - 👁️ **Vote Reveal:** Hide votes until the team is ready to reveal them.
 - 🔄 **Quick Reset:** Start new rounds with a single click.
+- 🎓 **Optional Interactive Tutorial:** A skippable, replayable practice table built from the real game visuals teaches voting, revealing, dealer and dealer-free rounds, becoming dealer, and going AFK without affecting a real room. Start it from the join screen or **How to play** — it never interrupts on its own.
 - 🤝 **Dealer-free Rounds:** When no dealer is present, any non-AFK player can reveal results and start the next round.
 - 🔗 **Shareable Links:** Easily invite team members by sharing the URL.
 - 📱 **Responsive Design:** Works great on desktop and mobile, with a proper accessible side drawer for header controls on small screens.

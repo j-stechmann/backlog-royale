@@ -129,6 +129,25 @@ describe('PlayerList', () => {
     expect(onToggleAFK).not.toHaveBeenCalled();
   });
 
+  it('keeps the dealer AFK action visible and labelled when requested for the practice table', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <PlayerList
+        {...baseProps}
+        users={votedPlayers}
+        isDealer={true}
+        canManageRound={true}
+        revealDealerActions={true}
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const sendBobAfk = screen.getByRole('button', { name: 'Send Bob AFK' });
+    expect(sendBobAfk.className).toContain('opacity-100');
+    fireEvent.click(sendBobAfk);
+    expect(onToggleAFK).toHaveBeenCalledWith('2');
+  });
+
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {
     const onReveal = vi.fn();
     const onReset = vi.fn();

@@ -1,0 +1,40 @@
+# 0018. Client-side practice-table tutorial
+
+**Status:** Proposed
+**Date:** 2026-12-28
+
+## Context
+
+New users need to learn the round flow and the parts that depend on role and presence: voting, revealing, the dealer-free fallback, becoming dealer, going AFK, and how a dealer manages AFK players. A coach-mark tour over the live room cannot reliably show these states: the live room may have no dealer, other participants' actions can change the state mid-tour, and asking a newcomer to become dealer or go AFK would change the real room for everyone. Screenshots or a re-created mock would drift from the real card, voting, and player-list visuals.
+
+## Decision
+
+Ship a self-contained **practice table** built from production components and a local reducer:
+
+- The tutorial renders the real `VotingPanel`, `PlayerList`, `Card`, `VoteSummary`, card-back/card-front artwork, and the shared `AfkToggle`/`DealerToggle` controls against fictional players. The role toggles stay in the tutorial header bar like the game header, not in a tutorial-only panel; the header keeps the Backlog Royale branding and reuses the room-indicator slot instead of inventing a tutorial badge. Only the guide card, header shell, and role recap are tutorial-specific.
+- Lessons are grouped by role into contiguous blocks: Player (welcome, vote, reveal and reset), Dealer (take the seat, run a round, manage players AFK), AFK (go AFK and return), plus a recap. The Player block uses no dealer fixtures and does not mention dealers; the dealer concept is introduced only at the start of the Dealer block, and becoming dealer is taught before running a dealer round.
+- The guide is the visual focus (prominent card, large heading, full-strength body copy). Lesson copy is try-first: it states only the basic setup, sends the learner to try the action, then reports the result in the completed state and surfaces any unintuitive consequence as a **Worth knowing** line (never before the attempt). The current task lives in a persistent footer strip that reads “Your turn” and switches to a green “Task complete” state with that feedback and insight. Only the exact control or control group the task asks for pulses with an accent outline (each eligible card, the Reveal Results button, the relevant role toggle, the per-row coffee controls, or Return to Game); controls that remain after completion turn green, and the coffee controls stop pulsing. Targets below the fold scroll into view when their step opens.
+- A pure client-side reducer in `src/tutorial/practiceRoom.ts` models the small rule set needed for fixed scenarios. It never opens a WebSocket, never calls `sendAction`, and is not authoritative for the live game; each step starts from a known fixture so skipped interactions cannot break later lessons.
+- Steps offer a “Your turn” task with live feedback, but Next/Back are never gated and a reset control restores the current fixture. Tasks are latched once completed, so undoing the action does not take the completed state away.
+- The tour uses the existing Radix Dialog dependency as a full-screen modal with focus trapping, focus restoration, Escape dismissal, and safe-area padding.
+- The tour is **strictly opt-in**: it never opens automatically and stores no first-run flag. Users start it from **New here? Take the tour** on the join screen (so they can run it before joining and see the project introduction first) or from the in-game **How to play** control in the header toolbar and mobile drawer. Because the practice table is local, opening it over an auto-joined room is safe and leaves the live connection untouched.
+
+## Alternatives
+
+- **Coach marks over the live room:** contextual, but cannot guarantee dealer-present, dealer-free, or AFK states without mutating the real room; also brittle against other players' actions.
+- **Screenshots or a separate mock UI:** simpler to lay out, but duplicates card/chrome/animation logic and drifts from the real game visuals.
+- **A server-side demo room:** keeps one rules implementation, but adds backend/protocol surface and network dependency for a feature that should work before joining.
+- **Gating Next until the task is done:** stronger enforcement, but traps keyboard, touch, or confused users; optional tasks with immediate feedback are enough.
+
+## Consequences
+
+- **Good:** nothing the learner does affects a real room; visuals stay in sync because production components are reused; works before joining, over an auto-joined direct-link room, and on mobile; no backend or protocol change.
+- **Bad / accepted:** the practice reducer duplicates a small subset of round rules for teaching and must be updated if those rules change; the fixture-based lessons are not a free-form game simulator. The dealer AFK action in the real player list had to become reachable by keyboard focus and on hover-less (touch) devices so the lesson matches what those users can actually do.
+- **Privacy/docs:** because the tour is opt-in and keeps no first-run flag, it adds no browser-storage entry or privacy-policy disclosure.
+
+## References
+
+- `frontend/src/components/TutorialDialog.tsx`, `TutorialPractice.tsx`, `frontend/src/tutorial/`
+- `frontend/src/hooks/useTutorial.ts`
+- [Frontend architecture](../architecture/frontend.md)
+- [Game rules](../product/game-rules.md)

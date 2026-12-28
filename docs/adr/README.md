@@ -23,6 +23,7 @@ This directory contains the Architecture Decision Records (ADRs) for Backlog Roy
 | [0015](0015-lighthouse-performance-gate.md) | Accepted | Lighthouse performance gate in CI |
 | [0016](0016-explicit-round-in-state.md) | Proposed | Explicit round and room-instance identity in room state |
 | [0017](0017-radix-dialog-mobile-drawer.md) | Proposed | Radix Dialog for the mobile controls drawer |
+| [0018](0018-client-side-practice-table-tutorial.md) | Proposed | Client-side practice-table tutorial |
 
 ## Process
 

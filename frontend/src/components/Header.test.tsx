@@ -11,6 +11,7 @@ const renderHeader = ({
   isDealer = false,
   onToggleAFK = vi.fn(),
   onToggleRole = vi.fn(),
+  onOpenTutorial = vi.fn(),
   disabled = false,
   theme = 'system' as ThemeMode,
   onSetTheme = vi.fn(),
@@ -24,6 +25,7 @@ const renderHeader = ({
       isDealer={isDealer}
       onToggleAFK={onToggleAFK}
       onToggleRole={onToggleRole}
+      onOpenTutorial={onOpenTutorial}
       disabled={disabled}
       theme={theme}
       onSetTheme={onSetTheme}
@@ -120,6 +122,14 @@ describe('Header', () => {
       );
     });
 
+    it('opens the tutorial from the help control', () => {
+      const onOpenTutorial = vi.fn();
+      renderHeader({ onOpenTutorial });
+
+      fireEvent.click(desktopControls().getByRole('button', { name: 'How to play' }));
+      expect(onOpenTutorial).toHaveBeenCalledTimes(1);
+    });
+
     it('changes the theme from the inline control without touching drawer state', () => {
       const onSetTheme = vi.fn();
       renderHeader({ onSetTheme });
@@ -157,6 +167,7 @@ describe('Header', () => {
       expect(within(dialog).getByRole('region', { name: 'Status' })).toBeDefined();
       expect(within(dialog).getByRole('region', { name: 'Appearance' })).toBeDefined();
       expect(within(dialog).getByRole('region', { name: 'Room' })).toBeDefined();
+      expect(within(dialog).getByRole('region', { name: 'Help' })).toBeDefined();
       expect(within(dialog).getByRole('status').textContent).toContain('Live');
       expect(within(dialog).getByLabelText('Color theme')).toBeDefined();
     });
@@ -208,6 +219,18 @@ describe('Header', () => {
       dialog = openMenu();
       fireEvent.click(within(dialog).getByTestId('toggle-dealer'));
       expect(onToggleRole).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+
+    it('opens the tutorial from the drawer and closes it', async () => {
+      const onOpenTutorial = vi.fn();
+      renderHeader({ onOpenTutorial });
+      const trigger = screen.getByTestId('header-menu-toggle');
+
+      const dialog = openMenu();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'How to play' }));
+      expect(onOpenTutorial).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole('dialog')).toBeNull();
       await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
     });

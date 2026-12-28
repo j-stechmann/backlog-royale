@@ -53,6 +53,13 @@ One click clears all votes and hides them for a fresh round, returning everyone 
 - Implemented by: `backend/room.go` (`handleReset`), `frontend/src/components/PlayerList.tsx` ("Next Round" button).
 - Status: shipped (v0.1.0).
 
+## Interactive tutorial (opt-in)
+
+Users can open a guided, interactive **practice table** whenever they choose — before joining via **New here? Take the tour** on the join screen, or in a room via **How to play** in the header toolbar and mobile drawer. It never opens automatically, so the join screen can introduce Backlog Royale first and nobody is interrupted uninvited. Lessons are grouped into contiguous role blocks — Player (voting, revealing and resetting), Dealer (taking the seat, running a round, managing AFK players), AFK (going AFK and returning) — and a recap. The dealer concept and fixtures appear only in the Dealer block. It lets them try voting, revealing and starting the next round, becoming dealer, going AFK, returning, and sending a player AFK, with live feedback for each action. The practice header keeps the Backlog Royale branding, room indicator, and real AFK/Dealer controls; the lesson card is the visual focus, and a persistent task strip plus a pulsing outline on the exact target control (cards, Reveal button, role toggle, coffee control, or Return to Game) make it clear what to do and when it is done (turning green on completion). Copy is try-first: a short setup asks the user to act, the completed state reports what happened, and a **Worth knowing** follow-up calls out the unintuitive consequence only after they have experienced it. The practice table uses fictional players and the real game components (cards, voting panel, player list, role controls); nothing it does is sent to a room or visible to other participants. See [ADR 0018](../adr/0018-client-side-practice-table-tutorial.md).
+
+- Implemented by: `frontend/src/components/TutorialDialog.tsx`, `TutorialPractice.tsx`, `frontend/src/tutorial/`, `frontend/src/hooks/useTutorial.ts`, `frontend/src/App.tsx`.
+- Status: shipped (unreleased; opt-in, no browser-storage flag).
+
 ## Dealer role
 
 Any player can become the dealer: the facilitator who sees voting progress, reveals, and resets — but deliberately **does not vote** (see [ADR 0006](../adr/0006-dealer-role-and-no-dealer-fallback.md)). Dealer takeover is always permitted: becoming dealer demotes the current dealer. The seat is vacated automatically when the dealer leaves, goes AFK, or steps down.
@@ -69,7 +76,7 @@ When no dealer is present, any **non-AFK** player can reveal results and start t
 
 ## AFK mode
 
-Players can step out without leaving the room. Going AFK clears the player's vote, removes them from voting progress, and excludes them from round management. Only the player themselves can return from AFK — the dealer cannot drag someone back into a vote (v1.2.0 fix); the dealer *can* send other players AFK from the player-list hover control.
+Players can step out without leaving the room. Going AFK clears the player's vote, removes them from voting progress, and excludes them from round management. Only the player themselves can return from AFK — the dealer cannot drag someone back into a vote (v1.2.0 fix); the dealer *can* send other players AFK from the player-list status control (hover or keyboard focus with a mouse; pinned visible on touch devices).
 
 - Implemented by: `backend/room.go` (`handleToggleAFK`), `frontend/src/components/UserStatus.tsx` (dealer hover overlay), `frontend/src/components/Header.tsx` and `VotingPanel.tsx` (AFK panel).
 - Status: shipped (v0.9.0; dealer-managed AFK v0.9.0; un-AFK restriction v1.2.0).

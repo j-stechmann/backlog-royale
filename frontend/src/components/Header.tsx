@@ -7,6 +7,7 @@ import {
   AfkToggle,
   ConnectionStatus,
   DealerToggle,
+  HelpButton,
   InviteButton,
 } from './HeaderControls';
 import type { ThemeMode } from '../hooks/useTheme';
@@ -19,6 +20,7 @@ interface HeaderProps {
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
+  onOpenTutorial: () => void;
   disabled?: boolean;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
@@ -32,6 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
   isDealer,
   onToggleAFK,
   onToggleRole,
+  onOpenTutorial,
   disabled = false,
   theme,
   onSetTheme,
@@ -73,6 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
             <DealerToggle isDealer={isDealer} onClick={onToggleRole} disabled={disabled} />
             <ConnectionStatus ready={ready} connectionError={connectionError} />
             <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
+            <HelpButton onClick={onOpenTutorial} />
             <InviteButton onClick={copyLink} />
           </div>
 
@@ -84,6 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
               isDealer={isDealer}
               onToggleAFK={onToggleAFK}
               onToggleRole={onToggleRole}
+              onOpenTutorial={onOpenTutorial}
               onCopyLink={copyLink}
               disabled={disabled}
               theme={theme}

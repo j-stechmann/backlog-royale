@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CircleHelp } from 'lucide-react';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import type { ThemeMode } from '../hooks/useTheme';
@@ -7,11 +8,19 @@ interface JoinViewProps {
   initialRoomID: string;
   initialName: string;
   onJoin: (roomID: string, name: string) => void;
+  onOpenTutorial: () => void;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
 }
 
-export const JoinView: React.FC<JoinViewProps> = ({ initialRoomID, initialName, onJoin, theme, onSetTheme }) => {
+export const JoinView: React.FC<JoinViewProps> = ({
+  initialRoomID,
+  initialName,
+  onJoin,
+  onOpenTutorial,
+  theme,
+  onSetTheme,
+}) => {
   const [roomID, setRoomID] = useState(initialRoomID);
   const [name, setName] = useState(initialName);
 
@@ -68,6 +77,17 @@ export const JoinView: React.FC<JoinViewProps> = ({ initialRoomID, initialName, 
             Start Voting
           </button>
         </form>
+
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={onOpenTutorial}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold text-accent-text transition-colors hover:text-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+          >
+            <CircleHelp size={16} aria-hidden="true" />
+            New here? Take the tour
+          </button>
+        </div>
       </div>
     </div>
   );

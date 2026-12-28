@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Toaster, toast } from 'sonner';
 import { JoinView } from './components/JoinView';
 import { Header } from './components/Header';
@@ -7,9 +7,11 @@ import { PlayerList } from './components/PlayerList';
 import { Imprint } from './components/Imprint';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { Footer } from './components/Footer';
+import { TutorialDialog } from './components/TutorialDialog';
 import { useGameState } from './hooks/useGameState';
 import { useTheme } from './hooks/useTheme';
 import { useHashRoute } from './hooks/useHashRoute';
+import { useTutorial } from './hooks/useTutorial';
 import { ACTIONS, ROLES } from './constants';
 
 // `viewport-fit=cover` lets the app extend into the full screen, so pad the
@@ -52,6 +54,41 @@ function App() {
   } = useGameState();
 
   const { theme, setTheme } = useTheme();
+  const { tutorialOpen, openTutorial, closeTutorial } = useTutorial();
+
+  // Remember the control that opened the tour so focus returns there on close.
+  // If it was inside the mobile drawer (which closes when the action fires),
+  // fall back to the drawer trigger so keyboard users do not lose their place.
+  const tutorialReturnFocus = useRef<HTMLElement | null>(null);
+  const handleOpenTutorial = useCallback(() => {
+    const active = document.activeElement;
+    tutorialReturnFocus.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
+    openTutorial();
+  }, [openTutorial]);
+  const handleCloseTutorial = useCallback(() => {
+    const target = tutorialReturnFocus.current;
+    tutorialReturnFocus.current = null;
+    closeTutorial();
+    window.requestAnimationFrame(() => {
+      if (target?.isConnected) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (!target) return;
+      const fallback =
+        document.querySelector<HTMLElement>('[data-testid="header-menu-toggle"]') ??
+        document.querySelector<HTMLElement>(
+          '[data-testid="desktop-controls"] button[aria-label="How to play"]'
+        );
+      fallback?.focus({ preventScroll: true });
+    });
+  }, [closeTutorial]);
+
+  // The practice-table tour is opt-in only: it opens from the join screen's
+  // tour link or the in-game How to play control, never automatically, so the
+  // join screen can introduce the app first and nothing covers a live room
+  // uninvited. Because it is self-contained, opening it over a room is safe.
 
   const currentUser = state?.users.find(u => u.id === userID);
   const isDealer = currentUser?.role === ROLES.DEALER;
@@ -138,7 +175,14 @@ function App() {
     <div className={pageShellClass}>
       {!isJoined ? (
         <div className="flex-1 flex flex-col">
-          <JoinView initialRoomID={roomID} initialName={name} onJoin={joinRoom} theme={theme} onSetTheme={setTheme} />
+          <JoinView
+            initialRoomID={roomID}
+            initialName={name}
+            onJoin={joinRoom}
+            onOpenTutorial={handleOpenTutorial}
+            theme={theme}
+            onSetTheme={setTheme}
+          />
         </div>
       ) : (
         <div className="flex-1 bg-base pb-4">
@@ -150,6 +194,7 @@ function App() {
             isDealer={isDealer}
             onToggleAFK={() => toggleAFK()}
             onToggleRole={toggleRole}
+            onOpenTutorial={handleOpenTutorial}
             disabled={actionsDisabled}
             theme={theme}
             onSetTheme={setTheme}
@@ -192,6 +237,7 @@ function App() {
           offset={toasterOffset}
           mobileOffset={toasterMobileOffset}
         />
+      {tutorialOpen && route === null && <TutorialDialog onClose={handleCloseTutorial} />}
     </div>
   );
 }

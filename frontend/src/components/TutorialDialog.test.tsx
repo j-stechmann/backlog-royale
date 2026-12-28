@@ -1,0 +1,289 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { TutorialDialog } from './TutorialDialog';
+
+const renderTutorial = () => {
+  const onClose = vi.fn();
+  render(<TutorialDialog onClose={onClose} />);
+  return { onClose };
+};
+
+const practiceTable = () => within(screen.getByRole('region', { name: 'Practice table' }));
+const tourGuide = () => within(screen.getByRole('complementary', { name: 'Tour guide' }));
+
+const goToStep = (targetIndex: number) => {
+  for (let index = 0; index < targetIndex; index += 1) {
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  }
+};
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('TutorialDialog', () => {
+  it('opens on the welcome step in an accessible dialog and focuses the step heading', async () => {
+    renderTutorial();
+
+    const dialog = screen.getByRole('dialog', { name: 'How to play' });
+    expect(within(dialog).getByRole('heading', { name: 'Welcome to the table' })).toBeDefined();
+    expect(within(dialog).getByText('Step 1 of 9')).toBeDefined();
+    expect(within(dialog).getByRole('button', { name: 'Back' })).toHaveProperty('disabled', true);
+
+    // Brand and room indicator mirror the real header; there is no separate
+    // "practice table" badge or tutorial-only role panel.
+    expect(within(dialog).getByText('Backlog Royale')).toBeDefined();
+    expect(within(dialog).getByTestId('tutorial-room-id').textContent).toBe('practice');
+    expect(within(dialog).queryByText('Practice table')).toBeNull();
+
+    // The real role controls belong to the header bar, not a separate
+    // tutorial-only panel above the practice table.
+    const goAfk = within(dialog).getByRole('button', { name: 'Go AFK' });
+    const skip = within(dialog).getByRole('button', { name: 'Skip tour' });
+    expect(within(dialog).getByRole('button', { name: 'Become Dealer' })).toBeDefined();
+    expect(practiceTable().queryByRole('button', { name: 'Become Dealer' })).toBeNull();
+
+    // Skip tour uses the same header-control button styling as the toggles.
+    for (const className of ['h-9', 'rounded-xl', 'border-line', 'bg-surface', 'text-sm', 'font-bold']) {
+      expect(skip.className).toContain(className);
+      expect(goAfk.className).toContain(className);
+    }
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole('heading', { name: 'Welcome to the table' })
+      )
+    );
+  });
+
+  it('records a vote through the real voting panel and reacts to the completed task', () => {
+    renderTutorial();
+    goToStep(1);
+
+    expect(tourGuide().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(screen.getByText('Click a card to cast your vote.')).toBeDefined();
+    expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+
+    // Only the eligible cards pulse — not the whole voting panel.
+    const card5 = practiceTable().getByRole('button', { name: '5' });
+    expect(card5.className).toContain('tutorial-attention');
+    expect(
+      practiceTable().getByRole('heading', { name: 'Cast your vote' }).closest('.tutorial-attention')
+    ).toBeNull();
+    // The follow-up insight is only revealed after the player has tried it.
+    expect(screen.queryByText('Worth knowing:')).toBeNull();
+
+    fireEvent.click(card5);
+
+    expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(5);
+    expect(practiceTable().getByRole('button', { name: '5' }).className).not.toContain(
+      'tutorial-attention'
+    );
+    expect(screen.getByText('Task complete')).toBeDefined();
+    expect(
+      screen.getByText(
+        'Vote recorded. The room sees a card back and one more player in the progress count.'
+      )
+    ).toBeDefined();
+    expect(screen.getByText('Worth knowing:')).toBeDefined();
+    expect(
+      screen.getByText(/Nobody can see which card you picked yet/)
+    ).toBeDefined();
+  });
+
+  it('lets a player reveal results in the Player block, before any dealer lesson', () => {
+    renderTutorial();
+    goToStep(2);
+
+    expect(tourGuide().getByRole('heading', { name: 'Reveal and reset' })).toBeDefined();
+    const reveal = practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' });
+    expect(reveal.className).toContain('tutorial-attention');
+    // The cue is on the Reveal button itself, not the whole player list.
+    expect(
+      screen.getByRole('region', { name: 'Players' }).className
+    ).not.toContain('tutorial-attention');
+
+    fireEvent.click(reveal);
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+    expect(
+      practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }).className
+    ).toContain('outline-ok');
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
+  it('takes over the dealer seat from the header before running any dealer round', () => {
+    renderTutorial();
+    goToStep(3);
+
+    expect(tourGuide().getByRole('heading', { name: 'Become the dealer' })).toBeDefined();
+    expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+    expect(practiceTable().queryByRole('button', { name: /Reveal Results/ })).toBeNull();
+
+    // Only Become Dealer pulses, not the neighbouring Go AFK control.
+    const becomeDealer = screen.getByRole('button', { name: 'Become Dealer' });
+    expect(becomeDealer.className).toContain('tutorial-attention');
+    expect(screen.getByRole('button', { name: 'Go AFK' }).className).not.toContain(
+      'tutorial-attention'
+    );
+
+    fireEvent.click(becomeDealer);
+
+    expect(
+      practiceTable().getByRole('heading', { name: 'You are the Dealer' })
+    ).toBeDefined();
+    const dealerButton = screen.getByRole('button', { name: 'Dealer' });
+    expect(dealerButton.getAttribute('aria-pressed')).toBe('true');
+    expect(dealerButton.className).toContain('outline-ok');
+    // Morgan, the former dealer, is now an unvoted player: the round waits for them.
+    expect(practiceTable().getByRole('button', { name: 'Reveal Results (3/4)' })).toHaveProperty(
+      'disabled',
+      true
+    );
+    expect(practiceTable().getByRole('button', { name: 'Next Round' })).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
+  it('reveals and resets as dealer, keeping the task marked done after the round is cleared', () => {
+    renderTutorial();
+    goToStep(4);
+
+    expect(tourGuide().getByRole('heading', { name: 'Run a round as dealer' })).toBeDefined();
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' }));
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+    expect(
+      practiceTable().getByRole('heading', { name: 'You are the Dealer' })
+    ).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
+  it('does not count a dealer going AFK themselves as sending a player AFK', () => {
+    renderTutorial();
+    goToStep(5);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go AFK' }));
+    expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
+    expect(screen.getByText('Your turn')).toBeDefined();
+    expect(
+      screen.getByText('Send a player AFK using the coffee control on their row.')
+    ).toBeDefined();
+    expect(screen.queryByText('Task complete')).toBeNull();
+  });
+
+  it('lets the dealer send a player AFK with the pinned coffee control and never bring them back', () => {
+    renderTutorial();
+    goToStep(5);
+
+    // Each eligible coffee control pulses individually; the row and list do not.
+    expect(
+      practiceTable().getByRole('button', { name: 'Send Alex AFK' }).className
+    ).toContain('tutorial-attention');
+    expect(
+      practiceTable().getByRole('button', { name: 'Send Priya AFK' }).className
+    ).toContain('tutorial-attention');
+    expect(
+      screen.getByRole('region', { name: 'Players' }).className
+    ).not.toContain('tutorial-attention');
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Send Alex AFK' }));
+    expect(screen.getByText('Task complete')).toBeDefined();
+    expect(practiceTable().getAllByText('AFK')).toHaveLength(2);
+    expect(practiceTable().queryByRole('button', { name: 'Send Alex AFK' })).toBeNull();
+    // The pulse stops on the remaining controls once the task is complete.
+    expect(
+      practiceTable().getByRole('button', { name: 'Send Priya AFK' }).className
+    ).not.toContain('tutorial-attention');
+  });
+
+  it('goes AFK from the header and returns through the real AFK panel, keeping the completed task', () => {
+    renderTutorial();
+    goToStep(6);
+
+    expect(tourGuide().getByRole('heading', { name: 'Go AFK' })).toBeDefined();
+    const goAfk = screen.getByRole('button', { name: 'Go AFK' });
+    expect(goAfk.className).toContain('tutorial-attention');
+    expect(screen.getByRole('button', { name: 'Become Dealer' }).className).not.toContain(
+      'tutorial-attention'
+    );
+    fireEvent.click(goAfk);
+    expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
+    const afkButton = screen.getByRole('button', { name: 'AFK' });
+    expect(afkButton.getAttribute('aria-pressed')).toBe('true');
+    expect(afkButton.className).toContain('outline-ok');
+    expect(screen.getByText('Task complete')).toBeDefined();
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Return to Game' }));
+    expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
+  it('teaches returning from AFK as its own step', () => {
+    renderTutorial();
+    goToStep(7);
+
+    expect(tourGuide().getByRole('heading', { name: 'Return to the game' })).toBeDefined();
+    expect(screen.getByText('Click Return to Game.')).toBeDefined();
+    expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
+    const returnButton = practiceTable().getByRole('button', { name: 'Return to Game' });
+    // The cue is on the Return to Game button, not the AFK panel.
+    expect(returnButton.className).toContain('tutorial-attention');
+    expect(
+      practiceTable().getByRole('heading', { name: 'You are AFK' }).closest('.tutorial-attention')
+    ).toBeNull();
+
+    fireEvent.click(returnButton);
+    expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Go AFK' }).getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+    expect(practiceTable().queryByRole('button', { name: /Reveal Results/ })).toBeNull();
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
+  it('finishes on the recap, resetting the practice table on request', async () => {
+    const { onClose } = renderTutorial();
+    goToStep(8);
+
+    expect(tourGuide().getByRole('heading', { name: 'You’re ready to play' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Player' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Dealer' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'AFK' })).toBeDefined();
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }));
+    expect(screen.getByText('Voting Summary')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset practice table' }));
+    expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('resets the practice fixture and task state when navigating back to a step', () => {
+    renderTutorial();
+    goToStep(1);
+    fireEvent.click(practiceTable().getByRole('button', { name: '5' }));
+    expect(screen.getByText('Task complete')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(tourGuide().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(screen.getByText('Click a card to cast your vote.')).toBeDefined();
+    expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+  });
+
+  it('closes via Skip tour, Finish, and Escape', async () => {
+    const { onClose } = renderTutorial();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    cleanup();
+
+    const second = renderTutorial();
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'How to play' }), { key: 'Escape' });
+    await waitFor(() => expect(second.onClose).toHaveBeenCalledTimes(1));
+  });
+});

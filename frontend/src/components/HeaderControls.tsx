@@ -1,5 +1,5 @@
 import React from 'react';
-import { Share2, Coffee, HandHelping } from 'lucide-react';
+import { Share2, Coffee, HandHelping, CircleHelp } from 'lucide-react';
 
 interface ConnectionStatusProps {
   ready: boolean;
@@ -47,14 +47,28 @@ interface ControlButtonProps {
   tone?: 'accent' | 'warn';
   fullWidth?: boolean;
   iconOnly?: boolean;
+  /** Tutorial-only cue around this exact control while a lesson points at it. */
+  focusState?: 'active' | 'complete';
 }
+
+const focusStateClasses = (focusState?: 'active' | 'complete') => {
+  if (focusState === 'active') return 'tutorial-attention';
+  if (focusState === 'complete') {
+    return 'outline outline-2 outline-offset-4 outline-ok';
+  }
+  return '';
+};
 
 const controlButtonClasses = ({
   pressed,
   tone,
   fullWidth,
   iconOnly,
-}: Pick<ControlButtonProps, 'pressed' | 'tone' | 'fullWidth' | 'iconOnly'>) =>
+  focusState,
+}: Pick<
+  ControlButtonProps,
+  'pressed' | 'tone' | 'fullWidth' | 'iconOnly' | 'focusState'
+>) =>
   [
     'flex items-center gap-2 h-9 rounded-xl text-sm font-bold border transition-all active:scale-95',
     'disabled:opacity-50 disabled:cursor-not-allowed',
@@ -67,6 +81,7 @@ const controlButtonClasses = ({
         : 'bg-accent-soft text-accent-strong border-accent/30 hover:bg-accent-strong hover:text-content-inverse'
       : 'bg-surface text-mid-text border-line hover:border-accent hover:text-accent-text',
     !iconOnly && !pressed ? 'shadow-sm' : '',
+    focusStateClasses(focusState),
   ]
     .filter(Boolean)
     .join(' ');
@@ -82,6 +97,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
   tone = 'accent',
   fullWidth = false,
   iconOnly = false,
+  focusState,
 }) => (
   <button
     type="button"
@@ -91,7 +107,7 @@ const ControlButton: React.FC<ControlButtonProps> = ({
     disabled={disabled}
     onClick={onClick}
     title={title}
-    className={controlButtonClasses({ pressed, tone, fullWidth, iconOnly })}
+    className={controlButtonClasses({ pressed, tone, fullWidth, iconOnly, focusState })}
   >
     {icon}
     {!iconOnly && <span>{label}</span>}
@@ -102,11 +118,12 @@ interface ToggleProps {
   onClick: () => void;
   disabled?: boolean;
   fullWidth?: boolean;
+  focusState?: 'active' | 'complete';
 }
 
 export const AfkToggle: React.FC<
   ToggleProps & { isAFK: boolean }
-> = ({ isAFK, onClick, disabled, fullWidth }) => (
+> = ({ isAFK, onClick, disabled, fullWidth, focusState }) => (
   <ControlButton
     testId="toggle-afk"
     icon={<Coffee size={16} />}
@@ -116,12 +133,13 @@ export const AfkToggle: React.FC<
     onClick={onClick}
     disabled={disabled}
     fullWidth={fullWidth}
+    focusState={focusState}
   />
 );
 
 export const DealerToggle: React.FC<
   ToggleProps & { isDealer: boolean }
-> = ({ isDealer, onClick, disabled, fullWidth }) => (
+> = ({ isDealer, onClick, disabled, fullWidth, focusState }) => (
   <ControlButton
     testId="toggle-dealer"
     icon={<HandHelping size={16} />}
@@ -132,6 +150,7 @@ export const DealerToggle: React.FC<
     onClick={onClick}
     disabled={disabled}
     fullWidth={fullWidth}
+    focusState={focusState}
   />
 );
 
@@ -145,6 +164,22 @@ export const InviteButton: React.FC<{
     icon={<Share2 size={16} />}
     label="Copy invite link"
     title="Copy invite link"
+    onClick={onClick}
+    fullWidth={fullWidth}
+    iconOnly={!fullWidth}
+  />
+);
+
+export const HelpButton: React.FC<{
+  onClick: () => void;
+  fullWidth?: boolean;
+  testId?: string;
+}> = ({ onClick, fullWidth = false, testId = 'open-tutorial' }) => (
+  <ControlButton
+    testId={testId}
+    icon={<CircleHelp size={16} />}
+    label="How to play"
+    title="How to play"
     onClick={onClick}
     fullWidth={fullWidth}
     iconOnly={!fullWidth}

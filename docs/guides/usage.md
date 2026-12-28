@@ -10,9 +10,15 @@ How to run a story-pointing session with Backlog Royale. This is the player/faci
 
 Anyone with the same room name ends up in the same session — the room name is the invitation.
 
+### Interactive tour (optional)
+
+The tutorial never opens by itself. To run it before joining, click **New here? Take the tour** on the join screen; it can also be opened at any time from **How to play** in the header (in the burger menu on phones), including over a room you have already joined — the live connection is untouched and only the practice table is interactive.
+
+Its practice table uses fictional players and the real game visuals, so you can click cards, reveal results, start a new round, become dealer, and go AFK without touching a real room. It covers the normal flow with and without a dealer and what changes when you take the dealer seat or go AFK. Lessons are grouped by role — **Player**, then **Dealer**, then **AFK**, then a recap — with dealer mechanics introduced only when the Dealer block starts. The practice header keeps the Backlog Royale branding, room indicator, and the same AFK/Dealer controls used in the game header. When a step has something to try, a strip above the footer shows **Your turn** with the instruction and the exact control(s) to use get a pulsing outline; once done, it switches to a green **Task complete** message that reports the result. Lessons with a surprising consequence add a **Worth knowing** note at that point, so the explanation follows the experience instead of preceding it. Use **Next** / **Back** to move through the nine short steps, **Skip tour** to close it, or **Reset practice table** to restore the current step's setup.
+
 ## The room at a glance
 
-- **Header:** room name, copy-invite button (share the link with teammates), your AFK/Dealer toggles, a connection indicator (`Live` / `Reconnecting...`), and the theme toggle. On phones the controls live behind the burger menu (top right); long room names are truncated.
+- **Header:** room name, copy-invite button (share the link with teammates), your AFK/Dealer toggles, a connection indicator (`Live` / `Reconnecting...`), the theme toggle, and **How to play** (reopens the tour). On phones the controls live behind the burger menu (top right); long room names are truncated.
 - **Voting area (center):** the card grid, or one of the special panels depending on your role and the round phase.
 - **Player list (bottom):** everyone in the room with their status; full-width round controls at the top (for whoever can manage the round), with voting progress in the `Reveal Results (N/M)` button label.
 
@@ -36,7 +42,7 @@ When the dealer leaves or a room starts dealer-free, the fallback kicks in autom
 
 ## Going AFK
 
-**Go AFK** (coffee icon) steps you out: your vote is cleared, you're excluded from the progress count and from round management, and you show as a coffee cup. Only **you** can return — click **Return to Game**. The dealer can send *you* AFK (hover over your row), but can never pull you back in; nobody can be forced back into a vote.
+**Go AFK** (coffee icon) steps you out: your vote is cleared, you're excluded from the progress count and from round management, and you show as a coffee cup. Only **you** can return — click **Return to Game**. The dealer can send *you* AFK with the coffee control over your row (on hover or keyboard focus; always visible on touch devices), but can never pull you back in; nobody can be forced back into a vote.
 
 ## Tips for facilitators
 

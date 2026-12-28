@@ -12,6 +12,12 @@ interface UserStatusProps {
   vote?: string;
   reveal: boolean;
   isDealerAction: boolean;
+  /** Keeps the dealer's AFK action visible (used by the guided practice table). */
+  showDealerAction?: boolean;
+  /** Tutorial-only pulsing cue on the dealer action. */
+  actionFocus?: boolean;
+  /** Accessible name for the dealer action, e.g. "Send Alex AFK". */
+  dealerActionLabel?: string;
   disabled?: boolean;
   onToggleAFK: () => void;
 }
@@ -22,6 +28,9 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   vote,
   reveal,
   isDealerAction,
+  showDealerAction = false,
+  actionFocus = false,
+  dealerActionLabel,
   disabled = false,
   onToggleAFK,
 }) => {
@@ -83,8 +92,13 @@ export const UserStatus: React.FC<UserStatusProps> = ({
             e.stopPropagation();
             onToggleAFK();
           }}
-          className="absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg opacity-0 group-hover/status:opacity-100 transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed"
+          className={`absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${
+            showDealerAction
+              ? 'opacity-100'
+              : 'opacity-0 group-hover/status:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+          } ${actionFocus ? 'tutorial-attention' : ''}`}
           title="Toggle AFK"
+          aria-label={dealerActionLabel}
         >
           <Coffee size={20} />
         </button>

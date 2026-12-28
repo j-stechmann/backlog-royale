@@ -27,6 +27,32 @@ describe('UserStatus', () => {
     expect(screen.queryByRole('img', { name: 'Voted' })).toBeNull();
   });
 
+  it('makes the dealer AFK action reachable by focus and touch, and pins it when requested', () => {
+    const { rerender } = render(
+      <UserStatus
+        {...baseProps}
+        isDealerAction={true}
+        dealerActionLabel="Send Alex AFK"
+      />
+    );
+    const action = screen.getByRole('button', { name: 'Send Alex AFK' });
+    expect(action.className).toContain('group-hover/status:opacity-100');
+    expect(action.className).toContain('focus-visible:opacity-100');
+    expect(action.className).toContain('[@media(hover:none)]:opacity-100');
+
+    rerender(
+      <UserStatus
+        {...baseProps}
+        isDealerAction={true}
+        showDealerAction={true}
+        dealerActionLabel="Send Alex AFK"
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Send Alex AFK' }).className
+    ).toContain('opacity-100');
+  });
+
   it('shows the revealed vote card once results are revealed', () => {
     render(<UserStatus {...baseProps} reveal={true} />);
 

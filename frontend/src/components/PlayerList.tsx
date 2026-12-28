@@ -10,6 +10,12 @@ interface PlayerListProps {
   reveal: boolean;
   isDealer: boolean;
   canManageRound: boolean;
+  /** Pin the dealer's per-row AFK action visible (guided tutorial only). */
+  revealDealerActions?: boolean;
+  /** Tutorial-only cue on the Reveal Results button. */
+  revealFocus?: 'active' | 'complete';
+  /** Tutorial-only cue on the dealer's per-row AFK controls. */
+  dealerActionFocus?: boolean;
   disabled?: boolean;
   onReveal: () => void;
   onReset: () => void;
@@ -22,6 +28,9 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   reveal,
   isDealer,
   canManageRound,
+  revealDealerActions = false,
+  revealFocus,
+  dealerActionFocus = false,
   disabled = false,
   onReveal,
   onReset,
@@ -29,6 +38,12 @@ export const PlayerList: React.FC<PlayerListProps> = ({
 }) => {
   const players = users.filter((u) => u.role === ROLES.PLAYER);
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
+  const revealFocusClass =
+    revealFocus === 'active'
+      ? 'tutorial-attention'
+      : revealFocus === 'complete'
+        ? 'outline outline-2 outline-offset-4 outline-ok'
+        : '';
 
   return (
     <section
@@ -40,7 +55,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
           <button
             onClick={onReveal}
             disabled={disabled || reveal || players.length === 0 || !players.every((u) => u.hasVoted)}
-            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm"
+            className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-surface text-mid-text border border-line px-4 py-2.5 rounded-xl hover:border-accent hover:text-accent-text transition-all text-sm font-bold disabled:opacity-50 active:scale-95 shadow-sm ${revealFocusClass}`}
           >
             <Eye size={18} /> {`Reveal Results (${votedPlayersCount}/${players.length})`}
           </button>
@@ -84,6 +99,9 @@ export const PlayerList: React.FC<PlayerListProps> = ({
               vote={user.vote}
               reveal={reveal}
               isDealerAction={isDealer && user.id !== currentUserID}
+              showDealerAction={revealDealerActions}
+              actionFocus={dealerActionFocus}
+              dealerActionLabel={`Send ${user.name} AFK`}
               disabled={disabled}
               onToggleAFK={() => onToggleAFK(user.id)}
             />

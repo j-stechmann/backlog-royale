@@ -16,6 +16,10 @@ interface VotingPanelProps {
   users: User[];
   roundKey: string;
   disabled?: boolean;
+  /** Tutorial-only cue on each eligible voting card. */
+  cardsFocus?: boolean;
+  /** Tutorial-only cue on the AFK panel's Return to Game button. */
+  returnFocus?: boolean;
 }
 
 const layerBase =
@@ -33,6 +37,8 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   users,
   roundKey,
   disabled = false,
+  cardsFocus = false,
+  returnFocus = false,
 }) => {
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
   const dealerHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -77,7 +83,9 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
         <button
           onClick={onReturnToGame}
           disabled={disabled}
-          className="bg-accent text-white px-6 py-2 rounded-xl font-bold hover:bg-accent-strong transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`bg-accent text-white px-6 py-2 rounded-xl font-bold hover:bg-accent-strong transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+            returnFocus ? 'tutorial-attention' : ''
+          }`}
         >
           Return to Game
         </button>
@@ -108,6 +116,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
               selected={selectedVote === val}
               onClick={() => onVote(val)}
               disabled={disabled || reveal}
+              focusActive={cardsFocus}
             />
           ))}
         </div>
