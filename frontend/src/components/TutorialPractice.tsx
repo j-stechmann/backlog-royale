@@ -32,6 +32,10 @@ export const TutorialPractice: React.FC<TutorialPracticeProps> = ({
   const selectedVote =
     self?.role === ROLES.PLAYER && !state.reveal ? self.vote ?? null : null;
   const focusActive = !completed;
+  // Pin the dealer's per-row AFK controls only for the lesson that asks for
+  // them; every other dealer step matches the real game, where the control
+  // appears on hover, keyboard focus, or hover-less devices.
+  const pinDealerActions = focusTarget === 'dealer-actions' && focusActive;
 
   return (
     <div className="space-y-5">
@@ -54,7 +58,7 @@ export const TutorialPractice: React.FC<TutorialPracticeProps> = ({
         reveal={state.reveal}
         isDealer={isDealer}
         canManageRound={canManage}
-        revealDealerActions={isDealer}
+        revealDealerActions={isDealer && pinDealerActions}
         revealFocus={
           focusTarget === 'reveal' ? (completed ? 'complete' : 'active') : undefined
         }

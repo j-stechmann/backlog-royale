@@ -177,6 +177,27 @@ describe('TutorialDialog', () => {
     expect(screen.getByText('Task complete')).toBeDefined();
   });
 
+  it('pins the dealer coffee controls only for the active Dealer and AFK lesson', () => {
+    renderTutorial();
+    goToStep(4);
+
+    // Other dealer lessons keep the real game's hover/focus/touch reveal.
+    const runRoundCoffee = practiceTable().getByRole('button', { name: 'Send Alex AFK' });
+    expect(runRoundCoffee.className.split(/\s+/)).toContain('opacity-0');
+    expect(runRoundCoffee.className.split(/\s+/)).not.toContain('opacity-100');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const pinnedCoffee = practiceTable().getByRole('button', { name: 'Send Alex AFK' });
+    expect(pinnedCoffee.className.split(/\s+/)).toContain('opacity-100');
+    expect(pinnedCoffee.className).toContain('tutorial-attention');
+
+    fireEvent.click(pinnedCoffee);
+    // Once the lesson's task is done, the controls return to real-game behaviour.
+    const remainingCoffee = practiceTable().getByRole('button', { name: 'Send Priya AFK' });
+    expect(remainingCoffee.className.split(/\s+/)).toContain('opacity-0');
+    expect(remainingCoffee.className.split(/\s+/)).not.toContain('opacity-100');
+  });
+
   it('does not count a dealer going AFK themselves as sending a player AFK', () => {
     renderTutorial();
     goToStep(5);
