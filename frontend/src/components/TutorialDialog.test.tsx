@@ -176,7 +176,9 @@ describe('TutorialDialog', () => {
     expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
     expect(screen.getByText('Your turn')).toBeDefined();
     expect(
-      screen.getByText('Send a player AFK using the coffee control on their row.')
+      screen.getByText(
+        'Send a player AFK by clicking the coffee mug symbol on their card slot.'
+      )
     ).toBeDefined();
     expect(screen.queryByText('Task complete')).toBeNull();
   });

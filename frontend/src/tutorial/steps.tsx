@@ -216,16 +216,17 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     body: (
       <>
         <p>
-          As dealer you can take a player out of the round. Use the coffee
-          control on any player’s row.
+          The dealer may send players AFK by clicking the coffee mug symbol on
+          their card slot.
         </p>
       </>
     ),
     task: {
-      prompt: 'Send a player AFK using the coffee control on their row.',
+      prompt:
+        'Send a player AFK by clicking the coffee mug symbol on their card slot.',
       feedback: 'That player is AFK now.',
       insight:
-        'They left the progress count, but you can’t bring them back — only they can. Going AFK yourself vacates the dealer seat.',
+        'A dealer cannot return a player to the game, only the players themselves can.',
       // Only a player you sent AFK counts — going AFK yourself (as dealer)
       // must not falsely complete the task.
       isComplete: (state) =>
