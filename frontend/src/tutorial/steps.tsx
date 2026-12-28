@@ -252,17 +252,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Go AFK',
     body: (
       <>
-        <p>
-          Step out for a moment with Go AFK in the header. Watch what happens
-          to your vote and the voting panel.
-        </p>
+        <p>You may go AFK at any point.</p>
       </>
     ),
     task: {
       prompt: 'Click Go AFK in the header.',
-      feedback: 'You’re AFK. Your vote was cleared and you’re out of the round.',
+      feedback: "You're now AFK.",
       insight:
-        'You are no longer counted in progress, and only you can return — the dealer cannot bring you back.',
+        "If you've voted in this round, that vote has now been removed. You are also no longer required to vote before the votes can be revealed.",
       isComplete: selfIsAFK,
     },
     focus: 'afk-toggle',

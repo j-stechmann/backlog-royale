@@ -213,6 +213,7 @@ describe('TutorialDialog', () => {
     goToStep(6);
 
     expect(tourGuide().getByRole('heading', { name: 'Go AFK' })).toBeDefined();
+    expect(tourGuide().getByText('You may go AFK at any point.')).toBeDefined();
     const goAfk = screen.getByRole('button', { name: 'Go AFK' });
     expect(goAfk.className).toContain('tutorial-attention');
     expect(screen.getByRole('button', { name: 'Become Dealer' }).className).not.toContain(
@@ -224,6 +225,13 @@ describe('TutorialDialog', () => {
     expect(afkButton.getAttribute('aria-pressed')).toBe('true');
     expect(afkButton.className).toContain('outline-ok');
     expect(screen.getByText('Task complete')).toBeDefined();
+    expect(screen.getByText("You're now AFK.")).toBeDefined();
+    expect(screen.getByText('Worth knowing:')).toBeDefined();
+    expect(
+      screen.getByText(
+        "If you've voted in this round, that vote has now been removed. You are also no longer required to vote before the votes can be revealed."
+      )
+    ).toBeDefined();
 
     fireEvent.click(practiceTable().getByRole('button', { name: 'Return to Game' }));
     expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
