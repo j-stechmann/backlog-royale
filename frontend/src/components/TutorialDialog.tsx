@@ -173,13 +173,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
                 aria-label="Tour guide"
                 className="rounded-3xl border border-line bg-surface p-6 shadow-sm lg:sticky lg:top-0"
               >
-                <p className="text-xs font-bold uppercase tracking-wide text-accent-text">
-                  How to play · {step.chapter}
-                </p>
                 <h2
                   ref={headingRef}
                   tabIndex={-1}
-                  className="mt-1.5 text-3xl font-black leading-tight tracking-tight text-content outline-none"
+                  className="text-3xl font-black leading-tight tracking-tight text-content outline-none"
                 >
                   {step.title}
                 </h2>
