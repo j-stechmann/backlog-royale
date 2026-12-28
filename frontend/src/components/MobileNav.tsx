@@ -8,27 +8,31 @@ import {
   DealerToggle,
   HelpButton,
   InviteButton,
+  SkipTourButton,
 } from './HeaderControls';
+import type { TourOptions } from './HeaderControls';
+import { focusStateClasses } from '../utils/focusState';
 import { DESKTOP_MEDIA_QUERY } from '../constants';
 import type { ThemeMode } from '../hooks/useTheme';
 
 interface MobileNavProps {
-  ready: boolean;
+  ready?: boolean;
   connectionError?: string | null;
   isAFK: boolean;
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
-  onOpenTutorial: () => void;
+  onOpenTutorial?: () => void;
   onCopyLink: () => void;
   disabled?: boolean;
-  theme: ThemeMode;
-  onSetTheme: (mode: ThemeMode) => void;
+  theme?: ThemeMode;
+  onSetTheme?: (mode: ThemeMode) => void;
   desktopControlsRef?: React.RefObject<HTMLDivElement | null>;
+  tour?: TourOptions;
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({
-  ready,
+  ready = false,
   connectionError,
   isAFK,
   isDealer,
@@ -40,9 +44,17 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   theme,
   onSetTheme,
   desktopControlsRef,
+  tour,
 }) => {
   const [open, setOpen] = useState(false);
   const closedByViewportRef = useRef(false);
+  const menuFocusState =
+    tour?.afkFocusState === 'active' || tour?.dealerFocusState === 'active'
+      ? 'active'
+      : tour?.afkFocusState === 'complete' ||
+          tour?.dealerFocusState === 'complete'
+        ? 'complete'
+        : undefined;
 
   // The drawer only exists below `sm`; if the viewport grows while it is open
   // (e.g. rotating a tablet), close it so its portal and scroll lock do not
@@ -82,7 +94,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           type="button"
           data-testid="header-menu-toggle"
           aria-label="Menu"
-          className="flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+          className={`flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${focusStateClasses(menuFocusState)}`}
         >
           <Menu size={20} aria-hidden="true" />
         </button>
@@ -90,10 +102,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay
           data-testid="menu-overlay"
-          className="drawer-overlay fixed inset-0 z-40 bg-black/50"
+          className="drawer-overlay fixed inset-0 z-[60] bg-black/50"
         />
         <Dialog.Content
-          className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+          className="drawer-panel fixed right-0 top-0 z-[70] flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
           onCloseAutoFocus={(event) => {
             // At desktop width the burger trigger is hidden, so Radix's default
             // focus restoration would target a non-focusable element. Only the
@@ -135,59 +147,80 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 onClick={runAndClose(onToggleAFK)}
                 disabled={disabled}
                 fullWidth
+                focusState={tour?.afkFocusState}
               />
               <DealerToggle
                 isDealer={isDealer}
                 onClick={runAndClose(onToggleRole)}
                 disabled={disabled}
                 fullWidth
+                focusState={tour?.dealerFocusState}
               />
             </section>
 
-            <section aria-labelledby="mobile-status-heading" className="flex flex-col gap-2">
-              <h3 id="mobile-status-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
-                Status
-              </h3>
-              <ConnectionStatus
-                ready={ready}
-                connectionError={connectionError}
-                className="self-start"
-              />
-            </section>
+            {tour ? (
+              <section aria-labelledby="mobile-tour-heading" className="flex flex-col gap-2">
+                <h3 id="mobile-tour-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                  Tour
+                </h3>
+                <SkipTourButton
+                  onClick={runAndClose(tour.onSkip)}
+                  fullWidth
+                  testId="skip-tour-menu"
+                />
+              </section>
+            ) : (
+              <>
+                <section aria-labelledby="mobile-status-heading" className="flex flex-col gap-2">
+                  <h3 id="mobile-status-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                    Status
+                  </h3>
+                  <ConnectionStatus
+                    ready={ready}
+                    connectionError={connectionError}
+                    className="self-start"
+                  />
+                </section>
 
-            <section aria-labelledby="mobile-appearance-heading" className="flex flex-col gap-2">
-              <h3 id="mobile-appearance-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
-                Appearance
-              </h3>
-              <ThemeToggle
-                theme={theme}
-                onSetTheme={runAndCloseWith(onSetTheme)}
-                iconSize={16}
-                className="self-start"
-              />
-            </section>
+                {theme && onSetTheme && (
+                  <section aria-labelledby="mobile-appearance-heading" className="flex flex-col gap-2">
+                    <h3 id="mobile-appearance-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                      Appearance
+                    </h3>
+                    <ThemeToggle
+                      theme={theme}
+                      onSetTheme={runAndCloseWith(onSetTheme)}
+                      iconSize={16}
+                      className="self-start"
+                    />
+                  </section>
+                )}
 
-            <section aria-labelledby="mobile-room-heading" className="flex flex-col gap-2">
-              <h3 id="mobile-room-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
-                Room
-              </h3>
-              <InviteButton
-                onClick={runAndClose(onCopyLink)}
-                fullWidth
-                testId="share-link-menu"
-              />
-            </section>
+                <section aria-labelledby="mobile-room-heading" className="flex flex-col gap-2">
+                  <h3 id="mobile-room-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                    Room
+                  </h3>
+                  <InviteButton
+                    onClick={runAndClose(onCopyLink)}
+                    fullWidth
+                    testId="share-link-menu"
+                  />
+                </section>
 
-            <section aria-labelledby="mobile-help-heading" className="flex flex-col gap-2">
-              <h3 id="mobile-help-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
-                Help
-              </h3>
-              <HelpButton
-                onClick={runAndClose(onOpenTutorial)}
-                fullWidth
-                testId="help-menu"
-              />
-            </section>
+                {onOpenTutorial && (
+                  <section aria-labelledby="mobile-help-heading" className="flex flex-col gap-2">
+                    <h3 id="mobile-help-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                      Help
+                    </h3>
+                    <HelpButton
+                      onClick={runAndClose(onOpenTutorial)}
+                      fullWidth
+                      testId="help-menu"
+                    />
+                  </section>
+                )}
+              </>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

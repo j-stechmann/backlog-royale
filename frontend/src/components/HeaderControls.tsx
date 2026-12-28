@@ -1,10 +1,19 @@
 import React from 'react';
-import { Share2, Coffee, HandHelping, CircleHelp } from 'lucide-react';
+import { Share2, Coffee, HandHelping, CircleHelp, X } from 'lucide-react';
+import { focusStateClasses } from '../utils/focusState';
+import type { FocusState } from '../utils/focusState';
 
 interface ConnectionStatusProps {
   ready: boolean;
   connectionError?: string | null;
   className?: string;
+}
+
+/** Reuses the shared header/menu controls for the guided tutorial's practice table. */
+export interface TourOptions {
+  onSkip: () => void;
+  afkFocusState?: FocusState;
+  dealerFocusState?: FocusState;
 }
 
 const livePillClasses = (ready: boolean, failed: boolean) =>
@@ -48,16 +57,8 @@ interface ControlButtonProps {
   fullWidth?: boolean;
   iconOnly?: boolean;
   /** Tutorial-only cue around this exact control while a lesson points at it. */
-  focusState?: 'active' | 'complete';
+  focusState?: FocusState;
 }
-
-const focusStateClasses = (focusState?: 'active' | 'complete') => {
-  if (focusState === 'active') return 'tutorial-attention';
-  if (focusState === 'complete') {
-    return 'outline outline-2 outline-offset-4 outline-ok';
-  }
-  return '';
-};
 
 const controlButtonClasses = ({
   pressed,
@@ -118,7 +119,7 @@ interface ToggleProps {
   onClick: () => void;
   disabled?: boolean;
   fullWidth?: boolean;
-  focusState?: 'active' | 'complete';
+  focusState?: FocusState;
 }
 
 export const AfkToggle: React.FC<
@@ -183,5 +184,20 @@ export const HelpButton: React.FC<{
     onClick={onClick}
     fullWidth={fullWidth}
     iconOnly={!fullWidth}
+  />
+);
+
+export const SkipTourButton: React.FC<{
+  onClick: () => void;
+  fullWidth?: boolean;
+  testId?: string;
+}> = ({ onClick, fullWidth = false, testId = 'skip-tour' }) => (
+  <ControlButton
+    testId={testId}
+    icon={<X size={16} />}
+    label="Skip tour"
+    title="Skip tour"
+    onClick={onClick}
+    fullWidth={fullWidth}
   />
 );

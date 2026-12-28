@@ -7,10 +7,8 @@ import {
   Lightbulb,
   MousePointerClick,
   RotateCcw,
-  X,
 } from 'lucide-react';
-import { Logo } from './Logo';
-import { AfkToggle, DealerToggle } from './HeaderControls';
+import { Header } from './Header';
 import { TutorialPractice } from './TutorialPractice';
 import { ROLES } from '../constants';
 import { TUTORIAL_STEPS } from '../tutorial/steps';
@@ -26,11 +24,6 @@ interface TutorialDialogProps {
 
 const secondaryButtonClass =
   'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-mid-text transition-all hover:border-accent hover:text-accent-text active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text';
-
-// Matches the inactive header controls (AfkToggle / DealerToggle) so the Skip
-// tour button reads as part of the same toolbar.
-const headerButtonClass =
-  'inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-mid-text shadow-sm transition-all hover:border-accent hover:text-accent-text active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text';
 
 const primaryButtonClass =
   'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-white shadow-lg shadow-accent/20 transition-all hover:bg-accent-strong active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text dark:shadow-black/30';
@@ -55,8 +48,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
     step.focus === target ? (completed ? 'complete' : 'active') : undefined;
 
   // If the exact target is below the fold (e.g. Reveal Results or the player
-  // rows), bring it into view when the step changes so the pulsing cue is
-  // actually visible instead of just describing an off-screen control.
+  // rows), scroll the practice-table area to bring it into view when the step
+  // changes so the pulsing cue is actually visible instead of just describing
+  // an off-screen control. The guide sits outside this scroll area and stays
+  // in view.
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
@@ -68,7 +63,13 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
       const area = container.getBoundingClientRect();
       const pad = 16;
       if (rect.top < area.top + pad || rect.bottom > area.bottom - pad) {
-        target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const reduceMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({
+          block: 'center',
+          behavior: reduceMotion ? 'auto' : 'smooth',
+        });
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -112,66 +113,38 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
             headingRef.current?.focus();
           }}
         >
+          <Dialog.Title className="sr-only">How to play</Dialog.Title>
           <Dialog.Description className="sr-only">
             A guided practice table with fictional players. Learn how a round
             works with or without a dealer, and what changes when you become
             dealer or go AFK.
           </Dialog.Description>
 
-          <div className="shrink-0 border-b border-line bg-surface">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-              <Dialog.Title className="sr-only">How to play</Dialog.Title>
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Logo size={28} />
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="whitespace-nowrap text-xl font-bold text-content">
-                    Backlog Royale
-                  </span>
-                  <span className="hidden text-line sm:inline" aria-hidden="true">
-                    |
-                  </span>
-                  <span
-                    data-testid="tutorial-room-id"
-                    className="min-w-0 truncate font-medium text-muted"
-                  >
-                    practice
-                  </span>
-                </div>
-              </div>
+          {/* Reuse the real header and mobile menu. In the tour, the role
+              controls move into the menu on narrow screens (like the app) and
+              Skip tour replaces the live-room controls. */}
+          <Header
+            roomID="practice"
+            roomTestId="tutorial-room-id"
+            isAFK={isAFK}
+            isDealer={isDealer}
+            onToggleAFK={() => handlePracticeAction({ type: 'TOGGLE_AFK' })}
+            onToggleRole={() => handlePracticeAction({ type: 'TOGGLE_ROLE' })}
+            tour={{
+              onSkip: onClose,
+              afkFocusState: focusState('afk-toggle'),
+              dealerFocusState: focusState('dealer-toggle'),
+            }}
+          />
 
-              {/* The real header controls, in the header bar — not in a
-                  tutorial-only role panel. On narrow screens they wrap onto a
-                  second row so they stay visible without a nested drawer. */}
-              <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:w-auto">
-                <AfkToggle
-                  isAFK={isAFK}
-                  focusState={focusState('afk-toggle')}
-                  onClick={() => handlePracticeAction({ type: 'TOGGLE_AFK' })}
-                />
-                <DealerToggle
-                  isDealer={isDealer}
-                  focusState={focusState('dealer-toggle')}
-                  onClick={() => handlePracticeAction({ type: 'TOGGLE_ROLE' })}
-                />
-              </div>
-
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  className={`order-2 sm:order-3 ${headerButtonClass}`}
-                >
-                  <X size={16} aria-hidden="true" />
-                  Skip tour
-                </button>
-              </Dialog.Close>
-            </div>
-          </div>
-
-          <div ref={scrollRef} className="flex-1 overflow-y-auto">
-            <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)] lg:items-start">
+          {/* The guide stays pinned below the header at every width; only the
+              practice table scrolls, so auto-scrolling a highlighted control
+              into view can never push the explanation off-screen. */}
+          <div className="min-h-0 flex-1">
+            <div className="mx-auto grid h-full max-w-6xl grid-rows-[auto_minmax(0,1fr)] gap-6 px-4 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:grid-rows-1 sm:px-6 lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)]">
               <aside
                 aria-label="Tour guide"
-                className="rounded-3xl border border-line bg-surface p-6 shadow-sm lg:sticky lg:top-0"
+                className="min-h-0 self-start overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-sm sm:max-h-full"
               >
                 <h2
                   ref={headingRef}
@@ -194,7 +167,12 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
                 </button>
               </aside>
 
-              <section aria-label="Practice table" className="min-w-0">
+              <section
+                ref={scrollRef}
+                tabIndex={0}
+                aria-label="Practice table"
+                className="min-h-0 min-w-0 overflow-y-auto rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+              >
                 <TutorialPractice
                   key={step.id}
                   state={practice}

@@ -49,6 +49,16 @@ describe('TutorialDialog', () => {
       expect(goAfk.className).toContain(className);
     }
 
+    // The guide stays pinned below the header outside the scrolling practice
+    // table, so auto-scrolling a target into view cannot scroll it away.
+    const guide = screen.getByRole('complementary', { name: 'Tour guide' });
+    const table = screen.getByRole('region', { name: 'Practice table' });
+    expect(table.contains(guide)).toBe(false);
+    expect(table.className).toContain('overflow-y-auto');
+    // The table's independent scroll area is reachable by keyboard on its own.
+    expect(table.getAttribute('tabindex')).toBe('0');
+
+
     await waitFor(() =>
       expect(document.activeElement).toBe(
         within(dialog).getByRole('heading', { name: 'Welcome to the table' })
@@ -301,6 +311,32 @@ describe('TutorialDialog', () => {
     expect(tourGuide().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(screen.getByText('Click a card to cast your vote.')).toBeDefined();
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+  });
+
+  it('reuses the real mobile menu for role controls and skipping the tour', async () => {
+    const { onClose } = renderTutorial();
+    goToStep(6);
+
+    // Lesson cues on a header role control pulse the menu trigger too, since
+    // the actual controls live inside the shared drawer on narrow screens.
+    const menuTrigger = screen.getByTestId('header-menu-toggle');
+    expect(menuTrigger.className).toContain('tutorial-attention');
+
+    fireEvent.click(menuTrigger);
+    const menu = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(menu).getByRole('region', { name: 'Game' })).toBeDefined();
+    expect(within(menu).getByRole('region', { name: 'Tour' })).toBeDefined();
+    expect(within(menu).queryByRole('region', { name: 'Status' })).toBeNull();
+
+    fireEvent.click(within(menu).getByTestId('toggle-afk'));
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
+    expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
+
+    fireEvent.click(menuTrigger);
+    const secondMenu = screen.getByRole('dialog', { name: 'Menu' });
+    fireEvent.click(within(secondMenu).getByRole('button', { name: 'Skip tour' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it('closes via Skip tour, Finish, and Escape', async () => {

@@ -9,26 +9,31 @@ import {
   DealerToggle,
   HelpButton,
   InviteButton,
+  SkipTourButton,
 } from './HeaderControls';
+import type { TourOptions } from './HeaderControls';
 import type { ThemeMode } from '../hooks/useTheme';
 
 interface HeaderProps {
   roomID: string;
-  ready: boolean;
+  roomTestId?: string;
+  ready?: boolean;
   connectionError?: string | null;
   isAFK: boolean;
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
-  onOpenTutorial: () => void;
+  onOpenTutorial?: () => void;
   disabled?: boolean;
-  theme: ThemeMode;
-  onSetTheme: (mode: ThemeMode) => void;
+  theme?: ThemeMode;
+  onSetTheme?: (mode: ThemeMode) => void;
+  tour?: TourOptions;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   roomID,
-  ready,
+  roomTestId = 'room-id',
+  ready = false,
   connectionError,
   isAFK,
   isDealer,
@@ -38,6 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
   disabled = false,
   theme,
   onSetTheme,
+  tour,
 }) => {
   const desktopControlsRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
               </h1>
               <span className="text-line hidden sm:inline">|</span>
               <span
-                data-testid="room-id"
+                data-testid={roomTestId}
                 className="text-muted font-medium truncate min-w-0"
               >
                 {roomID}
@@ -72,12 +78,30 @@ export const Header: React.FC<HeaderProps> = ({
             data-testid="desktop-controls"
             className="hidden sm:flex items-center gap-2 shrink-0 outline-none"
           >
-            <AfkToggle isAFK={isAFK} onClick={onToggleAFK} disabled={disabled} />
-            <DealerToggle isDealer={isDealer} onClick={onToggleRole} disabled={disabled} />
-            <ConnectionStatus ready={ready} connectionError={connectionError} />
-            <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
-            <HelpButton onClick={onOpenTutorial} />
-            <InviteButton onClick={copyLink} />
+            <AfkToggle
+              isAFK={isAFK}
+              onClick={onToggleAFK}
+              disabled={disabled}
+              focusState={tour?.afkFocusState}
+            />
+            <DealerToggle
+              isDealer={isDealer}
+              onClick={onToggleRole}
+              disabled={disabled}
+              focusState={tour?.dealerFocusState}
+            />
+            {tour ? (
+              <SkipTourButton onClick={tour.onSkip} />
+            ) : (
+              <>
+                <ConnectionStatus ready={ready} connectionError={connectionError} />
+                {theme && onSetTheme && (
+                  <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
+                )}
+                {onOpenTutorial && <HelpButton onClick={onOpenTutorial} />}
+                <InviteButton onClick={copyLink} />
+              </>
+            )}
           </div>
 
           <div className="sm:hidden shrink-0">
@@ -94,6 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
               theme={theme}
               onSetTheme={onSetTheme}
               desktopControlsRef={desktopControlsRef}
+              tour={tour}
             />
           </div>
         </div>
