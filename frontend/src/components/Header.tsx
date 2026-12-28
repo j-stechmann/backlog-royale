@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="bg-surface border-b border-line sticky top-0 z-10 shadow-sm">
+    <header className="bg-surface border-b border-line sticky top-[env(safe-area-inset-top)] z-10 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center gap-2">
           <div className="flex items-center gap-3 min-w-0">

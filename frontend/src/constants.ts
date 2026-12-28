@@ -24,3 +24,9 @@ export const MESSAGE_TYPES = {
   STATE: 'STATE',
   WELCOME: 'WELCOME',
 } as const;
+
+// Must match Tailwind's `sm` breakpoint (40rem, see `frontend/src/index.css`)
+// used by the header's `hidden sm:flex` / `sm:hidden` classes. Kept as a
+// named constant so `MobileNav`'s viewport-change listener cannot drift from
+// the CSS breakpoint.
+export const DESKTOP_MEDIA_QUERY = '(min-width: 40rem)';

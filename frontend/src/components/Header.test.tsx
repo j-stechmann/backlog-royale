@@ -278,7 +278,7 @@ describe('Header', () => {
       expect(document.activeElement).not.toBe(trigger);
     });
 
-    it('keeps focus restoration to the burger after resizing while closed', async () => {
+    it('restores focus to the burger after a prior viewport-change close', async () => {
       let listener: ((event: { matches: boolean }) => void) | undefined;
       const mediaQuery = {
         matches: false,
@@ -291,11 +291,20 @@ describe('Header', () => {
       renderHeader();
       const trigger = screen.getByTestId('header-menu-toggle');
 
-      // A resize while the drawer is closed must not leave a stale state that
-      // later redirects focus away from the burger.
-      listener?.({ matches: true });
-      mediaQuery.matches = false;
+      openMenu();
+      mediaQuery.matches = true;
+      act(() => listener?.({ matches: true }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(
+          desktopControls().getByRole('button', { name: 'Go AFK' })
+        );
+      });
 
+      // Reopening at mobile width and closing normally must restore focus to
+      // the burger, not reuse the stale viewport-close redirect to the
+      // desktop toolbar.
+      mediaQuery.matches = false;
       const dialog = openMenu();
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close menu' }));
       await vi.waitFor(() => expect(document.activeElement).toBe(trigger));

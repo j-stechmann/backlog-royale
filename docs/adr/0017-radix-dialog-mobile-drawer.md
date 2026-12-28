@@ -14,7 +14,7 @@ The codebase has no general UI component library. The app deliberately has no ro
 Use **`@radix-ui/react-dialog`** as the headless primitive for the mobile controls drawer (`frontend/src/components/MobileNav.tsx`), styled with the existing semantic Tailwind tokens:
 
 - Radix owns the modal dialog semantics, focus trap, focus restoration to the burger, Escape/overlay dismissal, outside-press handling, and background scroll locking.
-- The drawer is a right-side panel mounted only while open (portalled to `document.body`), with full-height layout, internal scrolling, safe-area bottom padding, and reduced-motion-aware entry animation.
+- The drawer is a right-side panel mounted only while open (portalled to `document.body`), with full-height layout, internal scrolling, safe-area insets on all edges (the viewport opts into `viewport-fit=cover`; the page shell pads all four insets, the sticky header uses the top inset, and fixed overlays such as toasts and tooltips offset/clamp against the insets), and reduced-motion-aware entry animation.
 - Existing header controls are extracted into shared presentational pieces (`ConnectionStatus`, `AfkToggle`, `DealerToggle`, `InviteButton` in `HeaderControls.tsx`) used by both the desktop toolbar and the drawer. Only the drawer wraps handlers to close itself; desktop controls call their callbacks directly.
 - The drawer closes if the viewport crosses back to `sm` while open.
 

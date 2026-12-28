@@ -39,6 +39,25 @@ interface TooltipPosition {
 // Matches the main content gutters (px-4 / sm:px-6 / lg:px-8).
 const gutterForViewport = (width: number) => (width >= 1024 ? 32 : width >= 640 ? 24 : 16);
 
+// The viewport opts into `viewport-fit=cover`, so keep the layer clear of the
+// notch/rounded corners and home indicator as well as the visual gutters.
+const readSafeAreaInsets = () => {
+  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return insets;
+  }
+  const styles = window.getComputedStyle(document.documentElement);
+  const read = (name: string) => {
+    const value = parseFloat(styles.getPropertyValue(name));
+    return Number.isFinite(value) ? value : 0;
+  };
+  insets.top = read('--safe-area-inset-top');
+  insets.right = read('--safe-area-inset-right');
+  insets.bottom = read('--safe-area-inset-bottom');
+  insets.left = read('--safe-area-inset-left');
+  return insets;
+};
+
 export const TooltipLayer: React.FC<TooltipLayerProps> = ({
   open,
   anchorRef,
@@ -87,10 +106,15 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       }
 
       const edge = margin ?? gutterForViewport(viewportWidth);
+      const safe = readSafeAreaInsets();
+      const leftEdge = edge + safe.left;
+      const rightEdge = edge + safe.right;
+      const topEdge = edge + safe.top;
+      const bottomEdge = edge + safe.bottom;
 
-      const maxLeft = Math.max(edge, viewportWidth - c.width - edge);
+      const maxLeft = Math.max(leftEdge, viewportWidth - c.width - rightEdge);
       const left = Math.min(
-        Math.max(a.left + a.width / 2 - c.width / 2, edge),
+        Math.max(a.left + a.width / 2 - c.width / 2, leftEdge),
         maxLeft
       );
 
@@ -99,14 +123,14 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       const above = a.top - gap - contentHeight;
       // An above placement ends at `a.top - gap`, which is below the viewport
       // bottom whenever the anchor is visible; only the top gutter matters.
-      const fitsAbove = above >= edge;
+      const fitsAbove = above >= topEdge;
 
       // Below content starts at a.bottom + gap, shifted down if needed to clear the
       // top gutter. Keep the layer anchored at a.bottom and absorb the clearance into
       // paddingTop so the hover bridge stays contiguous with the trigger.
-      const belowContentTop = Math.max(a.bottom + gap, edge);
+      const belowContentTop = Math.max(a.bottom + gap, topEdge);
       const belowPaddingTop = belowContentTop - a.bottom;
-      const fitsBelow = belowContentTop + contentHeight <= viewportHeight - edge;
+      const fitsBelow = belowContentTop + contentHeight <= viewportHeight - bottomEdge;
 
       let top: number;
       let placement: 'above' | 'below';
@@ -125,8 +149,8 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
       } else {
         // Neither side fits: pick the roomier side, keep clear of the anchor,
         // and clamp the content height so it scrolls instead of covering the trigger.
-        const spaceAbove = Math.max(0, a.top - gap - edge);
-        const spaceBelow = Math.max(0, viewportHeight - edge - belowContentTop);
+        const spaceAbove = Math.max(0, a.top - gap - topEdge);
+        const spaceBelow = Math.max(0, viewportHeight - bottomEdge - belowContentTop);
         if (spaceAbove >= spaceBelow) {
           placement = 'above';
           maxHeight = spaceAbove;

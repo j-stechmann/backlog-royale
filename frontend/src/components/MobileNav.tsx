@@ -8,6 +8,7 @@ import {
   DealerToggle,
   InviteButton,
 } from './HeaderControls';
+import { DESKTOP_MEDIA_QUERY } from '../constants';
 import type { ThemeMode } from '../hooks/useTheme';
 
 interface MobileNavProps {
@@ -46,7 +47,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   useEffect(() => {
     if (!open) return;
     if (typeof window.matchMedia !== 'function') return;
-    const desktop = window.matchMedia('(min-width: 640px)');
+    const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         closedByViewportRef.current = true;
@@ -89,7 +90,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           className="drawer-overlay fixed inset-0 z-40 bg-black/50"
         />
         <Dialog.Content
-          className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line"
+          className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
           onCloseAutoFocus={(event) => {
             // At desktop width the burger trigger is hidden, so Radix's default
             // focus restoration would target a non-focusable element. Only the
