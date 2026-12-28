@@ -81,7 +81,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           A round is simple: players vote, someone reveals the results, and
           the team discusses before starting the next one.
         </p>
-        <p>Try anything — nothing here changes a real room.</p>
       </>
     ),
     fixture: fixture([
