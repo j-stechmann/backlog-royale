@@ -277,14 +277,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Return to the game',
     body: (
       <>
-        <p>You’re AFK. Bring yourself back in.</p>
+        <p>You may return to the game at any point.</p>
       </>
     ),
     task: {
       prompt: 'Click Return to Game.',
-      feedback: 'You’re back as a player.',
+      feedback: "You've returned to the game.",
       insight:
-        'Only you could do that, and your old vote did not return with you. Morgan is still the dealer, so the round controls stay with them.',
+        "If you were a dealer before you went AFK, you're not automatically returned to that role.",
       isComplete: (state) => getSelf(state)?.role === ROLES.PLAYER,
     },
     focus: 'return',
