@@ -193,7 +193,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
                   className={`mt-5 ${secondaryButtonClass}`}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
-                  Reset practice table
+                  Reset
                 </button>
               </aside>
 

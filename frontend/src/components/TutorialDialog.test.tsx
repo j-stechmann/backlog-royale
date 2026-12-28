@@ -254,7 +254,7 @@ describe('TutorialDialog', () => {
     fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }));
     expect(screen.getByText('Voting Summary')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset practice table' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' })).toBeDefined();
 
