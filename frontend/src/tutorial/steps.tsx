@@ -106,10 +106,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ),
     task: {
       prompt: 'Click a card to cast your vote.',
-      feedback:
-        'Vote recorded. The room sees a card back and one more player in the progress count.',
-      insight:
-        'Nobody can see which card you picked yet, and you can change it until the results are revealed.',
+      feedback: 'Your vote was recorded.',
+      insight: 'Others see that you voted, but not what you voted.',
       isComplete: (state) => {
         const self = getSelf(state);
         return self?.role === ROLES.PLAYER && self.hasVoted;

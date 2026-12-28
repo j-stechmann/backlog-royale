@@ -80,15 +80,9 @@ describe('TutorialDialog', () => {
       'tutorial-attention'
     );
     expect(screen.getByText('Task complete')).toBeDefined();
-    expect(
-      screen.getByText(
-        'Vote recorded. The room sees a card back and one more player in the progress count.'
-      )
-    ).toBeDefined();
+    expect(screen.getByText('Your vote was recorded.')).toBeDefined();
     expect(screen.getByText('Worth knowing:')).toBeDefined();
-    expect(
-      screen.getByText(/Nobody can see which card you picked yet/)
-    ).toBeDefined();
+    expect(screen.getByText('Others see that you voted, but not what you voted.')).toBeDefined();
   });
 
   it('lets a player reveal results in the Player block, before any dealer lesson', () => {
