@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Logo } from './Logo';
 import { toast } from 'sonner';
 import { ThemeToggle } from './ThemeToggle';
@@ -36,6 +36,8 @@ export const Header: React.FC<HeaderProps> = ({
   theme,
   onSetTheme,
 }) => {
+  const desktopControlsRef = useRef<HTMLDivElement>(null);
+
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     toast.success('Room link copied!');
@@ -62,8 +64,10 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <div
+            ref={desktopControlsRef}
+            tabIndex={-1}
             data-testid="desktop-controls"
-            className="hidden sm:flex items-center gap-2 shrink-0"
+            className="hidden sm:flex items-center gap-2 shrink-0 outline-none"
           >
             <AfkToggle isAFK={isAFK} onClick={onToggleAFK} disabled={disabled} />
             <DealerToggle isDealer={isDealer} onClick={onToggleRole} disabled={disabled} />
@@ -84,6 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
               disabled={disabled}
               theme={theme}
               onSetTheme={onSetTheme}
+              desktopControlsRef={desktopControlsRef}
             />
           </div>
         </div>

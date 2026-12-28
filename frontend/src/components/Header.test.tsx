@@ -137,8 +137,11 @@ describe('Header', () => {
       const trigger = screen.getByTestId('header-menu-toggle');
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
+      expect(trigger.getAttribute('aria-label')).toBe('Menu');
+
       const dialog = openMenu();
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(trigger.getAttribute('aria-label')).toBe('Menu');
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close menu' }));
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -250,22 +253,68 @@ describe('Header', () => {
       expect(onToggleRole).not.toHaveBeenCalled();
     });
 
-    it('closes if the viewport grows to the desktop breakpoint', () => {
+    it('closes if the viewport grows to the desktop breakpoint and focuses the desktop toolbar', async () => {
       let listener: ((event: { matches: boolean }) => void) | undefined;
-      vi.stubGlobal(
-        'matchMedia',
-        vi.fn().mockReturnValue({
-          matches: false,
-          addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => {
-            listener = cb;
-          },
-          removeEventListener: vi.fn(),
-        })
-      );
+      const mediaQuery = {
+        matches: false,
+        addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => {
+          listener = cb;
+        },
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(mediaQuery));
       renderHeader();
+      const trigger = screen.getByTestId('header-menu-toggle');
       openMenu();
 
+      mediaQuery.matches = true;
       act(() => listener?.({ matches: true }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(
+          desktopControls().getByRole('button', { name: 'Go AFK' })
+        );
+      });
+      expect(document.activeElement).not.toBe(trigger);
+    });
+
+    it('keeps focus restoration to the burger after resizing while closed', async () => {
+      let listener: ((event: { matches: boolean }) => void) | undefined;
+      const mediaQuery = {
+        matches: false,
+        addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => {
+          listener = cb;
+        },
+        removeEventListener: vi.fn(),
+      };
+      vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(mediaQuery));
+      renderHeader();
+      const trigger = screen.getByTestId('header-menu-toggle');
+
+      // A resize while the drawer is closed must not leave a stale state that
+      // later redirects focus away from the burger.
+      listener?.({ matches: true });
+      mediaQuery.matches = false;
+
+      const dialog = openMenu();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close menu' }));
+      await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+
+    it('closes the drawer even if an action throws', () => {
+      const onToggleAFK = vi.fn(() => {
+        throw new Error('boom');
+      });
+      renderHeader({ onToggleAFK });
+      const dialog = openMenu();
+
+      const suppressError = (event: ErrorEvent) => event.preventDefault();
+      window.addEventListener('error', suppressError);
+      try {
+        fireEvent.click(within(dialog).getByTestId('toggle-afk'));
+      } finally {
+        window.removeEventListener('error', suppressError);
+      }
       expect(screen.queryByRole('dialog')).toBeNull();
     });
   });

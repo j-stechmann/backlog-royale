@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
@@ -21,6 +21,7 @@ interface MobileNavProps {
   disabled?: boolean;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
+  desktopControlsRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({
@@ -34,17 +35,23 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   disabled = false,
   theme,
   onSetTheme,
+  desktopControlsRef,
 }) => {
   const [open, setOpen] = useState(false);
+  const closedByViewportRef = useRef(false);
 
   // The drawer only exists below `sm`; if the viewport grows while it is open
   // (e.g. rotating a tablet), close it so its portal and scroll lock do not
   // linger over the desktop toolbar.
   useEffect(() => {
+    if (!open) return;
     if (typeof window.matchMedia !== 'function') return;
     const desktop = window.matchMedia('(min-width: 640px)');
     const onChange = (event: MediaQueryListEvent) => {
-      if (event.matches) setOpen(false);
+      if (event.matches) {
+        closedByViewportRef.current = true;
+        setOpen(false);
+      }
     };
     if (typeof desktop.addEventListener === 'function') {
       desktop.addEventListener('change', onChange);
@@ -52,16 +59,16 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     }
     desktop.addListener(onChange);
     return () => desktop.removeListener(onChange);
-  }, []);
+  }, [open]);
 
   const runAndClose = (action: () => void) => () => {
-    action();
     setOpen(false);
+    action();
   };
 
   const runAndCloseWith = <T,>(action: (value: T) => void) => (value: T) => {
-    action(value);
     setOpen(false);
+    action(value);
   };
 
   return (
@@ -70,7 +77,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         <button
           type="button"
           data-testid="header-menu-toggle"
-          aria-label="Open menu"
+          aria-label="Menu"
           className="flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
         >
           <Menu size={20} aria-hidden="true" />
@@ -81,7 +88,21 @@ export const MobileNav: React.FC<MobileNavProps> = ({
           data-testid="menu-overlay"
           className="drawer-overlay fixed inset-0 z-40 bg-black/50"
         />
-        <Dialog.Content className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line">
+        <Dialog.Content
+          className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line"
+          onCloseAutoFocus={(event) => {
+            // At desktop width the burger trigger is hidden, so Radix's default
+            // focus restoration would target a non-focusable element. Only the
+            // viewport-change close needs to redirect focus to the desktop toolbar.
+            if (!closedByViewportRef.current) return;
+            closedByViewportRef.current = false;
+            event.preventDefault();
+            const toolbar = desktopControlsRef?.current;
+            const target =
+              toolbar?.querySelector<HTMLElement>('button:not([disabled])') ?? toolbar;
+            target?.focus({ preventScroll: true });
+          }}
+        >
           <div className="flex items-center justify-between h-16 px-4 border-b border-line shrink-0">
             <Dialog.Title className="text-base font-bold text-content">
               Menu
