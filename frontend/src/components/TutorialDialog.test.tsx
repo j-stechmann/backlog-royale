@@ -19,6 +19,7 @@ const goToStep = (targetIndex: number) => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('TutorialDialog', () => {
@@ -49,15 +50,13 @@ describe('TutorialDialog', () => {
       expect(goAfk.className).toContain(className);
     }
 
-    // The guide stays pinned below the header outside the scrolling practice
-    // table, so auto-scrolling a target into view cannot scroll it away.
+    // The guide stays pinned below the header, and the practice table is not
+    // an extra nested scroll region.
     const guide = screen.getByRole('complementary', { name: 'Tour guide' });
     const table = screen.getByRole('region', { name: 'Practice table' });
     expect(table.contains(guide)).toBe(false);
-    expect(table.className).toContain('overflow-y-auto');
-    // The table's independent scroll area is reachable by keyboard on its own.
-    expect(table.getAttribute('tabindex')).toBe('0');
-
+    expect(table.className).not.toContain('overflow-y-auto');
+    expect(table.getAttribute('tabindex')).toBeNull();
 
     await waitFor(() =>
       expect(document.activeElement).toBe(
@@ -311,6 +310,35 @@ describe('TutorialDialog', () => {
     expect(tourGuide().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(screen.getByText('Click a card to cast your vote.')).toBeDefined();
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+  });
+
+  it('integrates the guide into the task and step-navigation panel on mobile', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }))
+    );
+    renderTutorial();
+
+    const footer = screen.getByTestId('tutorial-footer-panel');
+    const guide = within(footer).getByRole('complementary', { name: 'Tour guide' });
+    expect(within(guide).getByRole('heading', { name: 'Welcome to the table' })).toBeDefined();
+    expect(
+      within(guide).getByText(
+        'A round is simple: players vote, someone reveals the results, and the team discusses before starting the next one.'
+      )
+    ).toBeDefined();
+    expect(within(guide).getByRole('button', { name: 'Reset' })).toBeDefined();
+    expect(within(footer).getByText('Step 1 of 9')).toBeDefined();
+    expect(within(footer).getByRole('button', { name: 'Back' })).toBeDefined();
+    expect(within(footer).getByRole('button', { name: 'Next' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Practice table' }).contains(guide)).toBe(false);
   });
 
   it('reuses the real mobile menu for role controls and skipping the tour', async () => {

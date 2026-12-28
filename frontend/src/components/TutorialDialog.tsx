@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Header } from './Header';
 import { TutorialPractice } from './TutorialPractice';
+import { useIsDesktop } from '../hooks/useIsDesktop';
 import { ROLES } from '../constants';
 import { TUTORIAL_STEPS } from '../tutorial/steps';
 import { getSelf, practiceReducer } from '../tutorial/practiceRoom';
@@ -37,6 +38,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
   }>(() => ({ practice: TUTORIAL_STEPS[0].fixture, completed: false }));
   const headingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isDesktop = useIsDesktop();
 
   const { practice, completed } = session;
   const task = step.task;
@@ -48,10 +50,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
     step.focus === target ? (completed ? 'complete' : 'active') : undefined;
 
   // If the exact target is below the fold (e.g. Reveal Results or the player
-  // rows), scroll the practice-table area to bring it into view when the step
-  // changes so the pulsing cue is actually visible instead of just describing
-  // an off-screen control. The guide sits outside this scroll area and stays
-  // in view.
+  // rows), scroll the dialog body to bring it into view when the step changes
+  // so the pulsing cue is actually visible instead of just describing an
+  // off-screen control. On desktop the guide is sticky inside this area; on
+  // mobile it lives in the fixed bottom panel, outside this scroll area.
   useEffect(() => {
     const container = scrollRef.current;
     if (!container) return;
@@ -97,6 +99,62 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
     headingRef.current?.focus();
   };
 
+  // On desktop the guide is a side card beside the practice table. Below the
+  // desktop breakpoint it joins the bottom task/navigation panel so it stays
+  // fully visible without eating a separate card's worth of vertical space.
+  const guide = isDesktop ? (
+    <aside
+      aria-label="Tour guide"
+      className="sticky top-6 min-h-0 self-start overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-sm"
+    >
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-3xl font-black leading-tight tracking-tight text-content outline-none"
+      >
+        {step.title}
+      </h2>
+      <div className="mt-4 space-y-4 text-[length:1rem] leading-relaxed text-content">
+        {step.body}
+      </div>
+
+      <button
+        type="button"
+        onClick={resetPractice}
+        className={`mt-5 ${secondaryButtonClass}`}
+      >
+        <RotateCcw size={16} aria-hidden="true" />
+        Reset
+      </button>
+    </aside>
+  ) : (
+    <aside
+      aria-label="Tour guide"
+      className="border-b border-line py-3"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="min-w-0 text-lg font-black leading-tight tracking-tight text-content outline-none"
+        >
+          {step.title}
+        </h2>
+        <button
+          type="button"
+          onClick={resetPractice}
+          className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-2.5 text-xs font-bold text-mid-text transition-all hover:border-accent hover:text-accent-text active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+          Reset
+        </button>
+      </div>
+      <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-content">
+        {step.body}
+      </div>
+    </aside>
+  );
+
   return (
     <Dialog.Root
       open
@@ -137,42 +195,21 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
             }}
           />
 
-          {/* The guide stays pinned below the header at every width; only the
-              practice table scrolls, so auto-scrolling a highlighted control
-              into view can never push the explanation off-screen. */}
-          <div className="min-h-0 flex-1">
-            <div className="mx-auto grid h-full max-w-6xl grid-rows-[auto_minmax(0,1fr)] gap-6 px-4 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] sm:grid-rows-1 sm:px-6 lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)]">
-              <aside
-                aria-label="Tour guide"
-                className="min-h-0 self-start overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-sm sm:max-h-full"
-              >
-                <h2
-                  ref={headingRef}
-                  tabIndex={-1}
-                  className="text-3xl font-black leading-tight tracking-tight text-content outline-none"
-                >
-                  {step.title}
-                </h2>
-                <div className="mt-4 space-y-4 text-[length:1rem] leading-relaxed text-content">
-                  {step.body}
-                </div>
+          {/* The dialog body is the single scroll area. On desktop the guide
+              is sticky beside the table; on mobile the guide lives in the
+              fixed bottom panel, so auto-scrolling a target can never push the
+              explanation off-screen. */}
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+            <div
+              className={`mx-auto grid max-w-6xl px-4 sm:px-6 ${
+                isDesktop
+                  ? 'gap-6 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)]'
+                  : 'py-4'
+              }`}
+            >
+              {isDesktop && guide}
 
-                <button
-                  type="button"
-                  onClick={resetPractice}
-                  className={`mt-5 ${secondaryButtonClass}`}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  Reset
-                </button>
-              </aside>
-
-              <section
-                ref={scrollRef}
-                tabIndex={0}
-                aria-label="Practice table"
-                className="min-h-0 min-w-0 overflow-y-auto rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
-              >
+              <section aria-label="Practice table" className="min-w-0">
                 <TutorialPractice
                   key={step.id}
                   state={practice}
@@ -184,8 +221,12 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
             </div>
           </div>
 
-          <div className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+          <div
+            data-testid="tutorial-footer-panel"
+            className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+          >
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              {!isDesktop && guide}
               {task && (
                 <div
                   role="status"
@@ -242,7 +283,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-3 py-3">
+              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
                 <button
                   type="button"
                   onClick={() => goToStep(stepIndex - 1)}
