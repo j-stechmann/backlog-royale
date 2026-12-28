@@ -266,9 +266,17 @@ describe('TutorialDialog', () => {
     goToStep(8);
 
     expect(tourGuide().getByRole('heading', { name: 'You’re ready to play' })).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Player' })).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Dealer' })).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'AFK' })).toBeDefined();
+    expect(
+      tourGuide().getByText("That's the loop: vote, reveal, next round.")
+    ).toBeDefined();
+    expect(
+      tourGuide().getByText(
+        'You may replay this tutorial by clicking the "How to play" button in the menu.'
+      )
+    ).toBeDefined();
+    expect(tourGuide().queryByRole('heading', { name: 'Player' })).toBeNull();
+    expect(tourGuide().queryByRole('heading', { name: 'Dealer' })).toBeNull();
+    expect(tourGuide().queryByRole('heading', { name: 'AFK' })).toBeNull();
 
     fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }));
     expect(screen.getByText('Voting Summary')).toBeDefined();

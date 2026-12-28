@@ -3,7 +3,6 @@ import { ROLES } from '../constants';
 import type { User } from '../hooks/useBacklogRoyale';
 import { getSelf, YOU_ID } from './practiceRoom';
 import type { PracticeState } from './practiceRoom';
-import { RoleRecap } from './RoleRecap';
 
 export type TutorialFocusTarget =
   | 'cards'
@@ -304,14 +303,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'You’re ready to play',
     body: (
       <>
+        <p>That&apos;s the loop: vote, reveal, next round.</p>
         <p>
-          That’s the loop: vote, reveal, reset. In a real room you start as a
-          player; take the dealer seat only when you want to run the round.
+          You may replay this tutorial by clicking the &quot;How to play&quot;
+          button in the menu.
         </p>
-        <p>
-          Reopen this tour any time with <strong>How to play</strong>.
-        </p>
-        <RoleRecap />
       </>
     ),
     fixture: fixture([

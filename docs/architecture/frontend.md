@@ -19,8 +19,7 @@ src/
 │   └── useTutorial.ts      opt-in tutorial open/close state (no storage)
 ├── tutorial/
 │   ├── steps.tsx           lesson copy, Try-it tasks, fixtures
-│   ├── practiceRoom.ts     pure local reducer + selectors for the practice table
-│   └── RoleRecap.tsx       role summary using production card/glyph artwork
+│   └── practiceRoom.ts     pure local reducer + selectors for the practice table
 ├── components/
 │   ├── JoinView.tsx        room + name form, tour entry point
 │   ├── Header.tsx          room ID, desktop control toolbar, mobile drawer trigger
