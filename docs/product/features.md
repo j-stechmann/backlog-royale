@@ -111,10 +111,10 @@ Participants are sorted case-insensitively by name in every state broadcast, so 
 
 ## Responsive design
 
-The layout works on desktop and mobile: cards resize down, controls stack. On narrow screens the header controls collapse into a burger menu (an accessible dropdown with full-width labeled rows for the AFK/Dealer toggles, connection indicator, theme toggle, and copy-invite action; closes on outside click, Escape, and after any action, returning focus to the burger), and long room names truncate instead of pushing the page wide. Optimized for the "someone forgot their laptop" use case.
+The layout works on desktop and mobile: cards resize down, controls stack. On narrow screens the header controls open in a right-side drawer (a modal Radix Dialog with grouped sections for the AFK/Dealer toggles, connection indicator, theme switch, and copy-invite action). The drawer traps focus, locks background scrolling, closes on the close button, outside press, Escape, or after any action, and returns focus to the burger; it also closes if the viewport grows to the desktop breakpoint. Long room names truncate instead of pushing the page wide. Optimized for the "someone forgot their laptop" use case.
 
-- Implemented by: Tailwind responsive variants across `frontend/src/components/`; burger menu in `frontend/src/components/Header.tsx`.
-- Status: shipped (v0.1.0; header separator fix v0.1.0; player-list scroll fix v0.8.1; header burger menu + truncation unreleased).
+- Implemented by: Tailwind responsive variants across `frontend/src/components/`; drawer in `frontend/src/components/MobileNav.tsx`, shared controls in `HeaderControls.tsx`.
+- Status: shipped (v0.1.0; header separator fix v0.1.0; player-list scroll fix v0.8.1; header burger menu + truncation unreleased; replaced by side drawer unreleased).
 
 ## Dark theme with OS-preference switching
 

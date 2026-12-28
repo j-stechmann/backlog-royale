@@ -1,0 +1,160 @@
+import React, { useEffect, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Menu, X } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
+import {
+  AfkToggle,
+  ConnectionStatus,
+  DealerToggle,
+  InviteButton,
+} from './HeaderControls';
+import type { ThemeMode } from '../hooks/useTheme';
+
+interface MobileNavProps {
+  ready: boolean;
+  connectionError?: string | null;
+  isAFK: boolean;
+  isDealer: boolean;
+  onToggleAFK: () => void;
+  onToggleRole: () => void;
+  onCopyLink: () => void;
+  disabled?: boolean;
+  theme: ThemeMode;
+  onSetTheme: (mode: ThemeMode) => void;
+}
+
+export const MobileNav: React.FC<MobileNavProps> = ({
+  ready,
+  connectionError,
+  isAFK,
+  isDealer,
+  onToggleAFK,
+  onToggleRole,
+  onCopyLink,
+  disabled = false,
+  theme,
+  onSetTheme,
+}) => {
+  const [open, setOpen] = useState(false);
+
+  // The drawer only exists below `sm`; if the viewport grows while it is open
+  // (e.g. rotating a tablet), close it so its portal and scroll lock do not
+  // linger over the desktop toolbar.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const desktop = window.matchMedia('(min-width: 640px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+    if (typeof desktop.addEventListener === 'function') {
+      desktop.addEventListener('change', onChange);
+      return () => desktop.removeEventListener('change', onChange);
+    }
+    desktop.addListener(onChange);
+    return () => desktop.removeListener(onChange);
+  }, []);
+
+  const runAndClose = (action: () => void) => () => {
+    action();
+    setOpen(false);
+  };
+
+  const runAndCloseWith = <T,>(action: (value: T) => void) => (value: T) => {
+    action(value);
+    setOpen(false);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          data-testid="header-menu-toggle"
+          aria-label="Open menu"
+          className="flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay
+          data-testid="menu-overlay"
+          className="drawer-overlay fixed inset-0 z-40 bg-black/50"
+        />
+        <Dialog.Content className="drawer-panel fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col bg-surface text-content shadow-2xl border-l border-line">
+          <div className="flex items-center justify-between h-16 px-4 border-b border-line shrink-0">
+            <Dialog.Title className="text-base font-bold text-content">
+              Menu
+            </Dialog.Title>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="Close menu"
+                className="flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="sr-only">
+            Room controls and settings
+          </Dialog.Description>
+
+          <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-5">
+            <section aria-labelledby="mobile-game-heading" className="flex flex-col gap-2">
+              <h3 id="mobile-game-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                Game
+              </h3>
+              <AfkToggle
+                isAFK={isAFK}
+                onClick={runAndClose(onToggleAFK)}
+                disabled={disabled}
+                fullWidth
+              />
+              <DealerToggle
+                isDealer={isDealer}
+                onClick={runAndClose(onToggleRole)}
+                disabled={disabled}
+                fullWidth
+              />
+            </section>
+
+            <section aria-labelledby="mobile-status-heading" className="flex flex-col gap-2">
+              <h3 id="mobile-status-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                Status
+              </h3>
+              <ConnectionStatus
+                ready={ready}
+                connectionError={connectionError}
+                className="self-start"
+              />
+            </section>
+
+            <section aria-labelledby="mobile-appearance-heading" className="flex flex-col gap-2">
+              <h3 id="mobile-appearance-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                Appearance
+              </h3>
+              <ThemeToggle
+                theme={theme}
+                onSetTheme={runAndCloseWith(onSetTheme)}
+                iconSize={16}
+                className="self-start"
+              />
+            </section>
+
+            <section aria-labelledby="mobile-room-heading" className="flex flex-col gap-2">
+              <h3 id="mobile-room-heading" className="text-xs font-bold uppercase tracking-wide text-muted">
+                Room
+              </h3>
+              <InviteButton
+                onClick={runAndClose(onCopyLink)}
+                fullWidth
+                testId="share-link-menu"
+              />
+            </section>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};

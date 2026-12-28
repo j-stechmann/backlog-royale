@@ -37,7 +37,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
             aria-label={label}
             title={label}
             onClick={() => onSetTheme(mode)}
-            className={`flex items-center justify-center p-2 rounded-lg transition-colors ${active ? 'bg-surface-highlight shadow-sm' : 'hover:bg-surface-3/80'}`}
+            className={`flex items-center justify-center p-2 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${active ? 'bg-surface-highlight shadow-sm' : 'hover:bg-surface-3/80'}`}
           >
             <Icon size={iconSize} />
           </button>

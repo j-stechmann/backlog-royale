@@ -18,7 +18,9 @@ src/
 │   └── useTheme.ts         light/dark/system theme
 ├── components/
 │   ├── JoinView.tsx        room + name form
-│   ├── Header.tsx          room ID, share link, AFK/dealer toggles, live pill, mobile burger menu
+│   ├── Header.tsx          room ID, desktop control toolbar, mobile drawer trigger
+│   ├── HeaderControls.tsx  shared ConnectionStatus, AfkToggle, DealerToggle, InviteButton
+│   ├── MobileNav.tsx       Radix Dialog right-side controls drawer below `sm`
 │   ├── VotingPanel.tsx     AFK panel | summary | dealer panel | card grid
 │   ├── PlayerList.tsx      progress + reveal/next-round controls + rows
 │   ├── UserStatus.tsx      per-player glyph, dealer AFK hover control
@@ -70,7 +72,9 @@ Hash-based view switch for the legal pages — no router dependency ([ADR 0013](
 | :--- | :--- |
 | `App.tsx` | Orchestration: joins state, role-change toasts ("You are now the Dealer/AFK/Player"), vote/reveal/reset handlers, legal-route switching, sonner `<Toaster>` (receives the theme so toasts follow light/dark). |
 | `JoinView` | Room + display name form; reads `?room=` from the URL so shared links prefill. |
-| `Header` | Room ID (truncated, `min-w-0`), copy-invite-link button, AFK and Dealer toggles with active/inactive styling, live/reconnecting pill (status-tinted; shows `Live` only when the connection is `ready`, i.e. welcomed with its first snapshot, not merely socket-open), `ThemeToggle`. Below `sm` the controls collapse into a burger menu (`aria-expanded`/`aria-controls`; closes on outside pointer-down, Escape — refocusing the burger — and after any action); the brand row keeps a truncated room ID so long names cannot push the page horizontally. |
+| `Header` | Semantic `<header>` containing the brand/room ID (truncated, `min-w-0`) and the desktop control toolbar; composes the shared controls and `MobileNav` below `sm`. The brand row keeps a truncated room ID so long names cannot push the page horizontally. |
+| `HeaderControls` | Shared presentational controls used by both desktop toolbar and mobile drawer: `ConnectionStatus` (`role="status"`, status-tinted; shows `Live` only when `ready`, i.e. welcomed with its first snapshot), `AfkToggle`, `DealerToggle` (active/inactive styling, disabled while disconnected), and `InviteButton` (icon-only on desktop, labelled in the drawer, `aria-label` included). All share focus-visible outlines and disabled/active styling. |
+| `MobileNav` | Radix Dialog drawer opening from the right below `sm` (portalled to `document.body`, mounted only while open). Provides focus trapping/restoration to the burger, Escape and overlay dismissal, background scroll locking, internal scrolling with safe-area bottom padding, reduced-motion-aware entry animation, and closes on any action or when the viewport crosses to `sm`. Groups Game, Status, Appearance, and Room controls in labelled sections. See [ADR 0017](../adr/0017-radix-dialog-mobile-drawer.md). |
 | `VotingPanel` | One panel shell for the three stacked views (card grid, vote summary, dealer notice; AFK is a separate swap). All layers share one CSS grid cell, so the panel height always equals the tallest view and reveal/reset never shift the layout. Visibility switches `opacity-100` ↔ `opacity-0 invisible pointer-events-none` with a 300 ms crossfade (opacity + visibility, so the outgoing view fades out rather than vanishing); hidden layers also get `inert` + `aria-hidden` so buttons stay unreachable. Summary/dealer layers are vertically centered in the shell without nested panel chrome of their own. When the visible view changes (reveal, next round, dealer takeover, AFK toggling), focus moves to the new view's heading; the mount-time render is skipped so initial page load never steals focus. |
 | `PlayerList` | Full-width Reveal/Next-Round buttons in the top bar for those authorized, with voting progress in the Reveal label (`Reveal Results (N/M)`, players only); per-player rows. The list is a `section` labelled `Players` so it stays an accessible region without a visible heading. |
 | `UserStatus` | Per-player status glyph: dealer hand, AFK coffee, revealed vote card (`CardFront` with `size="mini"`), crown card back for a hidden vote, or an empty dashed slot; hover overlay lets the dealer send a player AFK. Voted players bounce subtly before the reveal. |
