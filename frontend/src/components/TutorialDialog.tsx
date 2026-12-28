@@ -21,6 +21,8 @@ import type {
 
 interface TutorialDialogProps {
   onClose: () => void;
+  /** True when the tutorial was opened from a live room and closing rejoins it. */
+  returnToRoom?: boolean;
 }
 
 const secondaryButtonClass =
@@ -29,7 +31,12 @@ const secondaryButtonClass =
 const primaryButtonClass =
   'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-white shadow-lg shadow-accent/20 transition-all hover:bg-accent-strong active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text dark:shadow-black/30';
 
-export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
+export const TutorialDialog: React.FC<TutorialDialogProps> = ({
+  onClose,
+  returnToRoom = false,
+}) => {
+  const skipLabel = returnToRoom ? 'Skip and return to room' : 'Skip tour';
+  const finishLabel = returnToRoom ? 'Finish and return to room' : 'Finish';
   const [stepIndex, setStepIndex] = useState(0);
   const step = TUTORIAL_STEPS[stepIndex];
   const [session, setSession] = useState<{
@@ -190,6 +197,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
             onToggleRole={() => handlePracticeAction({ type: 'TOGGLE_ROLE' })}
             tour={{
               onSkip: onClose,
+              skipLabel,
               afkFocusState: focusState('afk-toggle'),
               dealerFocusState: focusState('dealer-toggle'),
             }}
@@ -304,7 +312,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({ onClose }) => {
                 {isLast ? (
                   <Dialog.Close asChild>
                     <button type="button" className={primaryButtonClass}>
-                      Finish
+                      {finishLabel}
                     </button>
                   </Dialog.Close>
                 ) : (

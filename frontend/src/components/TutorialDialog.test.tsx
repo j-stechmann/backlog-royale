@@ -2,9 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TutorialDialog } from './TutorialDialog';
 
-const renderTutorial = () => {
+const renderTutorial = (returnToRoom = false) => {
   const onClose = vi.fn();
-  render(<TutorialDialog onClose={onClose} />);
+  render(<TutorialDialog onClose={onClose} returnToRoom={returnToRoom} />);
   return { onClose };
 };
 
@@ -386,6 +386,19 @@ describe('TutorialDialog', () => {
     const secondMenu = screen.getByRole('dialog', { name: 'Menu' });
     fireEvent.click(within(secondMenu).getByRole('button', { name: 'Skip tour' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('labels Skip and Finish as returning to the room when opened from a room', async () => {
+    const { onClose } = renderTutorial(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    cleanup();
+
+    const second = renderTutorial(true);
+    goToStep(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Finish and return to room' }));
+    await waitFor(() => expect(second.onClose).toHaveBeenCalledTimes(1));
   });
 
   it('closes via Skip tour, Finish, and Escape', async () => {

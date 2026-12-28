@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
               focusState={tour?.dealerFocusState}
             />
             {tour ? (
-              <SkipTourButton onClick={tour.onSkip} />
+              <SkipTourButton onClick={tour.onSkip} label={tour.skipLabel} />
             ) : (
               <>
                 <ConnectionStatus ready={ready} connectionError={connectionError} />

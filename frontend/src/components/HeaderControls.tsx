@@ -12,6 +12,7 @@ interface ConnectionStatusProps {
 /** Reuses the shared header/menu controls for the guided tutorial's practice table. */
 export interface TourOptions {
   onSkip: () => void;
+  skipLabel?: string;
   afkFocusState?: FocusState;
   dealerFocusState?: FocusState;
 }
@@ -189,14 +190,15 @@ export const HelpButton: React.FC<{
 
 export const SkipTourButton: React.FC<{
   onClick: () => void;
+  label?: string;
   fullWidth?: boolean;
   testId?: string;
-}> = ({ onClick, fullWidth = false, testId = 'skip-tour' }) => (
+}> = ({ onClick, label = 'Skip tour', fullWidth = false, testId = 'skip-tour' }) => (
   <ControlButton
     testId={testId}
     icon={<X size={16} />}
-    label="Skip tour"
-    title="Skip tour"
+    label={label}
+    title={label}
     onClick={onClick}
     fullWidth={fullWidth}
   />

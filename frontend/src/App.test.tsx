@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 
-const game = vi.hoisted(() => ({ joined: false }));
+const game = vi.hoisted(() => ({
+  joined: false,
+  pauseRoom: vi.fn(),
+  resumeRoom: vi.fn(),
+}));
 
 vi.mock('./hooks/useGameState', () => ({
   useGameState: () => ({
@@ -18,6 +22,8 @@ vi.mock('./hooks/useGameState', () => ({
     connectionError: null,
     sendAction: vi.fn(),
     joinRoom: vi.fn(),
+    pauseRoom: game.pauseRoom,
+    resumeRoom: game.resumeRoom,
   }),
 }));
 
@@ -27,6 +33,8 @@ vi.mock('./hooks/useTheme', () => ({
 
 beforeEach(() => {
   game.joined = false;
+  game.pauseRoom.mockReset();
+  game.resumeRoom.mockReset();
   localStorage.clear();
   window.history.replaceState({}, '', '/');
 });
@@ -70,5 +78,21 @@ describe('tutorial entry points', () => {
 
     expect(screen.getByRole('heading', { name: 'Imprint' })).toBeDefined();
     expect(screen.queryByRole('dialog', { name: 'How to play' })).toBeNull();
+  });
+
+  it('leaves the room while the tutorial is open and returns on close', async () => {
+    game.joined = true;
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();
+    expect(game.pauseRoom).toHaveBeenCalledTimes(1);
+    expect(game.resumeRoom).not.toHaveBeenCalled();
+
+    // Both tour exit controls promise to return to the room.
+    expect(screen.getByRole('button', { name: 'Skip and return to room' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(game.resumeRoom).toHaveBeenCalledTimes(1);
   });
 });

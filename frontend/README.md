@@ -11,7 +11,7 @@ A modern, responsive React frontend for real-time Scrum Poker. Built with Vite, 
 - **Version Indicator**: Displays the current app version in an in-flow footer at the bottom of the page.
 - **Legal Pages**: Imprint and Privacy Policy via hash routes (`/#/imprint`, `/#/privacy`; no router dependency), linked from the footer next to the version.
 - **Dark Theme**: Light, dark, and system (follows OS) modes with a persisted manual override. Toggle via the segmented control in the header (joined view) or the top-right of the join card.
-- **Interactive Tutorial**: An optional, replayable practice table that reuses the real game components to teach the round flow, dealer/dealer-free modes, and AFK behaviour without touching a live room. Open it from the join screen or **How to play** in the header/mobile menu; it never starts automatically ([ADR 0018](../docs/adr/0018-client-side-practice-table-tutorial.md)).
+- **Interactive Tutorial**: An optional, replayable practice table that reuses the real game components to teach the round flow, dealer/dealer-free modes, and AFK behaviour without touching the live room state. Open it from the join screen or **How to play** in the header/mobile menu; it never starts automatically. Opening it from a live room leaves that room while the tour is open and rejoins automatically on finish or skip ([ADR 0018](../docs/adr/0018-client-side-practice-table-tutorial.md)).
 
 Deep dives: [architecture](../docs/architecture/frontend.md) · [theming](../docs/adr/0009-semantic-tokens-and-dark-theme.md) · [legal pages](../docs/adr/0013-hash-based-legal-pages.md) · [docs map](../docs/README.md).
 

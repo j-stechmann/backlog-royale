@@ -102,3 +102,33 @@ test('derives the round key from the server snapshot', () => {
   rerender();
   expect(result.current.roundKey).toBe('test-room:instance-a:3');
 });
+
+test('pausing closes the room connection and resuming rejoins the room', () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  setServerState(makeState());
+  const { result } = renderHook(() => useGameState());
+
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+
+  act(() => result.current.pauseRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    '',
+    '',
+    expect.any(Function),
+    ''
+  );
+
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Toaster, toast } from 'sonner';
 import { JoinView } from './components/JoinView';
 import { Header } from './components/Header';
@@ -50,11 +50,14 @@ function App() {
     ready,
     connectionError,
     sendAction,
-    joinRoom
+    joinRoom,
+    pauseRoom,
+    resumeRoom
   } = useGameState();
 
   const { theme, setTheme } = useTheme();
   const { tutorialOpen, openTutorial, closeTutorial } = useTutorial();
+  const [tutorialFromRoom, setTutorialFromRoom] = useState(false);
 
   // Remember the control that opened the tour so focus returns there on close.
   // If it was inside the mobile drawer (which closes when the action fires),
@@ -64,12 +67,24 @@ function App() {
     const active = document.activeElement;
     tutorialReturnFocus.current =
       active instanceof HTMLElement && active !== document.body ? active : null;
+    if (isJoined) {
+      // Opening the tour leaves the room: the socket is closed so the server
+      // removes this participant, and it reconnects when the tour closes.
+      setTutorialFromRoom(true);
+      pauseRoom?.();
+    } else {
+      setTutorialFromRoom(false);
+    }
     openTutorial();
-  }, [openTutorial]);
+  }, [isJoined, openTutorial, pauseRoom]);
   const handleCloseTutorial = useCallback(() => {
     const target = tutorialReturnFocus.current;
     tutorialReturnFocus.current = null;
     closeTutorial();
+    if (tutorialFromRoom) {
+      resumeRoom?.();
+      setTutorialFromRoom(false);
+    }
     window.requestAnimationFrame(() => {
       if (target?.isConnected) {
         target.focus({ preventScroll: true });
@@ -83,12 +98,13 @@ function App() {
         );
       fallback?.focus({ preventScroll: true });
     });
-  }, [closeTutorial]);
+  }, [closeTutorial, resumeRoom, tutorialFromRoom]);
 
   // The practice-table tour is opt-in only: it opens from the join screen's
   // tour link or the in-game How to play control, never automatically, so the
   // join screen can introduce the app first and nothing covers a live room
-  // uninvited. Because it is self-contained, opening it over a room is safe.
+  // uninvited. When opened from a room, the participant leaves the room for
+  // the duration of the tour and rejoins automatically when it closes.
 
   const currentUser = state?.users.find(u => u.id === userID);
   const isDealer = currentUser?.role === ROLES.DEALER;
@@ -237,7 +253,12 @@ function App() {
           offset={toasterOffset}
           mobileOffset={toasterMobileOffset}
         />
-      {tutorialOpen && route === null && <TutorialDialog onClose={handleCloseTutorial} />}
+      {tutorialOpen && route === null && (
+        <TutorialDialog
+          onClose={handleCloseTutorial}
+          returnToRoom={tutorialFromRoom}
+        />
+      )}
     </div>
   );
 }

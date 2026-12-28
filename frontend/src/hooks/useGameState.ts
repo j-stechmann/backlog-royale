@@ -23,6 +23,10 @@ export const useGameState = () => {
     userID: string;
     vote: string;
   } | null>(null);
+  // The tutorial temporarily takes a joined user out of their room. While
+  // paused, the room connection is closed (so the server removes the
+  // participant) and no reconnect is attempted until resuming.
+  const [roomPaused, setRoomPaused] = useState(false);
 
   // Holds the previous server-assigned ID to evict, set only when
   // switching rooms. Sending the shared localStorage ID on every
@@ -39,11 +43,12 @@ export const useGameState = () => {
     setSelection(null);
   }, []);
 
+  const roomActive = isJoined && !roomPaused;
   const { state, connected, ready, connectionError, sendAction } = useBacklogRoyale(
-    isJoined ? roomID : '', 
-    isJoined ? name : '', 
+    roomActive ? roomID : '',
+    roomActive ? name : '',
     handleIDAssigned,
-    isJoined ? prevIdToEvict : ''
+    roomActive ? prevIdToEvict : ''
   );
 
 
@@ -61,7 +66,11 @@ export const useGameState = () => {
     );
   }, [roundKey, userID]);
 
+  const pauseRoom = useCallback(() => setRoomPaused(true), []);
+  const resumeRoom = useCallback(() => setRoomPaused(false), []);
+
   const joinRoom = (newRoomID: string, newName: string) => {
+    setRoomPaused(false);
     setPrevIdToEvict(userID);
     setRoomID(newRoomID);
     setName(newName);
@@ -88,6 +97,8 @@ export const useGameState = () => {
     ready,
     connectionError,
     sendAction,
-    joinRoom
+    joinRoom,
+    pauseRoom,
+    resumeRoom
   };
 };

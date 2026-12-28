@@ -17,7 +17,7 @@ Ship a self-contained **practice table** built from production components and a 
 - A pure client-side reducer in `src/tutorial/practiceRoom.ts` models the small rule set needed for fixed scenarios. It never opens a WebSocket, never calls `sendAction`, and is not authoritative for the live game; each step starts from a known fixture so skipped interactions cannot break later lessons.
 - Steps offer a “Your turn” task with live feedback, but Next/Back are never gated and a reset control restores the current fixture. Tasks are latched once completed, so undoing the action does not take the completed state away.
 - The tour uses the existing Radix Dialog dependency as a full-screen modal with focus trapping, focus restoration, Escape dismissal, and safe-area padding.
-- The tour is **strictly opt-in**: it never opens automatically and stores no first-run flag. Users start it from **New here? Take the tour** on the join screen (so they can run it before joining and see the project introduction first) or from the in-game **How to play** control in the header toolbar and mobile drawer. Because the practice table is local, opening it over an auto-joined room is safe and leaves the live connection untouched.
+- The tour is **strictly opt-in**: it never opens automatically and stores no first-run flag. Users start it from **New here? Take the tour** on the join screen (so they can run it before joining and see the project introduction first) or from the in-game **How to play** control in the header toolbar and mobile drawer. When opened from a live room, the client pauses and closes the room connection so the server removes the participant, then reconnects when the tour closes; the exit controls relabel to **Skip and return to room** / **Finish and return to room** in that case. Opened from the join screen, no connection exists and the labels stay **Skip tour** / **Finish**.
 
 ## Alternatives
 
@@ -28,8 +28,8 @@ Ship a self-contained **practice table** built from production components and a 
 
 ## Consequences
 
-- **Good:** nothing the learner does affects a real room; visuals stay in sync because production components are reused; works before joining, over an auto-joined direct-link room, and on mobile; no backend or protocol change.
-- **Bad / accepted:** the practice reducer duplicates a small subset of round rules for teaching and must be updated if those rules change; the fixture-based lessons are not a free-form game simulator. The dealer AFK action in the real player list had to become reachable by keyboard focus and on hover-less (touch) devices so the lesson matches what those users can actually do.
+- **Good:** nothing the learner does affects a live room's round state; visuals stay in sync because production components are reused; works before joining, from an auto-joined direct-link room (leaving and rejoining it), and on mobile; no backend or protocol change.
+- **Bad / accepted:** the practice reducer duplicates a small subset of round rules for teaching and must be updated if those rules change; the fixture-based lessons are not a free-form game simulator. Leaving the room during the tour means the participant's vote is dropped and the dealer seat is vacated if they held it, so returning creates a fresh participant identity instead of restoring their prior role or vote. The dealer AFK action in the real player list had to become reachable by keyboard focus and on hover-less (touch) devices so the lesson matches what those users can actually do.
 - **Privacy/docs:** because the tour is opt-in and keeps no first-run flag, it adds no browser-storage entry or privacy-policy disclosure.
 
 ## References

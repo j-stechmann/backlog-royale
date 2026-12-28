@@ -165,6 +165,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 </h3>
                 <SkipTourButton
                   onClick={runAndClose(tour.onSkip)}
+                  label={tour.skipLabel}
                   fullWidth
                   testId="skip-tour-menu"
                 />
