@@ -12,6 +12,28 @@ import { useTheme } from './hooks/useTheme';
 import { useHashRoute } from './hooks/useHashRoute';
 import { ACTIONS, ROLES } from './constants';
 
+// `viewport-fit=cover` lets the app extend into the full screen, so pad the
+// page shell away from the status bar/notch (top), rounded corners/notch
+// (left/right) and the home indicator (bottom). `min-h-dvh` is border-box, so
+// this padding does not add page height.
+const pageShellClass =
+  'min-h-dvh flex flex-col pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]';
+
+// Sonner's default offsets (24px desktop, 16px mobile) plus the safe-area
+// insets so fixed toasts clear the notch, rounded corners, and home indicator.
+const toasterOffset = {
+  top: 'calc(24px + env(safe-area-inset-top))',
+  right: 'calc(24px + env(safe-area-inset-right))',
+  bottom: 'calc(24px + env(safe-area-inset-bottom))',
+  left: 'calc(24px + env(safe-area-inset-left))',
+};
+const toasterMobileOffset = {
+  top: 'calc(16px + env(safe-area-inset-top))',
+  right: 'calc(16px + env(safe-area-inset-right))',
+  bottom: 'calc(16px + env(safe-area-inset-bottom))',
+  left: 'calc(16px + env(safe-area-inset-left))',
+};
+
 function App() {
   const { route, navigate } = useHashRoute();
   const {
@@ -78,30 +100,42 @@ function App() {
 
   if (route === 'imprint') {
     return (
-      <div className="min-h-dvh flex flex-col">
+      <div className={pageShellClass}>
         <div className="flex-1 flex flex-col">
           <Imprint onBack={() => navigate(null)} />
         </div>
         <Footer />
-        <Toaster position="top-center" richColors theme={theme} />
+        <Toaster
+          position="top-center"
+          richColors
+          theme={theme}
+          offset={toasterOffset}
+          mobileOffset={toasterMobileOffset}
+        />
       </div>
     );
   }
 
   if (route === 'privacy') {
     return (
-      <div className="min-h-dvh flex flex-col">
+      <div className={pageShellClass}>
         <div className="flex-1 flex flex-col">
           <PrivacyPolicy onBack={() => navigate(null)} />
         </div>
         <Footer />
-        <Toaster position="top-center" richColors theme={theme} />
+        <Toaster
+          position="top-center"
+          richColors
+          theme={theme}
+          offset={toasterOffset}
+          mobileOffset={toasterMobileOffset}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className={pageShellClass}>
       {!isJoined ? (
         <div className="flex-1 flex flex-col">
           <JoinView initialRoomID={roomID} initialName={name} onJoin={joinRoom} theme={theme} onSetTheme={setTheme} />
@@ -151,7 +185,13 @@ function App() {
         </div>
       )}
       <Footer />
-      <Toaster position="top-center" richColors theme={theme} />
+      <Toaster
+          position="top-center"
+          richColors
+          theme={theme}
+          offset={toasterOffset}
+          mobileOffset={toasterMobileOffset}
+        />
     </div>
   );
 }

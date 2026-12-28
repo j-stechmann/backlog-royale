@@ -268,4 +268,41 @@ describe('CardGuide', () => {
       Object.defineProperty(window, 'innerHeight', { value: innerHeight, configurable: true });
     }
   });
+
+  it('keeps the tooltip clear of safe-area insets', () => {
+    const insets: Record<string, string> = {
+      '--safe-area-inset-top': '24px',
+      '--safe-area-inset-left': '44px',
+      '--safe-area-inset-right': '0px',
+      '--safe-area-inset-bottom': '0px',
+    };
+    const getComputedStyleSpy = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({
+        getPropertyValue: (name: string) => insets[name] ?? '',
+      } as unknown as CSSStyleDeclaration);
+
+    try {
+      render(<CardGuide />);
+      const trigger = screen.getByRole('button', { name: 'Card guide' });
+      fireEvent.click(trigger);
+      const layer = document.querySelector('[data-tooltip-layer]') as HTMLElement;
+      const contentWrapper = layer.firstElementChild as HTMLElement;
+
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 20, 20));
+      vi.spyOn(contentWrapper, 'getBoundingClientRect').mockReturnValue(
+        rect(0, 0, 288, 100)
+      );
+
+      fireEvent.scroll(window);
+      // jsdom viewport is 1024x768: 32px gutter + 44px left / 24px top insets.
+      // The tooltip starts at the anchor bottom (20px) and pads 36px down to
+      // clear the 56px top edge; it clamps to the 76px left edge.
+      expect(layer.style.left).toBe('76px');
+      expect(layer.style.top).toBe('20px');
+      expect(layer.style.paddingTop).toBe('36px');
+    } finally {
+      getComputedStyleSpy.mockRestore();
+    }
+  });
 });

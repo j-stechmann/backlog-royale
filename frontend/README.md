@@ -5,7 +5,7 @@ A modern, responsive React frontend for real-time Scrum Poker. Built with Vite, 
 ## ✨ Features
 
 - **Real-time Sync**: Uses WebSockets for zero-latency updates.
-- **Responsive UI**: Optimized for both mobile and desktop.
+- **Responsive UI**: Optimized for both mobile and desktop, with an accessible right-side controls drawer on small screens.
 - **Fibonacci Scoring**: Standard agile pointing system, with an inline card guide on the voting screen.
 - **Dynamic Routing**: Join any room via a simple URL.
 - **Version Indicator**: Displays the current app version in an in-flow footer at the bottom of the page.
@@ -51,10 +51,11 @@ Thresholds live in `lighthouserc.json`; reports land in `.lighthouseci/` (gitign
 - **TypeScript**: Type-safe development.
 - **Lucide React**: Icon library.
 - **Sonner**: Toast notifications.
+- **Radix UI Dialog**: Accessible primitive behind the mobile controls drawer ([ADR 0017](../docs/adr/0017-radix-dialog-mobile-drawer.md)).
 
 ## 📁 Project Structure
 
-- `src/components`: UI components (Card, Logo, ThemeToggle, etc.)
+- `src/components`: UI components (Card, Logo, ThemeToggle, Header/MobileNav drawer, etc.)
 - `src/hooks`: Custom hooks, notably `useBacklogRoyale` for WebSocket logic and `useTheme` for theme switching.
 - `src/utils/theme.ts`: Vote-band color mapping (emerald/blue/rose by point value) with light/dark variants.
 - `src/index.css`: Tailwind v4 setup, semantic color tokens (`:root`/`.dark` + `@theme inline`), and the `bounce-subtle` animation.

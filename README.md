@@ -24,7 +24,7 @@ All project documentation lives in the [`docs/`](docs/README.md) directory. Star
 - 🔄 **Quick Reset:** Start new rounds with a single click.
 - 🤝 **Dealer-free Rounds:** When no dealer is present, any non-AFK player can reveal results and start the next round.
 - 🔗 **Shareable Links:** Easily invite team members by sharing the URL.
-- 📱 **Responsive Design:** Works great on desktop and mobile.
+- 📱 **Responsive Design:** Works great on desktop and mobile, with a proper accessible side drawer for header controls on small screens.
 - 🌙 **Dark Theme:** Light/dark/system theme with OS-preference detection and a manual override (persisted). Toggle in the header or on the join screen.
 - ⚖️ **Legal Pages:** Imprint and Privacy Policy built into the app, reachable via hash routes (`/#/imprint`, `/#/privacy`) from the footer.
 
@@ -37,6 +37,7 @@ All project documentation lives in the [`docs/`](docs/README.md) directory. Star
 - **Styling:** Tailwind CSS 4
 - **Icons:** Lucide React
 - **Notifications:** Sonner
+- **Accessible primitives:** Radix UI Dialog (mobile controls drawer)
 
 ### Backend
 - **Language:** Go 1.27

@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Keep in sync with DESKTOP_MEDIA_QUERY in src/constants.ts. */
+@theme {
+  --breakpoint-sm: 40rem;
+}
+
 :root {
   --bg: #f9fafb;
   --surface: #ffffff;
@@ -26,6 +31,11 @@
   --danger: #ef4444;
   --danger-strong: #b91c1c;
   --danger-soft: #fef2f2;
+  /* Safe-area insets exposed to JS (read by TooltipLayer's clamping). */
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
   color-scheme: light;
 }
 
@@ -108,4 +118,29 @@ body {
 
 .animate-bounce-subtle {
   animation: bounce-subtle 1s infinite;
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.drawer-overlay {
+  animation: overlay-in 150ms ease-out;
+}
+
+.drawer-panel {
+  animation: drawer-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-overlay,
+  .drawer-panel {
+    animation: none;
+  }
 }
