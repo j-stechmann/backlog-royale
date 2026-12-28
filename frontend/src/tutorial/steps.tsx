@@ -168,10 +168,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ),
     task: {
       prompt: 'Click Become Dealer in the header.',
-      feedback:
-        'You’re the dealer now. Your vote was cleared and Morgan is a player again.',
-      insight:
-        'Taking the seat always demotes the current dealer, and your old vote does not come back if you step down. The round now waits for Morgan’s vote.',
+      feedback: 'You took the dealer role from Morgan.',
+      insight: 'If you’ve already voted in this round, your vote has now been discarded.',
       isComplete: selfIsDealer,
     },
     focus: 'dealer-toggle',
