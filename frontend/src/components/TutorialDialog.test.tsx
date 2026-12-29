@@ -335,7 +335,7 @@ describe('TutorialDialog', () => {
     ).toBeDefined();
     expect(
       tourGuide().getByText(
-        'You may replay this tutorial by clicking the "How to play" button.'
+        'You may replay this tutorial by clicking "How to play" in a room or "New here? Take the tour" on the join screen.'
       )
     ).toBeDefined();
     expect(tourGuide().queryByRole('heading', { name: 'Player' })).toBeNull();

@@ -313,8 +313,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       <>
         <p>That&apos;s the loop: vote, reveal, next round.</p>
         <p>
-          You may replay this tutorial by clicking the &quot;How to play&quot;
-          button.
+          You may replay this tutorial by clicking &quot;How to play&quot; in a
+          room or &quot;New here? Take the tour&quot; on the join screen.
         </p>
       </>
     ),

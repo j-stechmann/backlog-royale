@@ -74,6 +74,18 @@ function App() {
   // the mobile drawer (which closes when the action fires), the close handler
   // falls back to the drawer trigger so keyboard users do not lose their place.
   const tutorialReturnFocus = useRef<HTMLElement | null>(null);
+  const focusRestoreFrame = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (focusRestoreFrame.current !== null) {
+        window.cancelAnimationFrame(focusRestoreFrame.current);
+        focusRestoreFrame.current = null;
+      }
+    },
+    []
+  );
+
   const handleOpenTutorial = useCallback((opener?: HTMLElement) => {
     const active = opener ?? document.activeElement;
     tutorialReturnFocus.current =
@@ -96,7 +108,11 @@ function App() {
       resumeRoom?.();
       setTutorialFromRoom(false);
     }
-    window.requestAnimationFrame(() => {
+    if (focusRestoreFrame.current !== null) {
+      window.cancelAnimationFrame(focusRestoreFrame.current);
+    }
+    focusRestoreFrame.current = window.requestAnimationFrame(() => {
+      focusRestoreFrame.current = null;
       if (focusVisibleControl(target)) {
         return;
       }
