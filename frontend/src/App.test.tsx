@@ -99,6 +99,21 @@ describe('tutorial entry points', () => {
     );
   });
 
+  it('restores focus to the clicked opener rather than the previously focused control', async () => {
+    game.joined = true;
+    render(<App />);
+    const howToPlay = screen.getByRole('button', { name: 'How to play' });
+    const inviteButton = screen.getByRole('button', { name: 'Copy invite link' });
+    inviteButton.focus();
+    expect(document.activeElement).toBe(inviteButton);
+
+    fireEvent.click(howToPlay);
+    expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(howToPlay));
+  });
+
   it('restores focus to the fallback control when no opener had focus', async () => {
     game.joined = true;
     render(<App />);
@@ -112,10 +127,12 @@ describe('tutorial entry points', () => {
     await waitFor(() => expect(document.activeElement).toBe(howToPlay));
   });
 
-  it('restores focus to the join-screen tour button when no opener had focus', async () => {
+  it('restores focus to the join-screen tour button rather than a focused input', async () => {
     render(<App />);
+    const nameInput = screen.getByPlaceholderText('How should your team see you?');
+    nameInput.focus();
     const tourButton = screen.getByRole('button', { name: 'New here? Take the tour' });
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(nameInput);
 
     fireEvent.click(tourButton);
     expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();

@@ -212,6 +212,10 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         paddingTop: position?.paddingTop,
         paddingBottom: position?.paddingBottom,
         visibility: position ? 'visible' : 'hidden',
+        // Radix modals set pointer-events: none on body; keep this portaled
+        // layer interactive so hover/click handlers and outside-click guards
+        // see events aimed at the tooltip rather than the dialog underneath.
+        pointerEvents: 'auto',
       }}
     >
       <div

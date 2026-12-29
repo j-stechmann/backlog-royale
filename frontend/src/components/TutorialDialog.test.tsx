@@ -373,7 +373,11 @@ describe('TutorialDialog', () => {
 
     const guide = screen.getByRole('button', { name: 'Card guide' });
     fireEvent.click(guide);
-    expect(await screen.findByRole('tooltip')).toBeDefined();
+    const tooltip = await screen.findByRole('tooltip');
+    const tooltipLayer = tooltip.closest('[data-tooltip-layer]') as HTMLElement;
+    // The modal sets pointer-events: none on body, so the portaled tooltip
+    // must explicitly opt back into pointer events.
+    expect(tooltipLayer.style.pointerEvents).toBe('auto');
 
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
@@ -381,8 +385,8 @@ describe('TutorialDialog', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(guide);
-    const tooltip = await screen.findByRole('tooltip');
-    fireEvent.pointerDown(tooltip);
+    const reopenedTooltip = await screen.findByRole('tooltip');
+    fireEvent.pointerDown(reopenedTooltip);
     expect(screen.getByRole('dialog', { name: 'How to play' })).toBeDefined();
     expect(onClose).not.toHaveBeenCalled();
   });

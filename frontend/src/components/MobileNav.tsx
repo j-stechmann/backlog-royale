@@ -22,7 +22,7 @@ interface MobileNavProps {
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
-  onOpenTutorial?: () => void;
+  onOpenTutorial?: (opener?: HTMLElement) => void;
   onCopyLink: () => void;
   disabled?: boolean;
   theme?: ThemeMode;
@@ -77,10 +77,12 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     return () => desktop.removeListener(onChange);
   }, [open]);
 
-  const runAndClose = (action: () => void) => () => {
-    setOpen(false);
-    action();
-  };
+  const runAndClose =
+    <TArgs extends unknown[]>(action: (...args: TArgs) => void) =>
+    (...args: TArgs) => {
+      setOpen(false);
+      action(...args);
+    };
 
   const runAndCloseWith = <T,>(action: (value: T) => void) => (value: T) => {
     setOpen(false);

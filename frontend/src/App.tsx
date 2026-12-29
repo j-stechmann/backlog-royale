@@ -36,6 +36,14 @@ const toasterMobileOffset = {
   left: 'calc(16px + env(safe-area-inset-left))',
 };
 
+const focusVisibleControl = (element: HTMLElement | null): boolean => {
+  if (!element?.isConnected || element.getClientRects().length === 0) {
+    return false;
+  }
+  element.focus({ preventScroll: true });
+  return document.activeElement === element;
+};
+
 function App() {
   const { route, navigate } = useHashRoute();
   const {
@@ -60,11 +68,14 @@ function App() {
   const [tutorialFromRoom, setTutorialFromRoom] = useState(false);
 
   // Remember the control that opened the tour so focus returns there on close.
-  // If it was inside the mobile drawer (which closes when the action fires),
-  // fall back to the drawer trigger so keyboard users do not lose their place.
+  // Use the clicked control rather than document.activeElement: some browsers
+  // do not move focus to buttons on pointer click, so activeElement may still
+  // be a previously focused input or room control. If the opener was inside
+  // the mobile drawer (which closes when the action fires), the close handler
+  // falls back to the drawer trigger so keyboard users do not lose their place.
   const tutorialReturnFocus = useRef<HTMLElement | null>(null);
-  const handleOpenTutorial = useCallback(() => {
-    const active = document.activeElement;
+  const handleOpenTutorial = useCallback((opener?: HTMLElement) => {
+    const active = opener ?? document.activeElement;
     tutorialReturnFocus.current =
       active instanceof HTMLElement && active !== document.body ? active : null;
     if (isJoined) {
@@ -86,8 +97,7 @@ function App() {
       setTutorialFromRoom(false);
     }
     window.requestAnimationFrame(() => {
-      if (target?.isConnected && target.getClientRects().length > 0) {
-        target.focus({ preventScroll: true });
+      if (focusVisibleControl(target)) {
         return;
       }
       const isDesktopViewport =

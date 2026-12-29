@@ -51,7 +51,7 @@ interface ControlButtonProps {
   icon: React.ReactNode;
   label: string;
   title: string;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   pressed?: boolean;
   tone?: 'accent' | 'warn';
@@ -173,7 +173,7 @@ export const InviteButton: React.FC<{
 );
 
 export const HelpButton: React.FC<{
-  onClick: () => void;
+  onClick: (opener?: HTMLElement) => void;
   fullWidth?: boolean;
   testId?: string;
 }> = ({ onClick, fullWidth = false, testId = 'open-tutorial' }) => (
@@ -182,7 +182,7 @@ export const HelpButton: React.FC<{
     icon={<CircleHelp size={16} />}
     label="How to play"
     title="How to play"
-    onClick={onClick}
+    onClick={(event) => onClick(event.currentTarget)}
     fullWidth={fullWidth}
     iconOnly={!fullWidth}
   />

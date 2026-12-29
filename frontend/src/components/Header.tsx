@@ -23,7 +23,7 @@ interface HeaderProps {
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
-  onOpenTutorial?: () => void;
+  onOpenTutorial?: (opener?: HTMLElement) => void;
   disabled?: boolean;
   theme?: ThemeMode;
   onSetTheme?: (mode: ThemeMode) => void;

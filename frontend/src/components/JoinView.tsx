@@ -8,7 +8,7 @@ interface JoinViewProps {
   initialRoomID: string;
   initialName: string;
   onJoin: (roomID: string, name: string) => void;
-  onOpenTutorial: () => void;
+  onOpenTutorial: (opener?: HTMLElement) => void;
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
 }
@@ -82,7 +82,7 @@ export const JoinView: React.FC<JoinViewProps> = ({
           <button
             type="button"
             data-testid="join-tour-button"
-            onClick={onOpenTutorial}
+            onClick={(event) => onOpenTutorial(event.currentTarget)}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold text-accent-text transition-colors hover:text-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
           >
             <CircleHelp size={16} aria-hidden="true" />
