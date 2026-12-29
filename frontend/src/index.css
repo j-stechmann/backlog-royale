@@ -139,14 +139,22 @@ body {
 }
 
 @keyframes tutorial-attention {
-  0%, 100% { outline-color: var(--accent-text); }
-  50% { outline-color: color-mix(in srgb, var(--accent-text) 30%, transparent); }
+  0% {
+    outline-width: 4px;
+    outline-offset: 0;
+    outline-color: var(--accent-text);
+  }
+  100% {
+    outline-width: 4px;
+    outline-offset: 12px;
+    outline-color: transparent;
+  }
 }
 
 .tutorial-attention {
-  outline: 2px solid var(--accent-text);
+  outline: 4px solid var(--accent-text);
   outline-offset: 4px;
-  animation: tutorial-attention 1.6s ease-in-out infinite;
+  animation: tutorial-attention 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @keyframes tutorial-task-complete {
