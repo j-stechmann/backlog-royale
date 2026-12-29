@@ -459,6 +459,52 @@ describe('TutorialDialog', () => {
     await waitFor(() => expect(second.onClose).toHaveBeenCalledTimes(1));
   });
 
+  it('shows a warning on too-small viewports and restores the tour after resizing', async () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    const scrollIntoView = vi.fn();
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      // Start large enough, on a step whose pulsing target lives in the
+      // dialog's scroll area rather than the footer.
+      Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+      const { onClose } = renderTutorial();
+      goToStep(1);
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+      scrollIntoView.mockClear();
+
+      Object.defineProperty(window, 'innerWidth', { value: 844, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 360, configurable: true });
+      fireEvent(window, new Event('resize'));
+      expect(screen.getByRole('alert')).toBeDefined();
+      expect(screen.getByRole('heading', { name: 'View too small' })).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole('heading', { name: 'View too small' })
+        )
+      );
+
+      Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+      fireEvent(window, new Event('resize'));
+      expect(await screen.findByRole('button', { name: 'Next' })).toBeDefined();
+      // The remounted scroll container must pick up scrolling again.
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+      fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
+      if (originalScrollIntoView) {
+        HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      } else {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      }
+    }
+  });
+
   it('closes via Skip tour, Finish, and Escape', async () => {
     const { onClose } = renderTutorial();
     fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));

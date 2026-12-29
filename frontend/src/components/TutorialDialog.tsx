@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Check,
   Lightbulb,
+  MonitorX,
   MousePointerClick,
   RotateCcw,
 } from 'lucide-react';
@@ -36,6 +37,17 @@ const secondaryButtonClass =
 const primaryButtonClass =
   'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-white shadow-lg shadow-accent/20 transition-all hover:bg-accent-strong active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text dark:shadow-black/30';
 
+// Below these dimensions the fixed guide + task/navigation panels cannot fit
+// alongside the practice table (notably landscape phones, which use the
+// desktop layout by width but have very little vertical space), so show a
+// warning instead of a clipped tutorial.
+const MIN_VIEWPORT_WIDTH = 320;
+const MIN_VIEWPORT_HEIGHT = 440;
+
+const isViewportTooSmall = () =>
+  typeof window !== 'undefined' &&
+  (window.innerWidth < MIN_VIEWPORT_WIDTH || window.innerHeight < MIN_VIEWPORT_HEIGHT);
+
 export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   onClose,
   returnToRoom = false,
@@ -49,8 +61,21 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     completed: boolean;
   }>(() => ({ practice: TUTORIAL_STEPS[0].fixture, completed: false }));
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const warningHeadingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isDesktop = useIsDesktop();
+  const [viewportTooSmall, setViewportTooSmall] = useState(isViewportTooSmall);
+
+  useEffect(() => {
+    const update = () => setViewportTooSmall(isViewportTooSmall());
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  useEffect(() => {
+    (viewportTooSmall ? warningHeadingRef : headingRef).current?.focus();
+  }, [viewportTooSmall]);
 
   const { practice, completed } = session;
   const task = step.task;
@@ -67,12 +92,15 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   // off-screen control. On desktop the guide is sticky inside this area; on
   // mobile it lives in the fixed bottom panel, outside this scroll area.
   useEffect(() => {
+    if (viewportTooSmall) return;
     const container = scrollRef.current;
     if (!container) return;
-    const target = container.querySelector<HTMLElement>('.tutorial-attention');
-    if (!target) return;
-    const frame = window.requestAnimationFrame(() => {
-      if (typeof target.scrollIntoView !== 'function') return;
+    let frame = 0;
+
+    const scrollToTarget = () => {
+      frame = 0;
+      const target = container.querySelector<HTMLElement>('.tutorial-attention');
+      if (!target || typeof target.scrollIntoView !== 'function') return;
       const rect = target.getBoundingClientRect();
       const area = container.getBoundingClientRect();
       const pad = 16;
@@ -85,9 +113,23 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
           behavior: reduceMotion ? 'auto' : 'smooth',
         });
       }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [stepIndex]);
+    };
+
+    const scheduleScroll = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(scrollToTarget);
+    };
+
+    scheduleScroll();
+    window.addEventListener('resize', scheduleScroll);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', scheduleScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', scheduleScroll);
+      viewport?.removeEventListener('resize', scheduleScroll);
+    };
+  }, [stepIndex, isDesktop, viewportTooSmall]);
 
   const goToStep = (nextIndex: number) => {
     const next = TUTORIAL_STEPS[nextIndex];
@@ -183,7 +225,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
           className="fixed inset-0 z-50 flex flex-col bg-base text-content pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] focus:outline-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            headingRef.current?.focus();
+            (viewportTooSmall ? warningHeadingRef : headingRef).current?.focus();
           }}
           onEscapeKeyDown={(event) => {
             // Let the card-guide tooltip handle Escape without dismissing the tour.
@@ -207,6 +249,37 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             dealer or go AFK.
           </Dialog.Description>
 
+          {viewportTooSmall ? (
+            <div
+              role="alert"
+              className="flex flex-1 items-center justify-center p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            >
+              <div className="max-w-sm rounded-3xl border border-line bg-surface p-6 text-center shadow-sm">
+                <MonitorX
+                  size={40}
+                  aria-hidden="true"
+                  className="mx-auto text-accent-text"
+                />
+                <h2
+                  ref={warningHeadingRef}
+                  tabIndex={-1}
+                  className="mt-4 text-2xl font-black leading-tight tracking-tight text-content outline-none"
+                >
+                  View too small
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-mid-text">
+                  Rotate your device to portrait, enlarge the window, or adjust
+                  your zoom level to take the tour.
+                </p>
+                <Dialog.Close asChild>
+                  <button type="button" className={`mt-5 ${secondaryButtonClass}`}>
+                    {skipLabel}
+                  </button>
+                </Dialog.Close>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Reuse the real header and mobile menu. In the tour, the role
               controls move into the menu on narrow screens (like the app) and
               Skip tour replaces the live-room controls. */}
@@ -352,6 +425,8 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
               </div>
             </div>
           </div>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
