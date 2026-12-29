@@ -94,5 +94,21 @@ describe('tutorial entry points', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(game.resumeRoom).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'How to play' }))
+    );
+  });
+
+  it('restores focus to the fallback control when no opener had focus', async () => {
+    game.joined = true;
+    render(<App />);
+    const howToPlay = screen.getByRole('button', { name: 'How to play' });
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(howToPlay);
+    expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(howToPlay));
   });
 });

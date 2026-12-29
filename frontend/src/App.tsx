@@ -90,7 +90,6 @@ function App() {
         target.focus({ preventScroll: true });
         return;
       }
-      if (!target) return;
       const isDesktopViewport =
         typeof window.matchMedia !== 'function' ||
         window.matchMedia(DESKTOP_MEDIA_QUERY).matches;

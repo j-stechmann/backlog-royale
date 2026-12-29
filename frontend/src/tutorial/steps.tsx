@@ -169,12 +169,12 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           players. Right now, Morgan is the dealer.
         </p>
         <p>
-          Click the &quot;Become Dealer&quot; button in the menu to take over.
+          Click the &quot;Become Dealer&quot; button to take over.
         </p>
       </>
     ),
     task: {
-      prompt: 'Click Become Dealer in the menu.',
+      prompt: 'Click Become Dealer.',
       feedback: 'You took the dealer role from Morgan.',
       insight: 'If you’ve already voted in this round, your vote has now been discarded.',
       isComplete: selfIsDealer,
@@ -263,7 +263,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       </>
     ),
     task: {
-      prompt: 'Click Go AFK in the menu.',
+      prompt: 'Click Go AFK.',
       feedback: "You're now AFK.",
       insight:
         "If you've voted in this round, that vote has now been removed. You are also no longer required to vote before the votes can be revealed.",
@@ -314,7 +314,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         <p>That&apos;s the loop: vote, reveal, next round.</p>
         <p>
           You may replay this tutorial by clicking the &quot;How to play&quot;
-          button in the menu.
+          button.
         </p>
       </>
     ),

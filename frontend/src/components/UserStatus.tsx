@@ -83,9 +83,15 @@ export const UserStatus: React.FC<UserStatusProps> = ({
     );
   };
 
+  const hasDealerAction = isDealerAction && role !== ROLES.AFK;
+
   return (
-    <div className={`relative group/status w-12 h-16 flex items-center justify-center ${role === ROLES.PLAYER && hasVoted && !reveal ? 'animate-bounce-subtle' : ''}`}>
-      {isDealerAction && role !== ROLES.AFK && (
+    <div
+      className={`relative group/status w-12 h-16 flex items-center justify-center ${
+        hasDealerAction ? '[@media(hover:none)]:w-auto [@media(hover:none)]:gap-1.5' : ''
+      } ${role === ROLES.PLAYER && hasVoted && !reveal ? 'animate-bounce-subtle' : ''}`}
+    >
+      {hasDealerAction && (
         <button
           disabled={disabled}
           onClick={(e) => {
@@ -96,7 +102,9 @@ export const UserStatus: React.FC<UserStatusProps> = ({
             showDealerAction
               ? 'opacity-100'
               : 'opacity-0 group-hover/status:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
-          } ${actionFocus ? 'tutorial-attention' : ''}`}
+          } [@media(hover:none)]:static [@media(hover:none)]:order-last [@media(hover:none)]:h-10 [@media(hover:none)]:w-10 [@media(hover:none)]:shrink-0 ${
+            actionFocus ? 'tutorial-attention' : ''
+          }`}
           title="Toggle AFK"
           aria-label={dealerActionLabel}
         >

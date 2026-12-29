@@ -308,7 +308,7 @@ describe('TutorialDialog', () => {
     ).toBeDefined();
     expect(
       tourGuide().getByText(
-        'You may replay this tutorial by clicking the "How to play" button in the menu.'
+        'You may replay this tutorial by clicking the "How to play" button.'
       )
     ).toBeDefined();
     expect(tourGuide().queryByRole('heading', { name: 'Player' })).toBeNull();
@@ -338,6 +338,26 @@ describe('TutorialDialog', () => {
     expect(tourGuide().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
     expect(screen.getByText('Click a card to cast your vote.')).toBeDefined();
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
+  });
+
+  it('dismisses the card-guide tooltip without closing the tour', async () => {
+    const { onClose } = renderTutorial();
+    goToStep(1);
+
+    const guide = screen.getByRole('button', { name: 'Card guide' });
+    fireEvent.click(guide);
+    expect(await screen.findByRole('tooltip')).toBeDefined();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeDefined();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(guide);
+    const tooltip = await screen.findByRole('tooltip');
+    fireEvent.pointerDown(tooltip);
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeDefined();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('integrates the guide into the task and step-navigation panel on mobile', () => {

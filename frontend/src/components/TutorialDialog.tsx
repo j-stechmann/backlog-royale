@@ -178,6 +178,20 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             event.preventDefault();
             headingRef.current?.focus();
           }}
+          onEscapeKeyDown={(event) => {
+            // Let the card-guide tooltip handle Escape without dismissing the tour.
+            if (document.querySelector('[data-tooltip-layer]')) {
+              event.preventDefault();
+            }
+          }}
+          onInteractOutside={(event) => {
+            // The card-guide tooltip is portaled outside Dialog.Content; clicking
+            // it should dismiss the tooltip, not close the whole tutorial.
+            const target = event.detail.originalEvent.target;
+            if (target instanceof Element && target.closest('[data-tooltip-layer]')) {
+              event.preventDefault();
+            }
+          }}
         >
           <Dialog.Title className="sr-only">How to play</Dialog.Title>
           <Dialog.Description className="sr-only">
