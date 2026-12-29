@@ -69,6 +69,21 @@ const selfIsDealer = (state: PracticeState) =>
 
 const selfIsAFK = (state: PracticeState) => getSelf(state)?.role === ROLES.AFK;
 
+// The Dealer and AFK fixture already has one participant AFK, so the task must
+// only complete when someone who was not AFK in the fixture is sent AFK.
+const dealerAfkFixture = fixture([
+  dealerYou(),
+  player('alex', 'Alex', '5'),
+  player('priya', 'Priya', '8'),
+  player('sam', 'Sam', '8'),
+  afk('morgan', 'Morgan'),
+]);
+const dealerAfkFixtureAfkIds = new Set(
+  dealerAfkFixture.users
+    .filter((user) => user.role === ROLES.AFK)
+    .map((user) => user.id)
+);
+
 export const TUTORIAL_STEPS: TutorialStep[] = [
   // ── Player: voting and the dealer-free fallback ─────────────────────────
   {
@@ -235,21 +250,18 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       insight:
         'A dealer cannot return a player to the game, only the players themselves can.',
       // Only a player you sent AFK counts — going AFK yourself (as dealer)
-      // must not falsely complete the task.
+      // must not falsely complete the task, and participants already AFK in
+      // the fixture do not count either.
       isComplete: (state) =>
         state.users.some(
           (user) =>
-            user.role === ROLES.AFK && user.id !== YOU_ID && user.id !== 'morgan'
+            user.role === ROLES.AFK &&
+            user.id !== YOU_ID &&
+            !dealerAfkFixtureAfkIds.has(user.id)
         ),
     },
     focus: 'dealer-actions',
-    fixture: fixture([
-      dealerYou(),
-      player('alex', 'Alex', '5'),
-      player('priya', 'Priya', '8'),
-      player('sam', 'Sam', '8'),
-      afk('morgan', 'Morgan'),
-    ]),
+    fixture: dealerAfkFixture,
   },
 
   // ── AFK: stepping out and coming back ───────────────────────────────────

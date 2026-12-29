@@ -375,6 +375,9 @@ describe('TutorialDialog', () => {
     fireEvent.click(guide);
     const tooltip = await screen.findByRole('tooltip');
     const tooltipLayer = tooltip.closest('[data-tooltip-layer]') as HTMLElement;
+    // The tooltip layer is scoped to the tutorial so a live room's tooltip
+    // left open behind the dialog cannot shield Escape from closing the tour.
+    expect(tooltipLayer.getAttribute('data-tooltip-layer')).toBe('tutorial');
     // The modal sets pointer-events: none on body, so the portaled tooltip
     // must explicitly opt back into pointer events.
     expect(tooltipLayer.style.pointerEvents).toBe('auto');
@@ -514,5 +517,21 @@ describe('TutorialDialog', () => {
     const second = renderTutorial();
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'How to play' }), { key: 'Escape' });
     await waitFor(() => expect(second.onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('still closes on Escape when a live-room tooltip layer is left behind', async () => {
+    // Simulate a pinned card-guide tooltip from the room behind the dialog.
+    const backgroundTooltip = document.createElement('div');
+    backgroundTooltip.setAttribute('data-tooltip-layer', '');
+    document.body.appendChild(backgroundTooltip);
+    try {
+      const { onClose } = renderTutorial();
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'How to play' }), {
+        key: 'Escape',
+      });
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    } finally {
+      backgroundTooltip.remove();
+    }
   });
 });

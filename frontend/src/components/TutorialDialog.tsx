@@ -44,6 +44,11 @@ const primaryButtonClass =
 const MIN_VIEWPORT_WIDTH = 320;
 const MIN_VIEWPORT_HEIGHT = 440;
 
+// Only the tooltip owned by the practice table should shield the tour from
+// Escape/outside-press. A live room left mounted behind the dialog can still
+// have its own pinned card-guide tooltip in the document body.
+const TUTORIAL_TOOLTIP_SELECTOR = '[data-tooltip-layer="tutorial"]';
+
 const isViewportTooSmall = () =>
   typeof window !== 'undefined' &&
   (window.innerWidth < MIN_VIEWPORT_WIDTH || window.innerHeight < MIN_VIEWPORT_HEIGHT);
@@ -228,8 +233,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             (viewportTooSmall ? warningHeadingRef : headingRef).current?.focus();
           }}
           onEscapeKeyDown={(event) => {
-            // Let the card-guide tooltip handle Escape without dismissing the tour.
-            if (document.querySelector('[data-tooltip-layer]')) {
+            // Let the practice-table card-guide tooltip handle Escape without
+            // dismissing the tour. Ignore tooltips left open by the live room.
+            if (document.querySelector(TUTORIAL_TOOLTIP_SELECTOR)) {
               event.preventDefault();
             }
           }}
@@ -237,7 +243,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             // The card-guide tooltip is portaled outside Dialog.Content; clicking
             // it should dismiss the tooltip, not close the whole tutorial.
             const target = event.detail.originalEvent.target;
-            if (target instanceof Element && target.closest('[data-tooltip-layer]')) {
+            if (
+              target instanceof Element &&
+              target.closest(TUTORIAL_TOOLTIP_SELECTOR)
+            ) {
               event.preventDefault();
             }
           }}

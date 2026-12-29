@@ -20,6 +20,8 @@ interface VotingPanelProps {
   cardsFocus?: boolean;
   /** Tutorial-only cue on the AFK panel's Return to Game button. */
   returnFocus?: boolean;
+  /** Identifies the card-guide tooltip layer for the tutorial's modal guard. */
+  cardGuideOwner?: string;
 }
 
 const layerBase =
@@ -39,6 +41,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
   disabled = false,
   cardsFocus = false,
   returnFocus = false,
+  cardGuideOwner,
 }) => {
   const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
   const dealerHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -104,7 +107,7 @@ export const VotingPanel: React.FC<VotingPanelProps> = ({
           <h2 ref={voteGridHeadingRef} tabIndex={-1} className="text-2xl font-black text-content-soft mb-2 outline-none">Cast your vote</h2>
           <div className="inline-flex items-center justify-center gap-1">
             <p className="text-muted text-sm">Select a card to point this story</p>
-            <CardGuide key={`${view}-${roundKey}`} />
+            <CardGuide key={`${view}-${roundKey}`} tooltipOwner={cardGuideOwner} />
           </div>
         </div>
 

@@ -65,4 +65,10 @@ describe('TUTORIAL_STEPS', () => {
     expect(ids.indexOf('dealer-afk')).toBeLessThan(ids.indexOf('afk'));
     expect(ids.indexOf('afk')).toBeLessThan(ids.indexOf('return'));
   });
+
+  it('does not count the dealer-afk fixture AFK participant as task completion', () => {
+    const step = TUTORIAL_STEPS.find((candidate) => candidate.id === 'dealer-afk');
+    expect(step?.fixture.users.some((user) => user.role === ROLES.AFK)).toBe(true);
+    expect(step?.task?.isComplete(step.fixture)).toBe(false);
+  });
 });

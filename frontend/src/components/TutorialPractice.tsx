@@ -50,6 +50,7 @@ export const TutorialPractice: React.FC<TutorialPracticeProps> = ({
         roundKey={`practice:${state.round}`}
         cardsFocus={focusTarget === 'cards' && focusActive}
         returnFocus={focusTarget === 'return' && focusActive}
+        cardGuideOwner="tutorial"
       />
 
       <PlayerList
