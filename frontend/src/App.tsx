@@ -93,14 +93,16 @@ function App() {
       const isDesktopViewport =
         typeof window.matchMedia !== 'function' ||
         window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
-      const fallback = isDesktopViewport
-        ? document.querySelector<HTMLElement>(
-            '[data-testid="desktop-controls"] button[aria-label="How to play"]'
-          ) ??
-          document.querySelector<HTMLElement>(
-            '[data-testid="desktop-controls"] button:not([disabled])'
-          )
-        : document.querySelector<HTMLElement>('[data-testid="header-menu-toggle"]');
+      const fallback =
+        document.querySelector<HTMLElement>('[data-testid="join-tour-button"]') ??
+        (isDesktopViewport
+          ? document.querySelector<HTMLElement>(
+              '[data-testid="desktop-controls"] button[aria-label="How to play"]'
+            ) ??
+            document.querySelector<HTMLElement>(
+              '[data-testid="desktop-controls"] button:not([disabled])'
+            )
+          : document.querySelector<HTMLElement>('[data-testid="header-menu-toggle"]'));
       fallback?.focus({ preventScroll: true });
     });
   }, [closeTutorial, resumeRoom, tutorialFromRoom]);
@@ -156,6 +158,17 @@ function App() {
     sendAction(ACTIONS.TOGGLE_ROLE);
   };
 
+  // Render the tour independently of the legal-page route branches so a
+  // route change (e.g. browser back/forward) cannot unmount the dialog without
+  // running its close path; it stays open until the user closes it, then
+  // resumes any paused room connection and does not reopen on return.
+  const tutorialOverlay = tutorialOpen ? (
+    <TutorialDialog
+      onClose={handleCloseTutorial}
+      returnToRoom={tutorialFromRoom}
+    />
+  ) : null;
+
   if (route === 'imprint') {
     return (
       <div className={pageShellClass}>
@@ -170,6 +183,7 @@ function App() {
           offset={toasterOffset}
           mobileOffset={toasterMobileOffset}
         />
+        {tutorialOverlay}
       </div>
     );
   }
@@ -188,6 +202,7 @@ function App() {
           offset={toasterOffset}
           mobileOffset={toasterMobileOffset}
         />
+        {tutorialOverlay}
       </div>
     );
   }
@@ -258,12 +273,7 @@ function App() {
           offset={toasterOffset}
           mobileOffset={toasterMobileOffset}
         />
-      {tutorialOpen && route === null && (
-        <TutorialDialog
-          onClose={handleCloseTutorial}
-          returnToRoom={tutorialFromRoom}
-        />
-      )}
+      {tutorialOverlay}
     </div>
   );
 }

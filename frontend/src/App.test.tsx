@@ -111,4 +111,42 @@ describe('tutorial entry points', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(howToPlay));
   });
+
+  it('restores focus to the join-screen tour button when no opener had focus', async () => {
+    render(<App />);
+    const tourButton = screen.getByRole('button', { name: 'New here? Take the tour' });
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(tourButton);
+    expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(tourButton));
+  });
+
+  it('keeps the tutorial mounted across a legal-route change and resumes on close', async () => {
+    game.joined = true;
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    expect(await screen.findByRole('dialog', { name: 'How to play' })).toBeDefined();
+    expect(game.pauseRoom).toHaveBeenCalledTimes(1);
+
+    window.history.replaceState({}, '', '/?room=team-room#/imprint');
+    fireEvent(window, new Event('hashchange'));
+    expect(
+      await screen.findByRole('heading', { name: 'Imprint', hidden: true })
+    ).toBeDefined();
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeDefined();
+    expect(game.resumeRoom).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(game.resumeRoom).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'Imprint' })).toBeDefined();
+
+    window.history.replaceState({}, '', '/?room=team-room');
+    fireEvent(window, new Event('popstate'));
+    expect(await screen.findByTestId('room-id')).toBeDefined();
+    expect(screen.queryByRole('dialog', { name: 'How to play' })).toBeNull();
+  });
 });
