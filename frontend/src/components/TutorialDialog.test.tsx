@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TutorialDialog } from './TutorialDialog';
 
 const renderTutorial = (returnToRoom = false) => {
@@ -421,6 +421,37 @@ describe('TutorialDialog', () => {
     expect(within(footer).getByRole('button', { name: 'Back' })).toBeDefined();
     expect(within(footer).getByRole('button', { name: 'Next' })).toBeDefined();
     expect(screen.getByRole('region', { name: 'Practice table' }).contains(guide)).toBe(false);
+  });
+
+  it('restores focus to the guide heading when the layout crosses the desktop breakpoint', async () => {
+    let listener: ((event: { matches: boolean }) => void) | undefined;
+    const mediaQuery = {
+      matches: true,
+      addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => {
+        listener = cb;
+      },
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(mediaQuery));
+    renderTutorial();
+
+    const desktopHeading = await screen.findByRole('heading', {
+      name: 'Welcome to the table',
+    });
+    await waitFor(() => expect(document.activeElement).toBe(desktopHeading));
+
+    act(() => listener?.({ matches: false }));
+    const mobileHeading = await screen.findByRole('heading', {
+      name: 'Welcome to the table',
+    });
+    expect(mobileHeading).not.toBe(desktopHeading);
+    await waitFor(() => expect(document.activeElement).toBe(mobileHeading));
+
+    // A control that survives the layout swap keeps its focus.
+    const next = screen.getByRole('button', { name: 'Next' });
+    next.focus();
+    act(() => listener?.({ matches: true }));
+    expect(document.activeElement).toBe(next);
   });
 
   it('reuses the real mobile menu for role controls and skipping the tour', async () => {

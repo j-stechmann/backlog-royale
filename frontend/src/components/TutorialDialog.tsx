@@ -79,8 +79,22 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   }, []);
 
   useEffect(() => {
-    (viewportTooSmall ? warningHeadingRef : headingRef).current?.focus();
-  }, [viewportTooSmall]);
+    if (viewportTooSmall) {
+      warningHeadingRef.current?.focus();
+      return;
+    }
+    // The guide heading is a different DOM node on desktop and mobile, so a
+    // breakpoint change while it (or the Reset button) is focused would
+    // otherwise drop focus to the document body. Restore focus to the new
+    // heading only when focus was actually lost; controls that survive the
+    // layout swap (e.g. Next) keep their focus.
+    const active = document.activeElement;
+    const focusLost =
+      !active || active === document.body || active === document.documentElement;
+    if (focusLost) {
+      headingRef.current?.focus();
+    }
+  }, [viewportTooSmall, isDesktop]);
 
   const { practice, completed } = session;
   const task = step.task;
