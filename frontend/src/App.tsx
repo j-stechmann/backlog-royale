@@ -95,6 +95,7 @@ function App() {
         window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
       const fallback =
         document.querySelector<HTMLElement>('[data-testid="join-tour-button"]') ??
+        document.querySelector<HTMLElement>('[data-testid="legal-back-button"]') ??
         (isDesktopViewport
           ? document.querySelector<HTMLElement>(
               '[data-testid="desktop-controls"] button[aria-label="How to play"]'

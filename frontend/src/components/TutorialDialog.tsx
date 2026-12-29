@@ -13,7 +13,11 @@ import { TutorialPractice } from './TutorialPractice';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { ROLES } from '../constants';
 import { TUTORIAL_STEPS } from '../tutorial/steps';
-import { getSelf, practiceReducer } from '../tutorial/practiceRoom';
+import {
+  getSelf,
+  practiceReducer,
+  reseedFixtureVotes,
+} from '../tutorial/practiceRoom';
 import type {
   PracticeAction,
   PracticeState,
@@ -95,7 +99,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
 
   const handlePracticeAction = (action: PracticeAction) => {
     setSession((current) => {
-      const nextPractice = practiceReducer(current.practice, action);
+      let nextPractice = practiceReducer(current.practice, action);
+      if (action.type === 'RESET' && nextPractice !== current.practice) {
+        nextPractice = reseedFixtureVotes(nextPractice, step.fixture);
+      }
       const completed =
         current.completed || (task ? task.isComplete(nextPractice) : false);
       return { practice: nextPractice, completed };

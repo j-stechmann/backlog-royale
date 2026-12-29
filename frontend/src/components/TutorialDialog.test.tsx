@@ -130,6 +130,33 @@ describe('TutorialDialog', () => {
     expect(screen.queryByText('Worth knowing:')).toBeNull();
   });
 
+  it('re-seeds fixture votes so Next Round cannot dead-end the reveal lessons', () => {
+    renderTutorial();
+    goToStep(2);
+
+    // Resetting before revealing restores the fixture votes, so the pulsing
+    // Reveal Results target stays enabled and the lesson remains completable.
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+    const reveal = practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' });
+    expect(reveal).toHaveProperty('disabled', false);
+    expect(reveal.className).toContain('tutorial-attention');
+    fireEvent.click(reveal);
+    expect(screen.getByText('Task complete')).toBeDefined();
+
+    // As dealer, Next Round leaves all fictional players voted, so Reveal
+    // Results is immediately available again.
+    cleanup();
+    renderTutorial();
+    goToStep(4);
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+    const dealerReveal = practiceTable().getByRole('button', {
+      name: 'Reveal Results (4/4)',
+    });
+    expect(dealerReveal).toHaveProperty('disabled', false);
+    fireEvent.click(dealerReveal);
+    expect(screen.getByText('Task complete')).toBeDefined();
+  });
+
   it('takes over the dealer seat from the header before running any dealer round', () => {
     renderTutorial();
     goToStep(3);

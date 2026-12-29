@@ -21,6 +21,26 @@ export type PracticeAction =
 export const getSelf = (state: PracticeState): User | undefined =>
   state.users.find((user) => user.id === YOU_ID);
 
+// Fictional players cannot act on their own, so a practice-table reset would
+// leave reveal tasks waiting for votes they can never cast. Re-seed the
+// fixture's player votes after a reset so the scenario stays completable,
+// while keeping any role changes the learner made intact.
+export const reseedFixtureVotes = (
+  state: PracticeState,
+  fixture: PracticeState
+): PracticeState => {
+  const seedById = new Map(fixture.users.map((user) => [user.id, user]));
+  return {
+    ...state,
+    users: state.users.map((user) => {
+      if (user.role !== ROLES.PLAYER) return user;
+      const seed = seedById.get(user.id);
+      if (!seed || seed.role !== ROLES.PLAYER || !seed.hasVoted) return user;
+      return { ...user, hasVoted: true, vote: seed.vote };
+    }),
+  };
+};
+
 export const hasDealer = (state: PracticeState): boolean =>
   state.users.some((user) => user.role === ROLES.DEALER);
 

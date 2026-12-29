@@ -143,6 +143,9 @@ describe('tutorial entry points', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(game.resumeRoom).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('heading', { name: 'Imprint' })).toBeDefined();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Back' }))
+    );
 
     window.history.replaceState({}, '', '/?room=team-room');
     fireEvent(window, new Event('popstate'));

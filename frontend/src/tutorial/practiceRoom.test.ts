@@ -7,6 +7,7 @@ import {
   getSelf,
   hasDealer,
   practiceReducer,
+  reseedFixtureVotes,
   YOU_ID,
 } from './practiceRoom';
 import type { PracticeState } from './practiceRoom';
@@ -138,6 +139,34 @@ describe('practiceReducer', () => {
     expect(practiceReducer(withDealerState, { type: 'RESET' })).toBe(
       withDealerState
     );
+  });
+
+  it('re-seeds fixture player votes after a reset while keeping role changes', () => {
+    const fixture = state([
+      player(YOU_ID, 'You', '5'),
+      player('alex', 'Alex', '8'),
+      player('morgan', 'Morgan'),
+    ]);
+    const reset = state(
+      [
+        player(YOU_ID, 'You'),
+        player('alex', 'Alex'),
+        dealer('morgan', 'Morgan'),
+      ],
+      false,
+      1
+    );
+    const reseeded = reseedFixtureVotes(reset, fixture);
+    expect(getSelf(reseeded)).toMatchObject({ hasVoted: true, vote: '5' });
+    expect(reseeded.users.find((user) => user.id === 'alex')).toMatchObject({
+      hasVoted: true,
+      vote: '8',
+    });
+    // A fictional dealer is not turned into a voter.
+    expect(reseeded.users.find((user) => user.id === 'morgan')).toMatchObject({
+      role: ROLES.DEALER,
+      hasVoted: false,
+    });
   });
 
   it('demotes the old dealer, clears your vote, and has only one dealer on takeover', () => {
