@@ -31,6 +31,13 @@ describe('TutorialDialog', () => {
     expect(within(dialog).getByText('Step 1 of 9')).toBeDefined();
     expect(within(dialog).getByRole('button', { name: 'Back' })).toHaveProperty('disabled', true);
 
+    // The welcome step's task introduces the tutorial's own Next control.
+    expect(within(dialog).getByText('Your turn')).toBeDefined();
+    expect(within(dialog).getByText('Click Next to continue.')).toBeDefined();
+    expect(
+      within(dialog).getByRole('button', { name: 'Next' }).className
+    ).toContain('tutorial-attention');
+
     // Brand and room indicator mirror the real header; there is no separate
     // "practice table" badge or tutorial-only role panel.
     expect(within(dialog).getByText('Backlog Royale')).toBeDefined();

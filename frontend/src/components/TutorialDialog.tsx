@@ -18,6 +18,7 @@ import type {
   PracticeAction,
   PracticeState,
 } from '../tutorial/practiceRoom';
+import { focusStateClasses } from '../utils/focusState';
 
 interface TutorialDialogProps {
   onClose: () => void;
@@ -53,7 +54,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const self = getSelf(practice);
   const isDealer = self?.role === ROLES.DEALER;
   const isAFK = self?.role === ROLES.AFK;
-  const focusState = (target: 'afk-toggle' | 'dealer-toggle') =>
+  const focusState = (target: 'afk-toggle' | 'dealer-toggle' | 'next') =>
     step.focus === target ? (completed ? 'complete' : 'active') : undefined;
 
   // If the exact target is below the fold (e.g. Reveal Results or the player
@@ -319,7 +320,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => goToStep(stepIndex + 1)}
-                    className={primaryButtonClass}
+                    className={`${primaryButtonClass} ${focusStateClasses(
+                      focusState('next')
+                    )}`}
                   >
                     Next
                     <ArrowRight size={16} aria-hidden="true" />

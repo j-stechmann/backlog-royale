@@ -16,6 +16,13 @@ const stepCopy = (step: TutorialStep) =>
     .replace(/\s+/g, ' ');
 
 describe('TUTORIAL_STEPS', () => {
+  it('asks the learner to click Next on the welcome step', () => {
+    const welcome = TUTORIAL_STEPS[0];
+    expect(welcome.id).toBe('welcome');
+    expect(welcome.task?.prompt).toBe('Click Next to continue.');
+    expect(welcome.focus).toBe('next');
+  });
+
   it('keeps each role in one contiguous block', () => {
     expect(TUTORIAL_STEPS.map((step) => step.chapter)).toEqual([
       'Player',

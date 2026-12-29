@@ -10,7 +10,8 @@ export type TutorialFocusTarget =
   | 'dealer-toggle'
   | 'afk-toggle'
   | 'dealer-actions'
-  | 'return';
+  | 'return'
+  | 'next';
 
 export interface TutorialTask {
   prompt: string;
@@ -82,6 +83,14 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         </p>
       </>
     ),
+    task: {
+      prompt: 'Click Next to continue.',
+      feedback: 'You moved to the next step.',
+      // Clicking Next leaves this step, so the task is completed by the
+      // navigation itself rather than by an action on the practice table.
+      isComplete: () => false,
+    },
+    focus: 'next',
     fixture: fixture([
       playerYou(),
       player('alex', 'Alex', '5'),
