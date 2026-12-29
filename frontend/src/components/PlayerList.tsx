@@ -3,6 +3,8 @@ import { Eye, RotateCcw } from 'lucide-react';
 import { UserStatus } from './UserStatus';
 import type { User } from '../hooks/useBacklogRoyale';
 import { ROLES } from '../constants';
+import { focusStateClasses } from '../utils/focusState';
+import type { FocusState } from '../utils/focusState';
 
 interface PlayerListProps {
   users: User[];
@@ -13,7 +15,7 @@ interface PlayerListProps {
   /** Pin the dealer's per-row AFK action visible (guided tutorial only). */
   revealDealerActions?: boolean;
   /** Tutorial-only cue on the Reveal Results button. */
-  revealFocus?: 'active' | 'complete';
+  revealFocus?: FocusState;
   /** Tutorial-only cue on the dealer's per-row AFK controls. */
   dealerActionFocus?: boolean;
   disabled?: boolean;
@@ -38,12 +40,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
 }) => {
   const players = users.filter((u) => u.role === ROLES.PLAYER);
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
-  const revealFocusClass =
-    revealFocus === 'active'
-      ? 'tutorial-attention'
-      : revealFocus === 'complete'
-        ? 'outline outline-2 outline-offset-4 outline-ok'
-        : '';
+  const revealFocusClass = focusStateClasses(revealFocus);
 
   return (
     <section

@@ -271,7 +271,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
                         completed ? 'font-medium' : 'font-semibold'
                       }`}
                     >
-                      {completed ? task.feedback : task.prompt}
+                      {completed ? task.feedback ?? '' : task.prompt}
                     </p>
                     {completed && task.insight && (
                       <p className="mt-1.5 flex items-start gap-1.5 text-sm leading-relaxed text-mid-text">

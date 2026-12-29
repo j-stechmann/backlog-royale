@@ -15,7 +15,7 @@ export type TutorialFocusTarget =
 
 export interface TutorialTask {
   prompt: string;
-  feedback: string;
+  feedback?: string;
   /** Shown only after the task is done: the surprising follow-up to point out. */
   insight?: string;
   isComplete: (state: PracticeState) => boolean;
@@ -85,7 +85,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ),
     task: {
       prompt: 'Click Next to continue.',
-      feedback: 'You moved to the next step.',
       // Clicking Next leaves this step, so the task is completed by the
       // navigation itself rather than by an action on the practice table.
       isComplete: () => false,

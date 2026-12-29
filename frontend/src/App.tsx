@@ -12,7 +12,7 @@ import { useGameState } from './hooks/useGameState';
 import { useTheme } from './hooks/useTheme';
 import { useHashRoute } from './hooks/useHashRoute';
 import { useTutorial } from './hooks/useTutorial';
-import { ACTIONS, ROLES } from './constants';
+import { ACTIONS, DESKTOP_MEDIA_QUERY, ROLES } from './constants';
 
 // `viewport-fit=cover` lets the app extend into the full screen, so pad the
 // page shell away from the status bar/notch (top), rounded corners/notch
@@ -86,16 +86,22 @@ function App() {
       setTutorialFromRoom(false);
     }
     window.requestAnimationFrame(() => {
-      if (target?.isConnected) {
+      if (target?.isConnected && target.getClientRects().length > 0) {
         target.focus({ preventScroll: true });
         return;
       }
       if (!target) return;
-      const fallback =
-        document.querySelector<HTMLElement>('[data-testid="header-menu-toggle"]') ??
-        document.querySelector<HTMLElement>(
-          '[data-testid="desktop-controls"] button[aria-label="How to play"]'
-        );
+      const isDesktopViewport =
+        typeof window.matchMedia !== 'function' ||
+        window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+      const fallback = isDesktopViewport
+        ? document.querySelector<HTMLElement>(
+            '[data-testid="desktop-controls"] button[aria-label="How to play"]'
+          ) ??
+          document.querySelector<HTMLElement>(
+            '[data-testid="desktop-controls"] button:not([disabled])'
+          )
+        : document.querySelector<HTMLElement>('[data-testid="header-menu-toggle"]');
       fallback?.focus({ preventScroll: true });
     });
   }, [closeTutorial, resumeRoom, tutorialFromRoom]);
