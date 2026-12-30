@@ -61,10 +61,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const finishLabel = returnToRoom ? 'Finish and return to room' : 'Finish';
   const [stepIndex, setStepIndex] = useState(0);
   const step = TUTORIAL_STEPS[stepIndex];
-  const [session, setSession] = useState<{
-    practice: PracticeState;
-    completed: boolean;
-  }>(() => ({ practice: TUTORIAL_STEPS[0].fixture, completed: false }));
+  const [practice, setPractice] = useState<PracticeState>(
+    () => TUTORIAL_STEPS[0].fixture
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
   const warningHeadingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -96,8 +95,11 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     }
   }, [viewportTooSmall, isDesktop]);
 
-  const { practice, completed } = session;
   const task = step.task;
+  // Completion tracks the live practice state rather than latching, so
+  // undoing the lesson action (stepping down, returning from AFK, starting
+  // the next round) returns the strip to “Your turn” and re-arms its cue.
+  const completed = task ? task.isComplete(practice) : false;
   const isLast = stepIndex === TUTORIAL_STEPS.length - 1;
   const self = getSelf(practice);
   const isDealer = self?.role === ROLES.DEALER;
@@ -154,24 +156,22 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     const next = TUTORIAL_STEPS[nextIndex];
     if (!next) return;
     setStepIndex(nextIndex);
-    setSession({ practice: next.fixture, completed: false });
+    setPractice(next.fixture);
     headingRef.current?.focus();
   };
 
   const handlePracticeAction = (action: PracticeAction) => {
-    setSession((current) => {
-      let nextPractice = practiceReducer(current.practice, action);
-      if (action.type === 'RESET' && nextPractice !== current.practice) {
+    setPractice((current) => {
+      let nextPractice = practiceReducer(current, action);
+      if (action.type === 'RESET' && nextPractice !== current) {
         nextPractice = reseedFixtureVotes(nextPractice, step.fixture);
       }
-      const completed =
-        current.completed || (task ? task.isComplete(nextPractice) : false);
-      return { practice: nextPractice, completed };
+      return nextPractice;
     });
   };
 
   const resetPractice = () => {
-    setSession({ practice: step.fixture, completed: false });
+    setPractice(step.fixture);
     headingRef.current?.focus();
   };
 
@@ -254,8 +254,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             }
           }}
           onInteractOutside={(event) => {
-            // The card-guide tooltip is portaled outside Dialog.Content; clicking
-            // it should dismiss the tooltip, not close the whole tutorial.
+            // The card-guide tooltip is portaled outside Dialog.Content; a
+            // pointer press inside it is part of the tooltip interaction (it
+            // stays open there), not a request to close the whole tutorial.
             const target = event.detail.originalEvent.target;
             if (
               target instanceof Element &&

@@ -187,9 +187,18 @@ describe('TutorialDialog', () => {
     );
     expect(practiceTable().getByRole('button', { name: 'Next Round' })).toBeDefined();
     expect(screen.getByText('Task complete')).toBeDefined();
+
+    // Stepping down reverses the lesson state, so the task returns to "Your turn".
+    fireEvent.click(dealerButton);
+    expect(screen.getByText('Your turn')).toBeDefined();
+    expect(screen.getByText('Click Become Dealer.')).toBeDefined();
+    expect(screen.queryByText('Task complete')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Become Dealer' }).className).toContain(
+      'tutorial-attention'
+    );
   });
 
-  it('reveals and resets as dealer, keeping the task marked done after the round is cleared', () => {
+  it('reveals and resets as dealer, returning the task to Your turn after the round is cleared', () => {
     renderTutorial();
     goToStep(4);
 
@@ -203,12 +212,20 @@ describe('TutorialDialog', () => {
       )
     ).toBeDefined();
     expect(screen.queryByText('Worth knowing:')).toBeNull();
+    expect(practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' }).className).toContain(
+      'outline-ok'
+    );
 
     fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
     expect(
       practiceTable().getByRole('heading', { name: 'You are the Dealer' })
     ).toBeDefined();
-    expect(screen.getByText('Task complete')).toBeDefined();
+    expect(screen.getByText('Your turn')).toBeDefined();
+    expect(screen.getByText('Click Reveal Results.')).toBeDefined();
+    expect(screen.queryByText('Task complete')).toBeNull();
+    expect(practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' }).className).toContain(
+      'tutorial-attention'
+    );
   });
 
   it('pins the dealer coffee controls only for the active Dealer and AFK lesson', () => {
@@ -272,7 +289,7 @@ describe('TutorialDialog', () => {
     ).not.toContain('tutorial-attention');
   });
 
-  it('goes AFK from the header and returns through the real AFK panel, keeping the completed task', () => {
+  it('goes AFK from the header and returns through the real AFK panel, returning the task to Your turn', () => {
     renderTutorial();
     goToStep(6);
 
@@ -299,7 +316,12 @@ describe('TutorialDialog', () => {
 
     fireEvent.click(practiceTable().getByRole('button', { name: 'Return to Game' }));
     expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
-    expect(screen.getByText('Task complete')).toBeDefined();
+    expect(screen.getByText('Your turn')).toBeDefined();
+    expect(screen.getByText('Click Go AFK.')).toBeDefined();
+    expect(screen.queryByText('Task complete')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Go AFK' }).className).toContain(
+      'tutorial-attention'
+    );
   });
 
   it('teaches returning from AFK as its own step', () => {
@@ -390,6 +412,9 @@ describe('TutorialDialog', () => {
     fireEvent.click(guide);
     const reopenedTooltip = await screen.findByRole('tooltip');
     fireEvent.pointerDown(reopenedTooltip);
+    // A press inside the tooltip is tooltip interaction: the tooltip stays
+    // open and the surrounding tour dialog stays open too.
+    expect(screen.getByRole('tooltip')).toBeDefined();
     expect(screen.getByRole('dialog', { name: 'How to play' })).toBeDefined();
     expect(onClose).not.toHaveBeenCalled();
   });

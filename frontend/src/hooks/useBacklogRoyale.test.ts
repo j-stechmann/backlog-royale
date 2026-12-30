@@ -396,6 +396,83 @@ test('should reconnect after an unintentional close', async () => {
   vi.useRealTimers();
 });
 
+test('should close the socket, cancel reconnects, and reconnect fresh when paused and resumed', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  expect(wsInstances).toHaveLength(1);
+  const firstSocket = wsInstances[0];
+
+  // Tutorial pause: empty room/name closes the current socket.
+  rerender({ roomId: '', name: '' });
+  expect(firstSocket.closed).toBe(true);
+  expect(result.current.connected).toBe(false);
+  expect(result.current.ready).toBe(false);
+
+  // The stale close must not schedule a reconnect while paused.
+  await act(async () => {
+    vi.advanceTimersByTime(5000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  // Resume opens a fresh connection with the room/name restored.
+  rerender({ roomId: 'test-room', name: 'Alice' });
+  expect(wsInstances).toHaveLength(2);
+  const secondSocket = wsInstances[1];
+  expect(secondSocket).not.toBe(firstSocket);
+  expect(secondSocket.url).toContain('room=test-room');
+  expect(secondSocket.url).toContain('name=Alice');
+
+  await act(async () => {
+    vi.runOnlyPendingTimers();
+  });
+  expect(result.current.connected).toBe(true);
+  // Readiness must wait for the new connection's own WELCOME and STATE.
+  expect(result.current.ready).toBe(false);
+
+  vi.useRealTimers();
+});
+
+test('should cancel a pending reconnect timer when the room is paused', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  await act(async () => {
+    wsInstances[0].onclose();
+  });
+  // The 3s reconnect timer is now pending; pausing must cancel it.
+  rerender({ roomId: '', name: '' });
+  await act(async () => {
+    vi.advanceTimersByTime(5000);
+  });
+  expect(wsInstances).toHaveLength(1);
+  expect(result.current.connected).toBe(false);
+
+  vi.useRealTimers();
+});
+
 test('should surface the connection error after three consecutive failed handshakes but keep retrying', async () => {
   vi.useFakeTimers();
   const { result } = renderHook(() => useBacklogRoyale('test-room', 'Alice'));
