@@ -32,10 +32,10 @@ interface TutorialDialogProps {
 }
 
 const secondaryButtonClass =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-mid-text transition-all hover:border-accent hover:text-accent-text active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text';
+  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-mid-text transition-all hover:border-accent hover:text-accent-text active:scale-95 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text';
 
 const primaryButtonClass =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-white shadow-lg shadow-accent/20 transition-all hover:bg-accent-strong active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text dark:shadow-black/30';
+  'inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-5 text-sm font-bold text-white shadow-lg shadow-accent/20 transition-all hover:bg-accent-strong active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text dark:shadow-black/30';
 
 // Below these dimensions the fixed guide + task/navigation panels cannot fit
 // alongside the practice table (notably landscape phones, which use the
@@ -283,7 +283,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
       <button
         type="button"
         onClick={resetPractice}
-        className={`mt-5 ${secondaryButtonClass}`}
+        className={`mt-5 h-10 ${secondaryButtonClass}`}
       >
         <RotateCcw size={16} aria-hidden="true" />
         Reset
@@ -380,7 +380,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
                   your zoom level to take the tour.
                 </p>
                 <Dialog.Close asChild>
-                  <button type="button" className={`mt-5 ${secondaryButtonClass}`}>
+                  <button
+                    type="button"
+                    className={`mt-5 min-h-10 w-full py-2 text-center leading-tight ${secondaryButtonClass}`}
+                  >
                     {skipLabel}
                   </button>
                 </Dialog.Close>
@@ -509,12 +512,12 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             </div>
 
             <div className="shrink-0 border-t border-line px-4 sm:px-6">
-              <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 py-2 sm:py-3">
+              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 sm:flex-nowrap sm:py-3">
                 <button
                   type="button"
                   onClick={() => goToStep(stepIndex - 1)}
                   disabled={stepIndex === 0}
-                  className={secondaryButtonClass}
+                  className={`h-10 whitespace-nowrap ${secondaryButtonClass}`}
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
                   Back
@@ -522,14 +525,19 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
 
                 <p
                   aria-live="polite"
-                  className="text-xs font-bold text-muted tabular-nums"
+                  className="mx-auto text-xs font-bold text-muted tabular-nums whitespace-nowrap"
                 >
                   Step {stepIndex + 1} of {TUTORIAL_STEPS.length}
                 </p>
 
                 {isLast ? (
                   <Dialog.Close asChild>
-                    <button type="button" className={primaryButtonClass}>
+                    <button
+                      type="button"
+                      className={`${primaryButtonClass} ${
+                        returnToRoom ? 'w-full sm:w-auto' : ''
+                      }`}
+                    >
                       {finishLabel}
                     </button>
                   </Dialog.Close>

@@ -169,6 +169,41 @@ describe('practiceReducer', () => {
     });
   });
 
+  it('seeds a demoted fictional dealer with their fixture vote on reset', () => {
+    const fixture = state([
+      player(YOU_ID, 'You', '5'),
+      player('alex', 'Alex', '5'),
+      dealer('morgan', 'Morgan'),
+    ]);
+    // Give the fixture dealer a latent vote (as the Become the dealer lesson
+    // fixture does) and verify a current PLAYER seed receives it while a
+    // current DEALER does not.
+    fixture.users = fixture.users.map((user) =>
+      user.id === 'morgan' ? { ...user, vote: '5' } : user
+    );
+    const reset = state([
+      dealer(YOU_ID, 'You'),
+      player('alex', 'Alex'),
+      player('morgan', 'Morgan'),
+    ]);
+    const reseeded = reseedFixtureVotes(reset, fixture);
+    expect(reseeded.users.find((user) => user.id === 'morgan')).toMatchObject({
+      role: ROLES.PLAYER,
+      hasVoted: true,
+      vote: '5',
+    });
+    const resetWithDealerIntact = state([
+      player(YOU_ID, 'You'),
+      player('alex', 'Alex'),
+      dealer('morgan', 'Morgan'),
+    ]);
+    const reseededIntact = reseedFixtureVotes(resetWithDealerIntact, fixture);
+    expect(reseededIntact.users.find((user) => user.id === 'morgan')).toMatchObject({
+      role: ROLES.DEALER,
+      hasVoted: false,
+    });
+  });
+
   it('demotes the old dealer, clears your vote, and has only one dealer on takeover', () => {
     const start = withDealer();
     expect(hasDealer(start)).toBe(true);

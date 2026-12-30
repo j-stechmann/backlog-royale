@@ -166,6 +166,42 @@ describe('TutorialDialog', () => {
     expect(screen.getByText('Task complete')).toBeDefined();
   });
 
+  it('re-seeds a demoted fictional dealer after Next Round so Become the dealer cannot dead-end', () => {
+    renderTutorial();
+    goToStep(3);
+
+    // Taking the seat demotes Morgan to a player who has not voted yet.
+    fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
+    expect(
+      practiceTable().getByRole('button', { name: 'Reveal Results (3/4)' })
+    ).toHaveProperty('disabled', true);
+
+    // Next Round seeds Morgan's latent fixture vote now that they are a player,
+    // keeping the practice round revealable instead of waiting forever.
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+    const reveal = practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' });
+    expect(reveal).toHaveProperty('disabled', false);
+    fireEvent.click(reveal);
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+
+    // Stepping down and starting a new round also leaves every player voted.
+    cleanup();
+    renderTutorial();
+    goToStep(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dealer' }));
+    expect(
+      practiceTable().getByRole('button', { name: 'Reveal Results (3/5)' })
+    ).toHaveProperty('disabled', true);
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+    const steppedDownReveal = practiceTable().getByRole('button', {
+      name: 'Reveal Results (5/5)',
+    });
+    expect(steppedDownReveal).toHaveProperty('disabled', false);
+    fireEvent.click(steppedDownReveal);
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+  });
+
   it('takes over the dealer seat from the header before running any dealer round', () => {
     renderTutorial();
     goToStep(3);
@@ -706,7 +742,17 @@ describe('TutorialDialog', () => {
 
     const second = renderTutorial(true);
     goToStep(8);
-    fireEvent.click(screen.getByRole('button', { name: 'Finish and return to room' }));
+    const finish = screen.getByRole('button', { name: 'Finish and return to room' });
+    // The long return label wraps onto its own full-width row on narrow
+    // screens and never wraps inside the fixed-height button.
+    expect(finish.className).toContain('w-full');
+    expect(finish.className).toContain('sm:w-auto');
+    expect(finish.className).toContain('whitespace-nowrap');
+    expect(screen.getByTestId('tutorial-footer-panel').className).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Back' }).parentElement?.className).toContain(
+      'flex-wrap'
+    );
+    fireEvent.click(finish);
     await waitFor(() => expect(second.onClose).toHaveBeenCalledTimes(1));
   });
 
@@ -721,7 +767,7 @@ describe('TutorialDialog', () => {
       // dialog's scroll area rather than the footer.
       Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
       Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
-      const { onClose } = renderTutorial();
+      const { onClose } = renderTutorial(true);
       goToStep(1);
       await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
       scrollIntoView.mockClear();
@@ -732,6 +778,12 @@ describe('TutorialDialog', () => {
       expect(screen.getByRole('alert')).toBeDefined();
       expect(screen.getByRole('heading', { name: 'View too small' })).toBeDefined();
       expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+      const skipAndReturn = screen.getByRole('button', { name: 'Skip and return to room' });
+      // The long return label wraps in the warning card instead of being
+      // clipped by its fixed height.
+      expect(skipAndReturn.className).toContain('w-full');
+      expect(skipAndReturn.className).toContain('min-h-10');
+      expect(skipAndReturn.className).toContain('leading-tight');
       await waitFor(() =>
         expect(document.activeElement).toBe(
           screen.getByRole('heading', { name: 'View too small' })
@@ -743,7 +795,7 @@ describe('TutorialDialog', () => {
       expect(await screen.findByRole('button', { name: 'Next' })).toBeDefined();
       // The remounted scroll container must pick up scrolling again.
       await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
-      fireEvent.click(screen.getByRole('button', { name: 'Skip tour' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Skip and return to room' }));
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });

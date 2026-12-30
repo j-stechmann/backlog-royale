@@ -23,8 +23,10 @@ export const getSelf = (state: PracticeState): User | undefined =>
 
 // Fictional players cannot act on their own, so a practice-table reset would
 // leave reveal tasks waiting for votes they can never cast. Re-seed the
-// fixture's player votes after a reset so the scenario stays completable,
-// while keeping any role changes the learner made intact.
+// fixture's votes after a reset so the scenario stays completable, while
+// keeping any role changes the learner made intact. A fixture dealer may also
+// carry the vote they would cast once demoted to a player (e.g. when the
+// learner takes the dealer seat), so reseeding seeds that vote too.
 export const reseedFixtureVotes = (
   state: PracticeState,
   fixture: PracticeState
@@ -35,7 +37,9 @@ export const reseedFixtureVotes = (
     users: state.users.map((user) => {
       if (user.role !== ROLES.PLAYER) return user;
       const seed = seedById.get(user.id);
-      if (!seed || seed.role !== ROLES.PLAYER || !seed.hasVoted) return user;
+      if (!seed) return user;
+      if (seed.role === ROLES.PLAYER && !seed.hasVoted) return user;
+      if (seed.vote === undefined) return user;
       return { ...user, hasVoted: true, vote: seed.vote };
     }),
   };

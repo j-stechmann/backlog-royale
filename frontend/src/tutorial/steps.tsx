@@ -48,11 +48,16 @@ const player = (id: string, name: string, vote?: string): User => ({
   vote,
 });
 
-const dealer = (id: string, name: string): User => ({
+// A dealer never votes, but a fixture dealer can carry a latent vote for the
+// case where the learner takes the seat and demotes them to a player: after a
+// practice-table reset, reseedFixtureVotes uses it so the fictional player can
+// still contribute to a reveal.
+const dealer = (id: string, name: string, vote?: string): User => ({
   id,
   name,
   role: ROLES.DEALER,
   hasVoted: false,
+  vote,
 });
 
 const afk = (id: string, name: string): User => ({
@@ -212,7 +217,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       player('alex', 'Alex', '5'),
       player('priya', 'Priya', '8'),
       player('sam', 'Sam', '8'),
-      dealer('morgan', 'Morgan'),
+      dealer('morgan', 'Morgan', '5'),
     ]),
   },
   {
