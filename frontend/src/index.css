@@ -1,9 +1,10 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Keep in sync with DESKTOP_MEDIA_QUERY in src/constants.ts. */
+/* Keep the lg breakpoint in sync with DESKTOP_MEDIA_QUERY in src/constants.ts. */
 @theme {
   --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
 }
 
 :root {

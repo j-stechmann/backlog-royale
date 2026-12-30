@@ -329,7 +329,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             <div
               className={`mx-auto grid max-w-6xl px-4 sm:px-6 ${
                 isDesktop
-                  ? 'gap-6 py-6 sm:grid-cols-[14rem_minmax(0,1fr)] lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)]'
+                  ? 'gap-6 py-6 lg:grid-cols-[minmax(21rem,26rem)_minmax(0,1fr)]'
                   : 'py-4'
               }`}
             >
@@ -349,67 +349,74 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
 
           <div
             data-testid="tutorial-footer-panel"
-            className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+            className="flex max-h-[60dvh] shrink-0 flex-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              {!isDesktop && guide}
-              {task && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className={`mt-3 flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors duration-300 ${
-                    completed
-                      ? 'tutorial-task-complete border-ok bg-ok/10'
-                      : 'border-accent bg-accent-soft'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
-                      completed ? 'bg-ok' : 'bg-accent'
+            <div
+              data-testid="tutorial-footer-scroll"
+              className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
+            >
+              <div className="mx-auto max-w-6xl pb-3">
+                {!isDesktop && guide}
+                {task && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`mt-3 flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors duration-300 ${
+                      completed
+                        ? 'tutorial-task-complete border-ok bg-ok/10'
+                        : 'border-accent bg-accent-soft'
                     }`}
                   >
-                    {completed ? (
-                      <Check size={16} strokeWidth={3} />
-                    ) : (
-                      <MousePointerClick size={15} />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p
-                      className={`text-xs font-bold uppercase tracking-wide ${
-                        completed ? 'text-content' : 'text-accent-strong'
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
+                        completed ? 'bg-ok' : 'bg-accent'
                       }`}
                     >
-                      {completed ? 'Task complete' : 'Your turn'}
-                    </p>
-                    <p
-                      className={`mt-0.5 text-sm leading-relaxed text-content sm:text-[length:1rem] ${
-                        completed ? 'font-medium' : 'font-semibold'
-                      }`}
-                    >
-                      {completed ? task.feedback ?? '' : task.prompt}
-                    </p>
-                    {completed && task.insight && (
-                      <p className="mt-1.5 flex items-start gap-1.5 text-sm leading-relaxed text-mid-text">
-                        <Lightbulb
-                          size={15}
-                          aria-hidden="true"
-                          className="mt-0.5 shrink-0 text-warn"
-                        />
-                        <span>
-                          <strong className="font-bold text-content">
-                            Worth knowing:
-                          </strong>{' '}
-                          {task.insight}
-                        </span>
+                      {completed ? (
+                        <Check size={16} strokeWidth={3} />
+                      ) : (
+                        <MousePointerClick size={15} />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={`text-xs font-bold uppercase tracking-wide ${
+                          completed ? 'text-content' : 'text-accent-strong'
+                        }`}
+                      >
+                        {completed ? 'Task complete' : 'Your turn'}
                       </p>
-                    )}
+                      <p
+                        className={`mt-0.5 text-sm leading-relaxed text-content sm:text-[length:1rem] ${
+                          completed ? 'font-medium' : 'font-semibold'
+                        }`}
+                      >
+                        {completed ? task.feedback ?? '' : task.prompt}
+                      </p>
+                      {completed && task.insight && (
+                        <p className="mt-1.5 flex items-start gap-1.5 text-sm leading-relaxed text-mid-text">
+                          <Lightbulb
+                            size={15}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0 text-warn"
+                          />
+                          <span>
+                            <strong className="font-bold text-content">
+                              Worth knowing:
+                            </strong>{' '}
+                            {task.insight}
+                          </span>
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            </div>
 
-              <div className="flex items-center justify-between gap-3 py-2 sm:py-3">
+            <div className="shrink-0 border-t border-line px-4 sm:px-6">
+              <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 py-2 sm:py-3">
                 <button
                   type="button"
                   onClick={() => goToStep(stepIndex - 1)}

@@ -6,7 +6,7 @@ const readIsDesktop = () =>
     ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches
     : true;
 
-// Tracks the same `sm` breakpoint as the CSS header/menu split so components
+// Tracks the same `lg` breakpoint as the CSS header/menu split so components
 // can move a single DOM node between desktop and mobile layouts without
 // rendering duplicate controls or duplicate landmarks.
 export const useIsDesktop = () => {

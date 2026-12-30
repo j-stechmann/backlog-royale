@@ -409,6 +409,8 @@ describe('TutorialDialog', () => {
     renderTutorial();
 
     const footer = screen.getByTestId('tutorial-footer-panel');
+    expect(footer.className).toContain('max-h-[60dvh]');
+    const scrollRegion = within(footer).getByTestId('tutorial-footer-scroll');
     const guide = within(footer).getByRole('complementary', { name: 'Tour guide' });
     expect(within(guide).getByRole('heading', { name: 'Welcome to the table' })).toBeDefined();
     expect(
@@ -418,9 +420,54 @@ describe('TutorialDialog', () => {
     ).toBeDefined();
     expect(within(guide).getByRole('button', { name: 'Reset' })).toBeDefined();
     expect(within(footer).getByText('Step 1 of 9')).toBeDefined();
-    expect(within(footer).getByRole('button', { name: 'Back' })).toBeDefined();
-    expect(within(footer).getByRole('button', { name: 'Next' })).toBeDefined();
+    const back = within(footer).getByRole('button', { name: 'Back' });
+    const next = within(footer).getByRole('button', { name: 'Next' });
+    expect(back).toBeDefined();
+    expect(next).toBeDefined();
+    expect(scrollRegion.className).toContain('overflow-y-auto');
+    expect(scrollRegion.contains(guide)).toBe(true);
+    // Navigation stays outside the scrolling guide/task region so long feedback
+    // cannot push Back/Next below the viewport on short screens.
+    expect(scrollRegion.contains(back)).toBe(false);
+    expect(scrollRegion.contains(next)).toBe(false);
     expect(screen.getByRole('region', { name: 'Practice table' }).contains(guide)).toBe(false);
+  });
+
+  it('keeps step navigation visible when task feedback expands at the minimum supported viewport', async () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }))
+    );
+    try {
+      Object.defineProperty(window, 'innerWidth', { value: 320, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: 440, configurable: true });
+      renderTutorial();
+      goToStep(3);
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
+      expect(screen.getByText('Task complete')).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      const footer = screen.getByTestId('tutorial-footer-panel');
+      const scrollRegion = within(footer).getByTestId('tutorial-footer-scroll');
+      const next = within(footer).getByRole('button', { name: 'Next' });
+      expect(scrollRegion.contains(next)).toBe(false);
+      expect(footer.contains(within(footer).getByText('Worth knowing:'))).toBe(true);
+      expect(scrollRegion.contains(within(footer).getByText('Worth knowing:'))).toBe(true);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
+    }
   });
 
   it('restores focus to the guide heading when the layout crosses the desktop breakpoint', async () => {

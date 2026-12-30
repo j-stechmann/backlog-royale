@@ -56,7 +56,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
         ? 'complete'
         : undefined;
 
-  // The drawer only exists below `sm`; if the viewport grows while it is open
+  // The drawer only exists below `lg`; if the viewport grows while it is open
   // (e.g. rotating a tablet), close it so its portal and scroll lock do not
   // linger over the desktop toolbar.
   useEffect(() => {

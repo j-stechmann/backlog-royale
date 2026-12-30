@@ -59,6 +59,9 @@ describe('Header', () => {
     renderHeader({ roomID: 'my-room' });
     expect(screen.getByText('Backlog Royale')).toBeDefined();
     expect(screen.getByTestId('room-id').textContent).toBe('my-room');
+    // The desktop toolbar only appears at the shared lg breakpoint; below it
+    // the drawer trigger replaces it so the wider toolbar cannot overflow.
+    expect(screen.getByTestId('desktop-controls').className).toContain('hidden lg:flex');
   });
 
   describe('desktop controls', () => {
@@ -289,6 +292,7 @@ describe('Header', () => {
       renderHeader();
       const trigger = screen.getByTestId('header-menu-toggle');
       openMenu();
+      expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 64rem)');
 
       mediaQuery.matches = true;
       act(() => listener?.({ matches: true }));

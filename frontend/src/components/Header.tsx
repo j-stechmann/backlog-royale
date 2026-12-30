@@ -76,7 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
             ref={desktopControlsRef}
             tabIndex={-1}
             data-testid="desktop-controls"
-            className="hidden sm:flex items-center gap-2 shrink-0 outline-none"
+            className="hidden lg:flex items-center gap-2 shrink-0 outline-none"
           >
             <AfkToggle
               isAFK={isAFK}
@@ -104,7 +104,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          <div className="sm:hidden shrink-0">
+          <div className="lg:hidden shrink-0">
             <MobileNav
               ready={ready}
               connectionError={connectionError}
