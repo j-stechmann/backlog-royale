@@ -88,7 +88,9 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   return (
     <div
       className={`relative group/status w-12 h-16 flex items-center justify-center ${
-        hasDealerAction ? '[@media(hover:none)]:w-auto [@media(hover:none)]:gap-1.5' : ''
+        hasDealerAction
+          ? '[@media(hover:none)]:w-auto [@media(hover:none)]:gap-1.5 [@media(any-pointer:coarse)]:w-auto [@media(any-pointer:coarse)]:gap-1.5'
+          : ''
       } ${role === ROLES.PLAYER && hasVoted && !reveal ? 'animate-bounce-subtle' : ''}`}
     >
       {hasDealerAction && (
@@ -101,8 +103,8 @@ export const UserStatus: React.FC<UserStatusProps> = ({
           className={`absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${
             showDealerAction
               ? 'opacity-100'
-              : 'opacity-0 group-hover/status:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
-          } [@media(hover:none)]:static [@media(hover:none)]:order-last [@media(hover:none)]:h-10 [@media(hover:none)]:w-10 [@media(hover:none)]:shrink-0 ${
+              : 'opacity-0 group-hover/status:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 [@media(any-pointer:coarse)]:opacity-100'
+          } [@media(hover:none)]:static [@media(hover:none)]:order-last [@media(hover:none)]:h-10 [@media(hover:none)]:w-10 [@media(hover:none)]:shrink-0 [@media(any-pointer:coarse)]:static [@media(any-pointer:coarse)]:order-last [@media(any-pointer:coarse)]:h-10 [@media(any-pointer:coarse)]:w-10 [@media(any-pointer:coarse)]:shrink-0 ${
             actionFocus ? 'tutorial-attention' : ''
           }`}
           title="Toggle AFK"

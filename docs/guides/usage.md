@@ -42,7 +42,7 @@ When the dealer leaves or a room starts dealer-free, the fallback kicks in autom
 
 ## Going AFK
 
-**Go AFK** (coffee icon) steps you out: your vote is cleared, you're excluded from the progress count and from round management, and you show as a coffee cup. Only **you** can return — click **Return to Game**. The dealer can send *you* AFK with the coffee control over your row (on hover or keyboard focus; always visible on touch devices), but can never pull you back in; nobody can be forced back into a vote.
+**Go AFK** (coffee icon) steps you out: your vote is cleared, you're excluded from the progress count and from round management, and you show as a coffee cup. Only **you** can return — click **Return to Game**. The dealer can send *you* AFK with the coffee control over your row (on hover or keyboard focus; always visible on touch-capable devices, including hybrid touchscreen laptops), but can never pull you back in; nobody can be forced back into a vote.
 
 ## Tips for facilitators
 

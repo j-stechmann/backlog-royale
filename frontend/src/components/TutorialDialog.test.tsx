@@ -573,6 +573,27 @@ describe('TutorialDialog', () => {
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
   });
 
+  it('scrolls the re-armed target into view when the step is reset', async () => {
+    const scrollIntoView = vi.fn();
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      renderTutorial();
+      goToStep(2);
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+      scrollIntoView.mockClear();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    } finally {
+      if (originalScrollIntoView) {
+        HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      } else {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      }
+    }
+  });
+
   it('keeps step navigation visible when task feedback expands at the minimum supported viewport', async () => {
     const originalWidth = window.innerWidth;
     const originalHeight = window.innerHeight;

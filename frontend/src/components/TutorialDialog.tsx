@@ -64,13 +64,16 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const [practice, setPractice] = useState<PracticeState>(
     () => TUTORIAL_STEPS[0].fixture
   );
+  const [resetCount, setResetCount] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const warningHeadingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const footerScrollRef = useRef<HTMLDivElement>(null);
   const taskRef = useRef<HTMLDivElement>(null);
   const lastFooterStepRef = useRef<number | null>(null);
+  const lastFooterResetRef = useRef(0);
   const lastScrollStepRef = useRef<number | null>(null);
+  const lastScrollResetRef = useRef(0);
   const isDesktop = useIsDesktop();
   const [viewportTooSmall, setViewportTooSmall] = useState(isViewportTooSmall);
 
@@ -127,7 +130,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     if (!container) return;
     let frame = 0;
     const stepChanged = lastScrollStepRef.current !== stepIndex;
+    const resetChanged = lastScrollResetRef.current !== resetCount;
     lastScrollStepRef.current = stepIndex;
+    lastScrollResetRef.current = resetCount;
     const reduceMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -166,7 +171,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     };
     const handleViewportChange = () => scheduleScroll(false);
 
-    scheduleScroll(stepChanged);
+    scheduleScroll(stepChanged || resetChanged);
     window.addEventListener('resize', handleViewportChange);
     const viewport = window.visualViewport;
     viewport?.addEventListener('resize', handleViewportChange);
@@ -175,7 +180,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
       window.removeEventListener('resize', handleViewportChange);
       viewport?.removeEventListener('resize', handleViewportChange);
     };
-  }, [stepIndex, isDesktop, viewportTooSmall]);
+  }, [stepIndex, isDesktop, viewportTooSmall, resetCount]);
 
   // On narrow/short screens the guide and task strip share the footer's
   // scroll area. Return to the top of the new guide on step changes, but bring
@@ -186,7 +191,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     const container = footerScrollRef.current;
     if (!container) return;
     const stepChanged = lastFooterStepRef.current !== stepIndex;
+    const resetChanged = lastFooterResetRef.current !== resetCount;
     lastFooterStepRef.current = stepIndex;
+    lastFooterResetRef.current = resetCount;
     const reduceMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -194,7 +201,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
 
     const frame = window.requestAnimationFrame(() => {
       const taskElement = taskRef.current;
-      if (stepChanged || !taskElement) {
+      if (stepChanged || resetChanged || !taskElement) {
         if (typeof container.scrollTo === 'function') {
           container.scrollTo({ top: 0, behavior });
         } else {
@@ -228,7 +235,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [stepIndex, completed, viewportTooSmall, isDesktop]);
+  }, [stepIndex, completed, viewportTooSmall, isDesktop, resetCount]);
 
   const goToStep = (nextIndex: number) => {
     const next = TUTORIAL_STEPS[nextIndex];
@@ -250,6 +257,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
 
   const resetPractice = () => {
     setPractice(step.fixture);
+    setResetCount((count) => count + 1);
     headingRef.current?.focus();
   };
 

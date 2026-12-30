@@ -39,10 +39,15 @@ describe('UserStatus', () => {
     expect(action.className).toContain('group-hover/status:opacity-100');
     expect(action.className).toContain('focus-visible:opacity-100');
     expect(action.className).toContain('[@media(hover:none)]:opacity-100');
-    // On hover-less devices the action sits beside the status instead of covering it.
+    expect(action.className).toContain('[@media(any-pointer:coarse)]:opacity-100');
+    // On hover-less and touch-capable devices the action sits beside the status
+    // instead of covering it.
     expect(action.className).toContain('[@media(hover:none)]:static');
     expect(action.className).toContain('[@media(hover:none)]:order-last');
+    expect(action.className).toContain('[@media(any-pointer:coarse)]:static');
+    expect(action.className).toContain('[@media(any-pointer:coarse)]:order-last');
     expect(action.parentElement?.className).toContain('[@media(hover:none)]:w-auto');
+    expect(action.parentElement?.className).toContain('[@media(any-pointer:coarse)]:w-auto');
 
     rerender(
       <UserStatus
