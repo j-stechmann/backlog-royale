@@ -458,6 +458,79 @@ describe('TutorialDialog', () => {
     expect(screen.getByRole('region', { name: 'Practice table' }).contains(guide)).toBe(false);
   });
 
+  it('scrolls the mobile footer task feedback into view on completion and returns to the guide top on step changes', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }))
+    );
+    const scrollTo = vi.fn(function (this: HTMLElement, options?: ScrollToOptions) {
+      if (options && typeof options.top === 'number') this.scrollTop = options.top;
+    });
+    const originalScrollTo = HTMLElement.prototype.scrollTo;
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollTo,
+    });
+    try {
+      renderTutorial();
+      goToStep(3);
+      const footer = screen.getByTestId('tutorial-footer-scroll');
+      const task = within(footer).getByRole('status');
+      Object.defineProperty(footer, 'scrollHeight', { configurable: true, value: 600 });
+      Object.defineProperty(footer, 'clientHeight', { configurable: true, value: 207 });
+      const footerRect = {
+        top: 100,
+        bottom: 307,
+        height: 207,
+        left: 0,
+        right: 320,
+        width: 320,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      } as DOMRect;
+      const taskRect = {
+        top: 380,
+        bottom: 500,
+        height: 120,
+        left: 0,
+        right: 288,
+        width: 288,
+        x: 0,
+        y: 380,
+        toJSON: () => ({}),
+      } as DOMRect;
+      vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue(footerRect);
+      vi.spyOn(task, 'getBoundingClientRect').mockReturnValue(taskRect);
+      scrollTo.mockClear();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
+      await waitFor(() => expect(footer.scrollTop).toBeGreaterThan(0));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await waitFor(() => expect(footer.scrollTop).toBe(0));
+    } finally {
+      vi.restoreAllMocks();
+      if (originalScrollTo) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+          configurable: true,
+          writable: true,
+          value: originalScrollTo,
+        });
+      } else {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo;
+      }
+    }
+  });
+
   it('keeps step navigation visible when task feedback expands at the minimum supported viewport', async () => {
     const originalWidth = window.innerWidth;
     const originalHeight = window.innerHeight;

@@ -67,6 +67,9 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const warningHeadingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const footerScrollRef = useRef<HTMLDivElement>(null);
+  const taskRef = useRef<HTMLDivElement>(null);
+  const lastFooterStepRef = useRef<number | null>(null);
   const isDesktop = useIsDesktop();
   const [viewportTooSmall, setViewportTooSmall] = useState(isViewportTooSmall);
 
@@ -151,6 +154,59 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
       viewport?.removeEventListener('resize', scheduleScroll);
     };
   }, [stepIndex, isDesktop, viewportTooSmall]);
+
+  // On narrow/short screens the guide and task strip share the footer's
+  // scroll area. Return to the top of the new guide on step changes, but bring
+  // the task strip into view when its state changes (especially when
+  // completion feedback and a Worth knowing note expand below the guide).
+  useEffect(() => {
+    if (viewportTooSmall || isDesktop) return;
+    const container = footerScrollRef.current;
+    if (!container) return;
+    const stepChanged = lastFooterStepRef.current !== stepIndex;
+    lastFooterStepRef.current = stepIndex;
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
+
+    const frame = window.requestAnimationFrame(() => {
+      const taskElement = taskRef.current;
+      if (stepChanged || !taskElement) {
+        if (typeof container.scrollTo === 'function') {
+          container.scrollTo({ top: 0, behavior });
+        } else {
+          container.scrollTop = 0;
+        }
+        return;
+      }
+
+      const containerRect = container.getBoundingClientRect();
+      const taskRect = taskElement.getBoundingClientRect();
+      const pad = 8;
+      const visibleTop = containerRect.top + pad;
+      const visibleBottom = containerRect.bottom - pad;
+      if (taskRect.top >= visibleTop && taskRect.bottom <= visibleBottom) {
+        return;
+      }
+
+      const available = visibleBottom - visibleTop;
+      const alignedTop =
+        taskRect.height <= available
+          ? taskRect.bottom - visibleBottom + container.scrollTop
+          : taskRect.top - visibleTop + container.scrollTop;
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      const nextTop = Math.max(0, Math.min(alignedTop, maxScroll));
+      if (Math.abs(nextTop - container.scrollTop) < 1) return;
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: nextTop, behavior });
+      } else {
+        container.scrollTop = nextTop;
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [stepIndex, completed, viewportTooSmall, isDesktop]);
 
   const goToStep = (nextIndex: number) => {
     const next = TUTORIAL_STEPS[nextIndex];
@@ -353,6 +409,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
             className="flex max-h-[60dvh] shrink-0 flex-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
           >
             <div
+              ref={footerScrollRef}
               data-testid="tutorial-footer-scroll"
               className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
             >
@@ -360,6 +417,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
                 {!isDesktop && guide}
                 {task && (
                   <div
+                    ref={taskRef}
                     role="status"
                     aria-live="polite"
                     className={`mt-3 flex items-start gap-3 rounded-2xl border px-4 py-3 transition-colors duration-300 ${

@@ -78,7 +78,7 @@ When no dealer is present, any **non-AFK** player can reveal results and start t
 
 Players can step out without leaving the room. Going AFK clears the player's vote, removes them from voting progress, and excludes them from round management. Only the player themselves can return from AFK — the dealer cannot drag someone back into a vote (v1.2.0 fix); the dealer *can* send other players AFK from the player-list status control (hover or keyboard focus with a mouse; pinned visible on touch devices).
 
-- Implemented by: `backend/room.go` (`handleToggleAFK`), `frontend/src/components/UserStatus.tsx` (dealer hover overlay), `frontend/src/components/Header.tsx` and `VotingPanel.tsx` (AFK panel).
+- Implemented by: `backend/room.go` (`handleToggleAFK`), `frontend/src/components/UserStatus.tsx` (dealer AFK control on hover, keyboard focus, and touch), `frontend/src/components/Header.tsx` and `VotingPanel.tsx` (AFK panel).
 - Status: shipped (v0.9.0; dealer-managed AFK v0.9.0; un-AFK restriction v1.2.0).
 
 ## Voting progress
