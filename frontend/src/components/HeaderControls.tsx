@@ -15,6 +15,9 @@ export interface TourOptions {
   skipLabel?: string;
   afkFocusState?: FocusState;
   dealerFocusState?: FocusState;
+  /** Locks a role toggle when the current lesson needs that role fixed. */
+  afkDisabled?: boolean;
+  dealerDisabled?: boolean;
 }
 
 const livePillClasses = (ready: boolean, failed: boolean) =>

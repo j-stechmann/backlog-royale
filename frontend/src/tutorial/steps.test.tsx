@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ROLES } from '../constants';
+import { practiceReducer } from './practiceRoom';
 import { TUTORIAL_STEPS } from './steps';
 import type { TutorialStep } from './steps';
 
@@ -70,5 +71,33 @@ describe('TUTORIAL_STEPS', () => {
     const step = TUTORIAL_STEPS.find((candidate) => candidate.id === 'dealer-afk');
     expect(step?.fixture.users.some((user) => user.role === ROLES.AFK)).toBe(true);
     expect(step?.task?.isComplete(step.fixture)).toBe(false);
+  });
+
+  it('does not count a dealer going AFK themselves as sending a player AFK', () => {
+    const step = TUTORIAL_STEPS.find((candidate) => candidate.id === 'dealer-afk')!;
+    const dealerAfk = practiceReducer(step.fixture, { type: 'TOGGLE_AFK' });
+    expect(step.task?.isComplete(dealerAfk)).toBe(false);
+
+    const sentPlayer = practiceReducer(step.fixture, {
+      type: 'TOGGLE_AFK',
+      userId: 'alex',
+    });
+    expect(step.task?.isComplete(sentPlayer)).toBe(true);
+  });
+
+  it('only enables the role toggles each lesson needs so off-script changes cannot hide its target', () => {
+    expect(
+      Object.fromEntries(TUTORIAL_STEPS.map((step) => [step.id, step.roleToggles]))
+    ).toEqual({
+      welcome: [],
+      vote: [],
+      reveal: [],
+      'become-dealer': ['dealer'],
+      'run-round': [],
+      'dealer-afk': [],
+      afk: ['afk'],
+      return: ['afk'],
+      recap: ['afk', 'dealer'],
+    });
   });
 });

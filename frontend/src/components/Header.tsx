@@ -81,13 +81,13 @@ export const Header: React.FC<HeaderProps> = ({
             <AfkToggle
               isAFK={isAFK}
               onClick={onToggleAFK}
-              disabled={disabled}
+              disabled={disabled || !!tour?.afkDisabled}
               focusState={tour?.afkFocusState}
             />
             <DealerToggle
               isDealer={isDealer}
               onClick={onToggleRole}
-              disabled={disabled}
+              disabled={disabled || !!tour?.dealerDisabled}
               focusState={tour?.dealerFocusState}
             />
             {tour ? (

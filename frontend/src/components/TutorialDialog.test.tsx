@@ -30,6 +30,11 @@ describe('TutorialDialog', () => {
     expect(within(dialog).getByRole('heading', { name: 'Welcome to the table' })).toBeDefined();
     expect(within(dialog).getByText('Step 1 of 9')).toBeDefined();
     expect(within(dialog).getByRole('button', { name: 'Back' })).toHaveProperty('disabled', true);
+    // The dialog description is announced with the Player block, so it must
+    // not introduce dealer or AFK concepts before the Dealer block.
+    const descriptionId = dialog.getAttribute('aria-describedby');
+    expect(descriptionId).toBeTruthy();
+    expect(document.getElementById(descriptionId!)?.textContent).not.toMatch(/dealer|afk/i);
 
     // The welcome step's task introduces the tutorial's own Next control.
     expect(within(dialog).getByText('Your turn')).toBeDefined();
@@ -48,7 +53,11 @@ describe('TutorialDialog', () => {
     // tutorial-only panel above the practice table.
     const goAfk = within(dialog).getByRole('button', { name: 'Go AFK' });
     const skip = within(dialog).getByRole('button', { name: 'Skip tour' });
-    expect(within(dialog).getByRole('button', { name: 'Become Dealer' })).toBeDefined();
+    const becomeDealer = within(dialog).getByRole('button', { name: 'Become Dealer' });
+    expect(becomeDealer).toBeDefined();
+    // Player-block lessons disable the unrelated role toggles.
+    expect(goAfk).toHaveProperty('disabled', true);
+    expect(becomeDealer).toHaveProperty('disabled', true);
     expect(practiceTable().queryByRole('button', { name: 'Become Dealer' })).toBeNull();
 
     // Skip tour uses the same header-control button styling as the toggles.
@@ -165,12 +174,14 @@ describe('TutorialDialog', () => {
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
     expect(practiceTable().queryByRole('button', { name: /Reveal Results/ })).toBeNull();
 
-    // Only Become Dealer pulses, not the neighbouring Go AFK control.
+    // Only Become Dealer pulses, not the neighbouring Go AFK control, which
+    // stays locked while the dealer seat is the lesson target.
     const becomeDealer = screen.getByRole('button', { name: 'Become Dealer' });
+    const goAfk = screen.getByRole('button', { name: 'Go AFK' });
     expect(becomeDealer.className).toContain('tutorial-attention');
-    expect(screen.getByRole('button', { name: 'Go AFK' }).className).not.toContain(
-      'tutorial-attention'
-    );
+    expect(becomeDealer).toHaveProperty('disabled', false);
+    expect(goAfk.className).not.toContain('tutorial-attention');
+    expect(goAfk).toHaveProperty('disabled', true);
 
     fireEvent.click(becomeDealer);
 
@@ -249,12 +260,17 @@ describe('TutorialDialog', () => {
     expect(remainingCoffee.className.split(/\s+/)).not.toContain('opacity-100');
   });
 
-  it('does not count a dealer going AFK themselves as sending a player AFK', () => {
+  it('locks role toggles that would remove the dealer AFK lesson target', () => {
     renderTutorial();
     goToStep(5);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go AFK' }));
-    expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
+    const goAfk = screen.getByRole('button', { name: 'Go AFK' });
+    const dealer = screen.getByRole('button', { name: 'Dealer' });
+    expect(goAfk).toHaveProperty('disabled', true);
+    expect(dealer).toHaveProperty('disabled', true);
+
+    fireEvent.click(goAfk);
+    expect(practiceTable().getByRole('heading', { name: 'You are the Dealer' })).toBeDefined();
     expect(screen.getByText('Your turn')).toBeDefined();
     expect(
       screen.getByText(
@@ -297,9 +313,10 @@ describe('TutorialDialog', () => {
     expect(tourGuide().getByText('You may go AFK at any point.')).toBeDefined();
     const goAfk = screen.getByRole('button', { name: 'Go AFK' });
     expect(goAfk.className).toContain('tutorial-attention');
-    expect(screen.getByRole('button', { name: 'Become Dealer' }).className).not.toContain(
-      'tutorial-attention'
-    );
+    expect(goAfk).toHaveProperty('disabled', false);
+    const becomeDealer = screen.getByRole('button', { name: 'Become Dealer' });
+    expect(becomeDealer.className).not.toContain('tutorial-attention');
+    expect(becomeDealer).toHaveProperty('disabled', true);
     fireEvent.click(goAfk);
     expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
     const afkButton = screen.getByRole('button', { name: 'AFK' });
@@ -531,6 +548,31 @@ describe('TutorialDialog', () => {
     }
   });
 
+  it('returns the practice scroll area to the top when the next step has no target inside it', async () => {
+    renderTutorial();
+    goToStep(5);
+    const scroll = screen.getByTestId('tutorial-body-scroll');
+    const scrollTo = vi.fn(function (this: HTMLElement, options?: ScrollToOptions) {
+      if (options && typeof options.top === 'number') this.scrollTop = options.top;
+    });
+    Object.defineProperty(scroll, 'scrollTo', {
+      configurable: true,
+      writable: true,
+      value: scrollTo,
+    });
+
+    // Simulate the previous step (Dealer and AFK) having scrolled the body
+    // down to the player-row coffee controls.
+    scroll.scrollTop = 480;
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    const afkHeading = tourGuide().getByRole('heading', { name: 'Go AFK' });
+    expect(afkHeading).toBeDefined();
+    // The Go AFK target is in the header/menu, outside the scroll area.
+    await waitFor(() => expect(scroll.scrollTop).toBe(0));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  });
+
   it('keeps step navigation visible when task feedback expands at the minimum supported viewport', async () => {
     const originalWidth = window.innerWidth;
     const originalHeight = window.innerHeight;
@@ -613,6 +655,8 @@ describe('TutorialDialog', () => {
     expect(within(menu).getByRole('region', { name: 'Game' })).toBeDefined();
     expect(within(menu).getByRole('region', { name: 'Tour' })).toBeDefined();
     expect(within(menu).queryByRole('region', { name: 'Status' })).toBeNull();
+    expect(within(menu).getByTestId('toggle-afk')).toHaveProperty('disabled', false);
+    expect(within(menu).getByTestId('toggle-dealer')).toHaveProperty('disabled', true);
 
     fireEvent.click(within(menu).getByTestId('toggle-afk'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();

@@ -22,8 +22,9 @@ This directory contains the Architecture Decision Records (ADRs) for Backlog Roy
 | [0014](0014-solo-maintainer-branch-protection.md) | Accepted | Solo-maintainer branch protection |
 | [0015](0015-lighthouse-performance-gate.md) | Accepted | Lighthouse performance gate in CI |
 | [0016](0016-explicit-round-in-state.md) | Proposed | Explicit round and room-instance identity in room state |
-| [0017](0017-radix-dialog-mobile-drawer.md) | Proposed | Radix Dialog for the mobile controls drawer |
+| [0017](0017-radix-dialog-mobile-drawer.md) | Superseded by 0019 (breakpoint clause only) | Radix Dialog for the mobile controls drawer |
 | [0018](0018-client-side-practice-table-tutorial.md) | Proposed | Client-side practice-table tutorial |
+| [0019](0019-desktop-header-breakpoint-lg.md) | Proposed | Desktop header breakpoint at `lg` |
 
 ## Process
 

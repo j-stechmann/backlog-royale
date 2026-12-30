@@ -70,6 +70,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const footerScrollRef = useRef<HTMLDivElement>(null);
   const taskRef = useRef<HTMLDivElement>(null);
   const lastFooterStepRef = useRef<number | null>(null);
+  const lastScrollStepRef = useRef<number | null>(null);
   const isDesktop = useIsDesktop();
   const [viewportTooSmall, setViewportTooSmall] = useState(isViewportTooSmall);
 
@@ -109,49 +110,70 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const isAFK = self?.role === ROLES.AFK;
   const focusState = (target: 'afk-toggle' | 'dealer-toggle' | 'next') =>
     step.focus === target ? (completed ? 'complete' : 'active') : undefined;
+  const afkToggleDisabled = !step.roleToggles.includes('afk');
+  const dealerToggleDisabled = !step.roleToggles.includes('dealer');
 
   // If the exact target is below the fold (e.g. Reveal Results or the player
   // rows), scroll the dialog body to bring it into view when the step changes
   // so the pulsing cue is actually visible instead of just describing an
   // off-screen control. On desktop the guide is sticky inside this area; on
   // mobile it lives in the fixed bottom panel, outside this scroll area.
+  // Steps whose target is outside this container (the header toggles, the
+  // footer Next button, or the recap) reset the body to the top instead, so
+  // the previous step's scroll position cannot hide the new step's panel.
   useEffect(() => {
     if (viewportTooSmall) return;
     const container = scrollRef.current;
     if (!container) return;
     let frame = 0;
+    const stepChanged = lastScrollStepRef.current !== stepIndex;
+    lastScrollStepRef.current = stepIndex;
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
 
-    const scrollToTarget = () => {
+    const scrollToTop = () => {
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: 0, behavior });
+      } else {
+        container.scrollTop = 0;
+      }
+    };
+
+    const scrollToTarget = (resetIfNoTarget: boolean) => {
       frame = 0;
       const target = container.querySelector<HTMLElement>('.tutorial-attention');
-      if (!target || typeof target.scrollIntoView !== 'function') return;
+      if (!target) {
+        if (resetIfNoTarget) scrollToTop();
+        return;
+      }
+      if (typeof target.scrollIntoView !== 'function') return;
       const rect = target.getBoundingClientRect();
       const area = container.getBoundingClientRect();
       const pad = 16;
       if (rect.top < area.top + pad || rect.bottom > area.bottom - pad) {
-        const reduceMotion =
-          typeof window.matchMedia === 'function' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         target.scrollIntoView({
           block: 'center',
-          behavior: reduceMotion ? 'auto' : 'smooth',
+          behavior,
         });
       }
     };
 
-    const scheduleScroll = () => {
+    const scheduleScroll = (resetIfNoTarget = false) => {
       if (frame) window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(scrollToTarget);
+      frame = window.requestAnimationFrame(() => scrollToTarget(resetIfNoTarget));
     };
+    const handleViewportChange = () => scheduleScroll(false);
 
-    scheduleScroll();
-    window.addEventListener('resize', scheduleScroll);
+    scheduleScroll(stepChanged);
+    window.addEventListener('resize', handleViewportChange);
     const viewport = window.visualViewport;
-    viewport?.addEventListener('resize', scheduleScroll);
+    viewport?.addEventListener('resize', handleViewportChange);
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener('resize', scheduleScroll);
-      viewport?.removeEventListener('resize', scheduleScroll);
+      window.removeEventListener('resize', handleViewportChange);
+      viewport?.removeEventListener('resize', handleViewportChange);
     };
   }, [stepIndex, isDesktop, viewportTooSmall]);
 
@@ -324,9 +346,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
         >
           <Dialog.Title className="sr-only">How to play</Dialog.Title>
           <Dialog.Description className="sr-only">
-            A guided practice table with fictional players. Learn how a round
-            works with or without a dealer, and what changes when you become
-            dealer or go AFK.
+            A guided practice table with fictional players.
           </Dialog.Description>
 
           {viewportTooSmall ? (
@@ -375,6 +395,8 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
               skipLabel,
               afkFocusState: focusState('afk-toggle'),
               dealerFocusState: focusState('dealer-toggle'),
+              afkDisabled: afkToggleDisabled,
+              dealerDisabled: dealerToggleDisabled,
             }}
           />
 
@@ -382,7 +404,11 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
               is sticky beside the table; on mobile the guide lives in the
               fixed bottom panel, so auto-scrolling a target can never push the
               explanation off-screen. */}
-          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+          <div
+            ref={scrollRef}
+            data-testid="tutorial-body-scroll"
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
             <div
               className={`mx-auto grid max-w-6xl px-4 sm:px-6 ${
                 isDesktop

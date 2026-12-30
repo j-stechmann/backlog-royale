@@ -147,14 +147,14 @@ export const MobileNav: React.FC<MobileNavProps> = ({
               <AfkToggle
                 isAFK={isAFK}
                 onClick={runAndClose(onToggleAFK)}
-                disabled={disabled}
+                disabled={disabled || !!tour?.afkDisabled}
                 fullWidth
                 focusState={tour?.afkFocusState}
               />
               <DealerToggle
                 isDealer={isDealer}
                 onClick={runAndClose(onToggleRole)}
-                disabled={disabled}
+                disabled={disabled || !!tour?.dealerDisabled}
                 fullWidth
                 focusState={tour?.dealerFocusState}
               />

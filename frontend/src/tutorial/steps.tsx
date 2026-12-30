@@ -13,6 +13,8 @@ export type TutorialFocusTarget =
   | 'return'
   | 'next';
 
+export type TutorialRoleToggle = 'afk' | 'dealer';
+
 export interface TutorialTask {
   prompt: string;
   feedback?: string;
@@ -29,6 +31,12 @@ export interface TutorialStep {
   task?: TutorialTask;
   /** The exact control or control group the current task asks for. */
   focus?: TutorialFocusTarget;
+  /**
+   * Header role toggles that stay interactive on this step. Other toggles are
+   * disabled so an off-script role change cannot hide or disable the task
+   * target (for example stepping down as dealer during the dealer-run lesson).
+   */
+  roleToggles: readonly TutorialRoleToggle[];
   fixture: PracticeState;
 }
 
@@ -105,6 +113,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: () => false,
     },
     focus: 'next',
+    roleToggles: [],
     fixture: fixture([
       playerYou(),
       player('alex', 'Alex', '5'),
@@ -136,6 +145,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       },
     },
     focus: 'cards',
+    roleToggles: [],
     fixture: fixture([
       playerYou(),
       player('alex', 'Alex', '5'),
@@ -163,6 +173,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: (state) => state.reveal,
     },
     focus: 'reveal',
+    roleToggles: [],
     fixture: fixture([
       playerYou('5'),
       player('alex', 'Alex', '5'),
@@ -195,6 +206,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: selfIsDealer,
     },
     focus: 'dealer-toggle',
+    roleToggles: ['dealer'],
     fixture: fixture([
       playerYou('5'),
       player('alex', 'Alex', '5'),
@@ -223,6 +235,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: (state) => state.reveal,
     },
     focus: 'reveal',
+    roleToggles: [],
     fixture: fixture([
       dealerYou(),
       player('alex', 'Alex', '5'),
@@ -261,6 +274,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         ),
     },
     focus: 'dealer-actions',
+    roleToggles: [],
     fixture: dealerAfkFixture,
   },
 
@@ -282,6 +296,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: selfIsAFK,
     },
     focus: 'afk-toggle',
+    roleToggles: ['afk'],
     fixture: fixture([
       playerYou('5'),
       player('alex', 'Alex', '5'),
@@ -307,6 +322,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       isComplete: (state) => getSelf(state)?.role === ROLES.PLAYER,
     },
     focus: 'return',
+    roleToggles: ['afk'],
     fixture: fixture([
       afkYou(),
       player('alex', 'Alex', '5'),
@@ -321,6 +337,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'recap',
     chapter: 'Recap',
     title: 'You’re ready to play',
+    roleToggles: ['afk', 'dealer'],
     body: (
       <>
         <p>That&apos;s the loop: vote, reveal, next round.</p>
