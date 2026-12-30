@@ -57,6 +57,7 @@ describe('TUTORIAL_STEPS', () => {
     expect(stepCopy(firstDealerStep!).toLowerCase()).toContain(
       'dealer is an optional player'
     );
+    expect(stepCopy(firstDealerStep!)).not.toContain('Morgan');
   });
 
   it('teaches taking the dealer seat before using dealer powers, and leaving AFK before returning', () => {

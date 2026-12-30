@@ -188,6 +188,7 @@ describe('TutorialDialog', () => {
     expect(
       practiceTable().getByRole('heading', { name: 'You are the Dealer' })
     ).toBeDefined();
+    expect(screen.getByText("You're now the dealer.")).toBeDefined();
     const dealerButton = screen.getByRole('button', { name: 'Dealer' });
     expect(dealerButton.getAttribute('aria-pressed')).toBe('true');
     expect(dealerButton.className).toContain('outline-ok');
@@ -203,10 +204,16 @@ describe('TutorialDialog', () => {
     fireEvent.click(dealerButton);
     expect(screen.getByText('Your turn')).toBeDefined();
     expect(screen.getByText('Click Become Dealer.')).toBeDefined();
+    expect(tourGuide().queryByText(/Morgan is the dealer/)).toBeNull();
     expect(screen.queryByText('Task complete')).toBeNull();
     expect(screen.getByRole('button', { name: 'Become Dealer' }).className).toContain(
       'tutorial-attention'
     );
+
+    // Taking the seat again after stepping down is still described accurately.
+    fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
+    expect(screen.getByText("You're now the dealer.")).toBeDefined();
+    expect(screen.getByText('Task complete')).toBeDefined();
   });
 
   it('reveals and resets as dealer, returning the task to Your turn after the round is cleared', () => {

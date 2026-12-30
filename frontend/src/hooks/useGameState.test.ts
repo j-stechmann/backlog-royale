@@ -132,3 +132,61 @@ test('pausing closes the room connection and resuming rejoins the room', () => {
     ''
   );
 });
+
+test('resuming evicts the previous welcomed server ID without using the shared localStorage ID', () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  localStorage.setItem('backlog_royale_id', 'shared-localstorage-id');
+  setServerState(makeState());
+  const { result } = renderHook(() => useGameState());
+
+  // Before this connection receives WELCOME, pausing must not forward the
+  // shared localStorage ID: it may belong to another live tab.
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+
+  const onIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
+  act(() => onIDAssigned?.('server-id-1'));
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+
+  // WELCOME cleared prevIdToEvict, so pause must remember the server ID to
+  // evict any stale connection when resuming.
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    'server-id-1'
+  );
+
+  // The replacement connection's WELCOME clears the eviction target and
+  // updates the ID remembered for a later pause.
+  const resumedOnIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
+  act(() => resumedOnIDAssigned?.('server-id-2'));
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    'server-id-2'
+  );
+});

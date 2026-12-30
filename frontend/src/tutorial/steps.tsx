@@ -192,16 +192,16 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       <>
         <p>
           A dealer is an optional player who can run the round for other
-          players. Right now, Morgan is the dealer.
+          players.
         </p>
         <p>
-          Click the &quot;Become Dealer&quot; button to take over.
+          Click the &quot;Become Dealer&quot; button to take the seat.
         </p>
       </>
     ),
     task: {
       prompt: 'Click Become Dealer.',
-      feedback: 'You took the dealer role from Morgan.',
+      feedback: "You're now the dealer.",
       insight: 'If you’ve already voted in this round, your vote has now been discarded.',
       isComplete: selfIsDealer,
     },

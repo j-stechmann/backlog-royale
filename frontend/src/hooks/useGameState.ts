@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useBacklogRoyale } from './useBacklogRoyale';
 
 export const useGameState = () => {
@@ -27,14 +27,20 @@ export const useGameState = () => {
   // paused, the room connection is closed (so the server removes the
   // participant) and no reconnect is attempted until resuming.
   const [roomPaused, setRoomPaused] = useState(false);
+  // ID assigned by the current room connection's WELCOME. Unlike the initial
+  // localStorage ID, this always belongs to this tab, so it can be evicted on
+  // resume without disturbing another tab sharing the same browser storage.
+  const lastWelcomedIDRef = useRef('');
 
   // Holds the previous server-assigned ID to evict, set only when
-  // switching rooms. Sending the shared localStorage ID on every
-  // connection would cause a second browser tab to evict the first
-  // tab's live connection. Cleared once the new connection is welcomed.
+  // switching rooms or resuming from the tutorial. Sending the shared
+  // localStorage ID on every connection would cause a second browser tab to
+  // evict the first tab's live connection. Cleared once the new connection is
+  // welcomed.
   const [prevIdToEvict, setPrevIdToEvict] = useState('');
 
   const handleIDAssigned = useCallback((id: string) => {
+    lastWelcomedIDRef.current = id;
     setUserID(id);
     localStorage.setItem('backlog_royale_id', id);
     setPrevIdToEvict('');
@@ -66,11 +72,17 @@ export const useGameState = () => {
     );
   }, [roundKey, userID]);
 
-  const pauseRoom = useCallback(() => setRoomPaused(true), []);
+  const pauseRoom = useCallback(() => {
+    if (lastWelcomedIDRef.current) {
+      setPrevIdToEvict(lastWelcomedIDRef.current);
+    }
+    setRoomPaused(true);
+  }, []);
   const resumeRoom = useCallback(() => setRoomPaused(false), []);
 
   const joinRoom = (newRoomID: string, newName: string) => {
     setRoomPaused(false);
+    lastWelcomedIDRef.current = '';
     setPrevIdToEvict(userID);
     setRoomID(newRoomID);
     setName(newName);
