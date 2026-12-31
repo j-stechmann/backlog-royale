@@ -63,7 +63,9 @@ Messages should be sent as JSON.
 
 | Event | Description |
 | :--- | :--- |
+| `WELCOME` | The server-assigned participant ID for the new connection (`{ "type": "WELCOME", "id": "..." }`). |
 | `STATE` | The current state of the room, including its `instance` token and current `round`, sent after every change. |
+| `LEFT` | Acknowledgement sent to a leaving client after its `LEAVE` action was processed, immediately before the server closes that socket. |
 
 ## 🛠️ Project Structure
 

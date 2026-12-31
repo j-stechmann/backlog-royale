@@ -22,6 +22,13 @@ export interface RoomState {
 
 export const LEAVE_ACK_TIMEOUT_MS = 2000;
 
+interface PendingLeave {
+  socket: WebSocket;
+  resolve: (acknowledged: boolean) => void;
+  timer: number;
+  sent: boolean;
+}
+
 export const useBacklogRoyale = (
   roomID: string,
   userName: string,
@@ -61,11 +68,23 @@ export const useBacklogRoyale = (
   const prevIdRef = useRef(prevId || '');
   const handshakeFailures = useRef(0);
   const connectKeyRef = useRef('');
-  const leavingRef = useRef<{
-    socket: WebSocket;
-    resolve: (acknowledged: boolean) => void;
-    timer: number;
-  } | null>(null);
+  const leavingRef = useRef<PendingLeave | null>(null);
+  // The socket whose connection has delivered both WELCOME and its first
+  // STATE snapshot. A LEAVE sent before then can race room registration in
+  // the server's select loop and be dropped, so leave() waits until ready.
+  const readySocketRef = useRef<WebSocket | null>(null);
+
+  const sendLeaveFrame = useCallback((pending: PendingLeave) => {
+    if (pending.sent) return;
+    pending.sent = true;
+    try {
+      pending.socket.send(JSON.stringify({ type: ACTIONS.LEAVE }));
+    } catch {
+      window.clearTimeout(pending.timer);
+      if (leavingRef.current === pending) leavingRef.current = null;
+      pending.resolve(false);
+    }
+  }, []);
 
   useEffect(() => {
     onIDAssignedRef.current = onIDAssigned;
@@ -108,6 +127,7 @@ export const useBacklogRoyale = (
     // 3-second retry loop keeps running so a server that comes back is
     // still reachable; WELCOME clears the error.
     let welcomed = false;
+    let gotSnapshot = false;
 
     socket.onopen = () => {
       if (myGen !== genRef.current) return;
@@ -115,28 +135,46 @@ export const useBacklogRoyale = (
     };
 
     socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
       const pendingLeave = leavingRef.current;
-      if (
-        data.type === MESSAGE_TYPES.LEFT &&
-        pendingLeave &&
-        pendingLeave.socket === socket
-      ) {
+      const isLeaveSocket = pendingLeave?.socket === socket;
+      // Ignore stale-socket payloads before parsing unless this socket owns a
+      // pending leave whose handshake/LEFT acknowledgement still matters.
+      if (myGen !== genRef.current && !isLeaveSocket) return;
+      const data = JSON.parse(event.data);
+      if (data.type === MESSAGE_TYPES.LEFT && isLeaveSocket && pendingLeave) {
         window.clearTimeout(pendingLeave.timer);
         leavingRef.current = null;
         pendingLeave.resolve(true);
         return;
       }
-      if (myGen !== genRef.current) return;
+      // Track handshake progress even on a superseded (paused) socket so a
+      // pending leave can wait until the server has registered it before
+      // sending LEAVE without updating UI state for the old connection.
+      if (data.type === MESSAGE_TYPES.WELCOME) {
+        welcomed = true;
+      } else if (data.type === MESSAGE_TYPES.STATE) {
+        gotSnapshot = true;
+      }
+      if (myGen !== genRef.current) {
+        if (isLeaveSocket && pendingLeave && welcomed && gotSnapshot) {
+          sendLeaveFrame(pendingLeave);
+        }
+        return;
+      }
       if (data.type === MESSAGE_TYPES.STATE) {
         setState(data);
         setSnapshotGen(myGen);
       } else if (data.type === MESSAGE_TYPES.WELCOME) {
-        welcomed = true;
         handshakeFailures.current = 0;
         setConnectionFailure(null);
         setWelcomedGen(myGen);
         onIDAssignedRef.current?.(data.id);
+      }
+      if (welcomed && gotSnapshot) {
+        readySocketRef.current = socket;
+        if (isLeaveSocket && pendingLeave) {
+          sendLeaveFrame(pendingLeave);
+        }
       }
     };
 
@@ -149,6 +187,7 @@ export const useBacklogRoyale = (
         // proxy timeout or network drop), so removal was not confirmed.
         pendingLeave.resolve(false);
       }
+      if (readySocketRef.current === socket) readySocketRef.current = null;
       if (myGen !== genRef.current) return;
       setConnected(false);
       setConnectionGen(null);
@@ -168,7 +207,7 @@ export const useBacklogRoyale = (
     };
 
     ws.current = socket;
-  }, [roomID, userName, connectionKey]);
+  }, [roomID, userName, connectionKey, sendLeaveFrame]);
 
   useEffect(() => {
     connectRef.current = connect;
@@ -187,6 +226,7 @@ export const useBacklogRoyale = (
       if (leavingRef.current?.socket !== ws.current) {
         ws.current?.close();
       }
+      if (readySocketRef.current === ws.current) readySocketRef.current = null;
       ws.current = null;
       setConnected(false);
       setConnectionGen(null);
@@ -218,10 +258,12 @@ export const useBacklogRoyale = (
     ws.current.send(JSON.stringify({ type, ...payload }));
   };
 
-  // Ask the server to remove this participant explicitly. Resolves true once
-  // the server sends LEFT after processing the removal, or false when no open
-  // socket exists, the socket closes without LEFT, or the acknowledgement
-  // times out.
+  // Ask the server to remove this participant explicitly. If the socket is
+  // open but has not completed WELCOME + first STATE yet, wait for that before
+  // sending LEAVE so the request cannot beat room registration and be dropped.
+  // Resolves true once the server sends LEFT after processing the removal, or
+  // false when no open socket exists, the socket closes without LEFT, or the
+  // acknowledgement times out.
   const leave = useCallback(() => {
     const socket = ws.current;
     if (
@@ -239,16 +281,13 @@ export const useBacklogRoyale = (
         socket.close();
         pending.resolve(false);
       }, LEAVE_ACK_TIMEOUT_MS);
-      leavingRef.current = { socket, resolve, timer };
-      try {
-        socket.send(JSON.stringify({ type: ACTIONS.LEAVE }));
-      } catch {
-        window.clearTimeout(timer);
-        leavingRef.current = null;
-        resolve(false);
+      const pending: PendingLeave = { socket, resolve, timer, sent: false };
+      leavingRef.current = pending;
+      if (readySocketRef.current === socket) {
+        sendLeaveFrame(pending);
       }
     });
-  }, []);
+  }, [sendLeaveFrame]);
 
   return { state, connected, ready, connectionError, sendAction, leave };
 };

@@ -133,7 +133,7 @@ Client                          Server (Room goroutine)
   │── ws upgrade (room, name) ──►│  fresh connection, no prevId on the acknowledged path
 ```
 
-`LEAVE` is for deliberate departures (the tutorial pauses the live room connection with it). Only the explicit `LEFT` frame acknowledges removal: a socket close without `LEFT` (for example a proxy timeout or network drop) is treated as unconfirmed. If the leave cannot be sent or acknowledged — the socket is already down, closes without `LEFT`, or times out — the client falls back to sending its last server-assigned ID as `prevId` on the next connection. See [ADR 0020](../adr/0020-explicit-leave-action.md).
+`LEAVE` is for deliberate departures (the tutorial pauses the live room connection with it). The client sends it only once the connection is ready (waiting for `WELCOME` and the first `STATE` snapshot if the socket is open but mid-handshake) so it cannot arrive before the server has registered the participant. Only the explicit `LEFT` frame acknowledges removal: a socket close without `LEFT` (for example a proxy timeout or network drop) is treated as unconfirmed. If the leave cannot be sent or acknowledged — the socket is already down, closes without `LEFT`, or times out — the client falls back to sending its last server-assigned ID as `prevId` on the next connection. See [ADR 0020](../adr/0020-explicit-leave-action.md).
 
 ## Transport guarantees
 

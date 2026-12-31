@@ -38,6 +38,25 @@ vi.stubGlobal('WebSocket', MockWebSocket);
 
 const lastWsInstance = () => wsInstances[wsInstances.length - 1];
 
+const makeReady = async (socket: MockWebSocket, id = 'id-1') => {
+  await act(async () => {
+    socket.onmessage({
+      data: JSON.stringify({ type: MESSAGE_TYPES.WELCOME, id }),
+    });
+    socket.onmessage({
+      data: JSON.stringify({
+        type: MESSAGE_TYPES.STATE,
+        id: 'test-room',
+        instance: 'instance-a',
+        round: 0,
+        users: [],
+        reveal: false,
+        dealerId: '',
+      }),
+    });
+  });
+};
+
 beforeEach(() => {
   wsInstances.length = 0;
   vi.clearAllMocks();
@@ -459,6 +478,7 @@ test('leave sends LEAVE and resolves true on the LEFT acknowledgement without re
   });
 
   const socket = wsInstances[0];
+  await makeReady(socket);
   let acknowledged: boolean | undefined;
   const pendingLeave = result.current.leave().then((value) => {
     acknowledged = value;
@@ -503,6 +523,7 @@ test('leave resolves false when the socket closes without a LEFT acknowledgement
   });
 
   const socket = wsInstances[0];
+  await makeReady(socket);
   const pendingLeave = result.current.leave();
   rerender({ roomId: '', name: '' });
   expect(socket.closed).toBe(false);
@@ -536,6 +557,7 @@ test('leave resolves false and closes the socket when the server does not acknow
   });
 
   const socket = wsInstances[0];
+  await makeReady(socket);
   const pendingLeave = result.current.leave();
   rerender({ roomId: '', name: '' });
   expect(socket.closed).toBe(false);
@@ -547,6 +569,56 @@ test('leave resolves false and closes the socket when the server does not acknow
   expect(socket.closed).toBe(true);
 
   await act(async () => {
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  vi.useRealTimers();
+});
+
+test('leave waits for WELCOME and STATE before sending LEAVE on an unready socket', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  expect(result.current.ready).toBe(false);
+  let acknowledged: boolean | undefined;
+  const pendingLeave = result.current.leave().then((value) => {
+    acknowledged = value;
+  });
+  // The socket is open but room registration is not confirmed yet.
+  expect(socket.send).not.toHaveBeenCalled();
+
+  // Pausing still lets the pending leave own the socket instead of closing it
+  // client-side before the handshake can complete.
+  rerender({ roomId: '', name: '' });
+  expect(socket.closed).toBe(false);
+
+  // Even after the pause cleanup supersedes the socket, its WELCOME + STATE
+  // complete the handshake and release the queued LEAVE.
+  await makeReady(socket);
+  expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: 'LEAVE' }));
+
+  await act(async () => {
+    socket.onmessage({
+      data: JSON.stringify({ type: MESSAGE_TYPES.LEFT }),
+    });
+    await pendingLeave;
+  });
+  expect(acknowledged).toBe(true);
+
+  await act(async () => {
+    socket.close();
     vi.advanceTimersByTime(10000);
   });
   expect(wsInstances).toHaveLength(1);
