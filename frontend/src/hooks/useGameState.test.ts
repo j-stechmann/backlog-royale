@@ -133,6 +133,33 @@ test('pausing closes the room connection and resuming rejoins the room', () => {
   );
 });
 
+test('pausing after a form join but before WELCOME clears the join-time shared ID', () => {
+  window.history.replaceState({}, '', '/');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  localStorage.setItem('backlog_royale_id', 'shared-localstorage-id');
+  setServerState(makeState());
+  const { result } = renderHook(() => useGameState());
+
+  // Form join sets prevIdToEvict to the shared localStorage ID.
+  act(() => result.current.joinRoom('test-room', 'Alice'));
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    'shared-localstorage-id'
+  );
+
+  // Opening the tutorial before WELCOME must not forward that shared ID on resume.
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+});
+
 test('resuming evicts the previous welcomed server ID without using the shared localStorage ID', () => {
   window.history.replaceState({}, '', '/?room=test-room');
   localStorage.setItem('backlog_royale_name', 'Alice');

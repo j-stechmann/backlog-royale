@@ -73,9 +73,10 @@ export const useGameState = () => {
   }, [roundKey, userID]);
 
   const pauseRoom = useCallback(() => {
-    if (lastWelcomedIDRef.current) {
-      setPrevIdToEvict(lastWelcomedIDRef.current);
-    }
+    // Always overwrite: a join submitted before WELCOME may have left the
+    // shared localStorage ID in prevIdToEvict, which must not be forwarded
+    // when resuming (it could belong to another live tab).
+    setPrevIdToEvict(lastWelcomedIDRef.current);
     setRoomPaused(true);
   }, []);
   const resumeRoom = useCallback(() => setRoomPaused(false), []);
