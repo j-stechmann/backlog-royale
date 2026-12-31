@@ -7,6 +7,7 @@ import type { PracticeState } from './practiceRoom';
 export type TutorialFocusTarget =
   | 'cards'
   | 'reveal'
+  | 'reset'
   | 'dealer-toggle'
   | 'afk-toggle'
   | 'dealer-actions'
@@ -67,10 +68,14 @@ const afk = (id: string, name: string): User => ({
   hasVoted: false,
 });
 
-const fixture = (users: User[]): PracticeState => ({
+const fixture = (
+  users: User[],
+  overrides: Partial<PracticeState> = {}
+): PracticeState => ({
   users,
   reveal: false,
   round: 0,
+  ...overrides,
 });
 
 const playerYou = (vote?: string): User => player(YOU_ID, 'You', vote);
@@ -162,12 +167,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'reveal',
     chapter: 'Player',
-    title: 'Reveal and reset',
+    title: 'Reveal results',
     body: (
       <>
         <p>
-          Everyone has voted. Reveal the results and see how the round moves
-          on.
+          Everyone has voted. Reveal the results to see how the round moves on.
         </p>
       </>
     ),
@@ -186,6 +190,36 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       player('sam', 'Sam', '8'),
       player('morgan', 'Morgan', '13'),
     ]),
+  },
+  {
+    id: 'reset',
+    chapter: 'Player',
+    title: 'Start the next round',
+    body: (
+      <>
+        <p>
+          Once the team has discussed the result, clear the votes and start a
+          fresh round.
+        </p>
+      </>
+    ),
+    task: {
+      prompt: 'Click Next Round.',
+      feedback: 'Votes were cleared and a new round has started.',
+      isComplete: (state) => state.round > 0 && !state.reveal,
+    },
+    focus: 'reset',
+    roleToggles: [],
+    fixture: fixture(
+      [
+        playerYou('5'),
+        player('alex', 'Alex', '5'),
+        player('priya', 'Priya', '8'),
+        player('sam', 'Sam', '8'),
+        player('morgan', 'Morgan', '13'),
+      ],
+      { reveal: true }
+    ),
   },
 
   // ── Dealer: taking the seat, running rounds, managing AFK ──────────────

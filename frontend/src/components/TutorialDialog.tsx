@@ -248,7 +248,14 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const handlePracticeAction = (action: PracticeAction) => {
     setPractice((current) => {
       let nextPractice = practiceReducer(current, action);
-      if (action.type === 'RESET' && nextPractice !== current) {
+      // Fixtures that start revealed describe a finished round: after RESET
+      // the next round should start with cleared votes instead of re-seeding
+      // the previous round's votes.
+      if (
+        action.type === 'RESET' &&
+        nextPractice !== current &&
+        !step.fixture.reveal
+      ) {
         nextPractice = reseedFixtureVotes(nextPractice, step.fixture);
       }
       return nextPractice;

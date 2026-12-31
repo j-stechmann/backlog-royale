@@ -16,6 +16,8 @@ interface PlayerListProps {
   revealDealerActions?: boolean;
   /** Tutorial-only cue on the Reveal Results button. */
   revealFocus?: FocusState;
+  /** Tutorial-only cue on the Next Round button. */
+  resetFocus?: FocusState;
   /** Tutorial-only cue on the dealer's per-row AFK controls. */
   dealerActionFocus?: boolean;
   disabled?: boolean;
@@ -32,6 +34,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   canManageRound,
   revealDealerActions = false,
   revealFocus,
+  resetFocus,
   dealerActionFocus = false,
   disabled = false,
   onReveal,
@@ -41,6 +44,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   const players = users.filter((u) => u.role === ROLES.PLAYER);
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
   const revealFocusClass = focusStateClasses(revealFocus);
+  const resetFocusClass = focusStateClasses(resetFocus);
 
   return (
     <section
@@ -59,7 +63,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
           <button
             onClick={onReset}
             disabled={disabled}
-            className="w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`w-full sm:w-auto sm:flex-1 flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl hover:bg-accent-strong transition-all text-sm font-bold active:scale-95 shadow-lg shadow-accent/20 dark:shadow-black/30 disabled:opacity-50 disabled:cursor-not-allowed ${resetFocusClass}`}
           >
             <RotateCcw size={18} /> Next Round
           </button>

@@ -28,7 +28,7 @@ describe('TutorialDialog', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'How to play' });
     expect(within(dialog).getByRole('heading', { name: 'Welcome to the table' })).toBeDefined();
-    expect(within(dialog).getByText('Step 1 of 9')).toBeDefined();
+    expect(within(dialog).getByText('Step 1 of 10')).toBeDefined();
     expect(within(dialog).getByRole('button', { name: 'Back' })).toHaveProperty('disabled', true);
     // The dialog description is announced with the Player block, so it must
     // not introduce dealer or AFK concepts before the Dealer block.
@@ -114,7 +114,7 @@ describe('TutorialDialog', () => {
     renderTutorial();
     goToStep(2);
 
-    expect(tourGuide().getByRole('heading', { name: 'Reveal and reset' })).toBeDefined();
+    expect(tourGuide().getByRole('heading', { name: 'Reveal results' })).toBeDefined();
     const reveal = practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' });
     expect(reveal.className).toContain('tutorial-attention');
     // The cue is on the Reveal button itself, not the whole player list.
@@ -139,6 +139,31 @@ describe('TutorialDialog', () => {
     expect(screen.queryByText('Worth knowing:')).toBeNull();
   });
 
+  it('clears the votes and starts a new round from the Next Round control', () => {
+    renderTutorial();
+    goToStep(3);
+
+    expect(tourGuide().getByRole('heading', { name: 'Start the next round' })).toBeDefined();
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+    expect(screen.getByText('Click Next Round.')).toBeDefined();
+    const nextRound = practiceTable().getByRole('button', { name: 'Next Round' });
+    expect(nextRound.className).toContain('tutorial-attention');
+    expect(screen.queryByText('Task complete')).toBeNull();
+
+    fireEvent.click(nextRound);
+
+    expect(screen.getByText('Task complete')).toBeDefined();
+    expect(screen.getByText('Votes were cleared and a new round has started.')).toBeDefined();
+    expect(practiceTable().getByRole('heading', { name: 'Cast your vote' })).toBeDefined();
+    expect(practiceTable().queryAllByRole('img', { name: 'Voted' })).toHaveLength(0);
+    expect(
+      practiceTable().getByRole('button', { name: 'Reveal Results (0/5)' })
+    ).toHaveProperty('disabled', true);
+    expect(
+      practiceTable().getByRole('button', { name: 'Next Round' }).className
+    ).toContain('outline-ok');
+  });
+
   it('re-seeds fixture votes so Next Round cannot dead-end the reveal lessons', () => {
     renderTutorial();
     goToStep(2);
@@ -156,7 +181,7 @@ describe('TutorialDialog', () => {
     // Results is immediately available again.
     cleanup();
     renderTutorial();
-    goToStep(4);
+    goToStep(5);
     fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
     const dealerReveal = practiceTable().getByRole('button', {
       name: 'Reveal Results (4/4)',
@@ -168,7 +193,7 @@ describe('TutorialDialog', () => {
 
   it('re-seeds a demoted fictional dealer after Next Round so Become the dealer cannot dead-end', () => {
     renderTutorial();
-    goToStep(3);
+    goToStep(4);
 
     // Taking the seat demotes Morgan to a player who has not voted yet.
     fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
@@ -187,7 +212,7 @@ describe('TutorialDialog', () => {
     // Stepping down and starting a new round also leaves every player voted.
     cleanup();
     renderTutorial();
-    goToStep(3);
+    goToStep(4);
     fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Dealer' }));
     expect(
@@ -204,7 +229,7 @@ describe('TutorialDialog', () => {
 
   it('takes over the dealer seat from the header before running any dealer round', () => {
     renderTutorial();
-    goToStep(3);
+    goToStep(4);
 
     expect(tourGuide().getByRole('heading', { name: 'Become the dealer' })).toBeDefined();
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
@@ -254,7 +279,7 @@ describe('TutorialDialog', () => {
 
   it('reveals and resets as dealer, returning the task to Your turn after the round is cleared', () => {
     renderTutorial();
-    goToStep(4);
+    goToStep(5);
 
     expect(tourGuide().getByRole('heading', { name: 'Run a round as dealer' })).toBeDefined();
     fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (4/4)' }));
@@ -284,7 +309,7 @@ describe('TutorialDialog', () => {
 
   it('pins the dealer coffee controls only for the active Dealer and AFK lesson', () => {
     renderTutorial();
-    goToStep(4);
+    goToStep(5);
 
     // Other dealer lessons keep the real game's hover/focus/touch reveal.
     const runRoundCoffee = practiceTable().getByRole('button', { name: 'Send Alex AFK' });
@@ -305,7 +330,7 @@ describe('TutorialDialog', () => {
 
   it('locks role toggles that would remove the dealer AFK lesson target', () => {
     renderTutorial();
-    goToStep(5);
+    goToStep(6);
 
     const goAfk = screen.getByRole('button', { name: 'Go AFK' });
     const dealer = screen.getByRole('button', { name: 'Dealer' });
@@ -325,7 +350,7 @@ describe('TutorialDialog', () => {
 
   it('lets the dealer send a player AFK with the pinned coffee control and never bring them back', () => {
     renderTutorial();
-    goToStep(5);
+    goToStep(6);
 
     // Each eligible coffee control pulses individually; the row and list do not.
     expect(
@@ -350,7 +375,7 @@ describe('TutorialDialog', () => {
 
   it('goes AFK from the header and returns through the real AFK panel, returning the task to Your turn', () => {
     renderTutorial();
-    goToStep(6);
+    goToStep(7);
 
     expect(tourGuide().getByRole('heading', { name: 'Go AFK' })).toBeDefined();
     expect(tourGuide().getByText('You may go AFK at any point.')).toBeDefined();
@@ -386,7 +411,7 @@ describe('TutorialDialog', () => {
 
   it('teaches returning from AFK as its own step', () => {
     renderTutorial();
-    goToStep(7);
+    goToStep(8);
 
     expect(tourGuide().getByRole('heading', { name: 'Return to the game' })).toBeDefined();
     expect(screen.getByText('Click Return to Game.')).toBeDefined();
@@ -409,7 +434,7 @@ describe('TutorialDialog', () => {
 
   it('finishes on the recap, resetting the practice table on request', async () => {
     const { onClose } = renderTutorial();
-    goToStep(8);
+    goToStep(9);
 
     expect(tourGuide().getByRole('heading', { name: 'You’re ready to play' })).toBeDefined();
     expect(
@@ -504,7 +529,7 @@ describe('TutorialDialog', () => {
       )
     ).toBeDefined();
     expect(within(guide).getByRole('button', { name: 'Reset' })).toBeDefined();
-    expect(within(footer).getByText('Step 1 of 9')).toBeDefined();
+    expect(within(footer).getByText('Step 1 of 10')).toBeDefined();
     const back = within(footer).getByRole('button', { name: 'Back' });
     const next = within(footer).getByRole('button', { name: 'Next' });
     expect(back).toBeDefined();
@@ -541,7 +566,7 @@ describe('TutorialDialog', () => {
     });
     try {
       renderTutorial();
-      goToStep(3);
+      goToStep(4);
       const footer = screen.getByTestId('tutorial-footer-scroll');
       const task = within(footer).getByRole('status');
       Object.defineProperty(footer, 'scrollHeight', { configurable: true, value: 600 });
@@ -593,7 +618,7 @@ describe('TutorialDialog', () => {
 
   it('returns the practice scroll area to the top when the next step has no target inside it', async () => {
     renderTutorial();
-    goToStep(5);
+    goToStep(6);
     const scroll = screen.getByTestId('tutorial-body-scroll');
     const scrollTo = vi.fn(function (this: HTMLElement, options?: ScrollToOptions) {
       if (options && typeof options.top === 'number') this.scrollTop = options.top;
@@ -655,7 +680,7 @@ describe('TutorialDialog', () => {
       Object.defineProperty(window, 'innerWidth', { value: 320, configurable: true });
       Object.defineProperty(window, 'innerHeight', { value: 440, configurable: true });
       renderTutorial();
-      goToStep(3);
+      goToStep(4);
       expect(screen.queryByRole('alert')).toBeNull();
 
       fireEvent.click(screen.getByRole('button', { name: 'Become Dealer' }));
@@ -707,7 +732,7 @@ describe('TutorialDialog', () => {
 
   it('reuses the real mobile menu for role controls and skipping the tour', async () => {
     const { onClose } = renderTutorial();
-    goToStep(6);
+    goToStep(7);
 
     // Lesson cues on a header role control pulse the menu trigger too, since
     // the actual controls live inside the shared drawer on narrow screens.
@@ -741,7 +766,7 @@ describe('TutorialDialog', () => {
     cleanup();
 
     const second = renderTutorial(true);
-    goToStep(8);
+    goToStep(9);
     const finish = screen.getByRole('button', { name: 'Finish and return to room' });
     // The long return label wraps onto its own full-width row on narrow
     // screens and never wraps inside the fixed-height button.

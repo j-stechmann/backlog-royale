@@ -63,6 +63,9 @@ export const TutorialPractice: React.FC<TutorialPracticeProps> = ({
         revealFocus={
           focusTarget === 'reveal' ? (completed ? 'complete' : 'active') : undefined
         }
+        resetFocus={
+          focusTarget === 'reset' ? (completed ? 'complete' : 'active') : undefined
+        }
         dealerActionFocus={focusTarget === 'dealer-actions' && focusActive}
         onReveal={() => onAction({ type: 'REVEAL' })}
         onReset={() => onAction({ type: 'RESET' })}

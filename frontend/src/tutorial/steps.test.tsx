@@ -29,6 +29,7 @@ describe('TUTORIAL_STEPS', () => {
       'Player',
       'Player',
       'Player',
+      'Player',
       'Dealer',
       'Dealer',
       'Dealer',
@@ -60,12 +61,25 @@ describe('TUTORIAL_STEPS', () => {
     expect(stepCopy(firstDealerStep!)).not.toContain('Morgan');
   });
 
-  it('teaches taking the dealer seat before using dealer powers, and leaving AFK before returning', () => {
+  it('teaches revealing and resetting before dealer powers, and leaving AFK before returning', () => {
     const ids = TUTORIAL_STEPS.map((step) => step.id);
+    expect(ids.indexOf('reveal')).toBeLessThan(ids.indexOf('reset'));
+    expect(ids.indexOf('reset')).toBeLessThan(ids.indexOf('become-dealer'));
     expect(ids.indexOf('become-dealer')).toBeLessThan(ids.indexOf('run-round'));
     expect(ids.indexOf('run-round')).toBeLessThan(ids.indexOf('dealer-afk'));
     expect(ids.indexOf('dealer-afk')).toBeLessThan(ids.indexOf('afk'));
     expect(ids.indexOf('afk')).toBeLessThan(ids.indexOf('return'));
+  });
+
+  it('completes the reset lesson after starting a new round', () => {
+    const step = TUTORIAL_STEPS.find((candidate) => candidate.id === 'reset')!;
+    expect(step.fixture.reveal).toBe(true);
+    expect(step.task?.isComplete(step.fixture)).toBe(false);
+    const reset = practiceReducer(step.fixture, { type: 'RESET' });
+    expect(reset.reveal).toBe(false);
+    expect(reset.round).toBe(1);
+    expect(reset.users.every((user) => !user.hasVoted && !user.vote)).toBe(true);
+    expect(step.task?.isComplete(reset)).toBe(true);
   });
 
   it('does not count the dealer-afk fixture AFK participant as task completion', () => {
@@ -93,6 +107,7 @@ describe('TUTORIAL_STEPS', () => {
       welcome: [],
       vote: [],
       reveal: [],
+      reset: [],
       'become-dealer': ['dealer'],
       'run-round': [],
       'dealer-afk': [],
