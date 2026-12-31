@@ -107,7 +107,7 @@ export const UserStatus: React.FC<UserStatusProps> = ({
           } [@media(hover:none)]:static [@media(hover:none)]:order-last [@media(hover:none)]:h-10 [@media(hover:none)]:w-10 [@media(hover:none)]:shrink-0 [@media(any-pointer:coarse)]:static [@media(any-pointer:coarse)]:order-last [@media(any-pointer:coarse)]:h-10 [@media(any-pointer:coarse)]:w-10 [@media(any-pointer:coarse)]:shrink-0 ${
             actionFocus ? 'tutorial-attention' : ''
           }`}
-          title="Toggle AFK"
+          title={dealerActionLabel ?? 'Toggle AFK'}
           aria-label={dealerActionLabel}
         >
           <Coffee size={20} />

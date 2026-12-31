@@ -36,6 +36,7 @@ describe('UserStatus', () => {
       />
     );
     const action = screen.getByRole('button', { name: 'Send Alex AFK' });
+    expect(action.getAttribute('title')).toBe('Send Alex AFK');
     expect(action.className).toContain('group-hover/status:opacity-100');
     expect(action.className).toContain('focus-visible:opacity-100');
     expect(action.className).toContain('[@media(hover:none)]:opacity-100');

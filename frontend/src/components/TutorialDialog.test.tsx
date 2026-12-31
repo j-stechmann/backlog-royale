@@ -497,6 +497,18 @@ describe('TutorialDialog', () => {
     expect(practiceTable().getAllByRole('img', { name: 'Voted' })).toHaveLength(4);
   });
 
+  it('keeps focus on the guide heading when Reset changes the practice view', () => {
+    renderTutorial();
+    goToStep(2);
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Reveal Results (5/5)' }));
+    expect(practiceTable().getByRole('heading', { name: 'Voting Summary' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    const guideHeading = tourGuide().getByRole('heading', { name: 'Reveal results' });
+    expect(document.activeElement).toBe(guideHeading);
+  });
+
   it('dismisses the card-guide tooltip without closing the tour', async () => {
     const { onClose } = renderTutorial();
     goToStep(1);

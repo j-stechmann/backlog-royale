@@ -76,6 +76,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const lastFooterResetRef = useRef(0);
   const lastScrollStepRef = useRef<number | null>(null);
   const lastScrollResetRef = useRef(0);
+  const focusedResetRef = useRef(0);
   const isDesktop = useIsDesktop();
   const [viewportTooSmall, setViewportTooSmall] = useState(isViewportTooSmall);
 
@@ -271,10 +272,17 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     });
   };
 
+  // Run after commit so VotingPanel's own view-change focus effect cannot
+  // steal focus from the guide heading when Reset changes the practice view.
+  useEffect(() => {
+    if (focusedResetRef.current === resetCount) return;
+    focusedResetRef.current = resetCount;
+    headingRef.current?.focus();
+  }, [resetCount]);
+
   const resetPractice = () => {
     setPractice(step.fixture);
     setResetCount((count) => count + 1);
-    headingRef.current?.focus();
   };
 
   // On desktop the guide is a side card beside the practice table. Below the

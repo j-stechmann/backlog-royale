@@ -120,7 +120,7 @@ describe('PlayerList', () => {
     expect(onReveal).not.toHaveBeenCalled();
     expect(onReset).not.toHaveBeenCalled();
 
-    const afkButtons = screen.getAllByTitle('Toggle AFK');
+    const afkButtons = screen.getAllByRole('button', { name: /^Send .+ AFK$/ });
     expect(afkButtons.length).toBeGreaterThan(0);
     for (const button of afkButtons) {
       expect(button.hasAttribute('disabled')).toBe(true);
