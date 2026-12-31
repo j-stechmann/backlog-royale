@@ -8,6 +8,7 @@ import {
   hasDealer,
   practiceReducer,
   reseedFixtureVotes,
+  restoreFixtureAfkPlayers,
   YOU_ID,
 } from './practiceRoom';
 import type { PracticeState } from './practiceRoom';
@@ -166,6 +167,43 @@ describe('practiceReducer', () => {
     expect(reseeded.users.find((user) => user.id === 'morgan')).toMatchObject({
       role: ROLES.DEALER,
       hasVoted: false,
+    });
+  });
+
+  it('returns players sent AFK to the game on reset unless they are AFK in the fixture', () => {
+    const fixture = state([
+      dealer(YOU_ID, 'You'),
+      player('alex', 'Alex', '5'),
+      player('priya', 'Priya', '8'),
+      afk('morgan', 'Morgan'),
+    ]);
+    const sentAfk = state([
+      dealer(YOU_ID, 'You'),
+      afk('alex', 'Alex'),
+      afk('priya', 'Priya'),
+      afk('morgan', 'Morgan'),
+    ]);
+    const restored = restoreFixtureAfkPlayers(sentAfk, fixture);
+    expect(restored.users.find((user) => user.id === 'alex')).toMatchObject({
+      role: ROLES.PLAYER,
+      hasVoted: false,
+      vote: undefined,
+    });
+    expect(restored.users.find((user) => user.id === 'priya')?.role).toBe(
+      ROLES.PLAYER
+    );
+    // A fixture AFK participant (Morgan in the Dealer and AFK lesson) stays AFK.
+    expect(restored.users.find((user) => user.id === 'morgan')?.role).toBe(
+      ROLES.AFK
+    );
+    // Deliberate non-AFK role changes are preserved.
+    expect(getSelf(restored)?.role).toBe(ROLES.DEALER);
+
+    const reseeded = reseedFixtureVotes(restored, fixture);
+    expect(reseeded.users.find((user) => user.id === 'alex')).toMatchObject({
+      role: ROLES.PLAYER,
+      hasVoted: true,
+      vote: '5',
     });
   });
 

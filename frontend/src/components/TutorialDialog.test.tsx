@@ -191,6 +191,29 @@ describe('TutorialDialog', () => {
     expect(screen.getByText('Task complete')).toBeDefined();
   });
 
+  it('returns fictional players sent AFK when Next Round starts a new round, so a dealer reveal cannot dead-end', () => {
+    renderTutorial();
+    goToStep(5);
+
+    for (const name of ['Alex', 'Priya', 'Sam', 'Morgan']) {
+      fireEvent.click(practiceTable().getByRole('button', { name: `Send ${name} AFK` }));
+    }
+    expect(
+      practiceTable().getByRole('button', { name: 'Reveal Results (0/0)' })
+    ).toHaveProperty('disabled', true);
+    expect(screen.getByText('Click Reveal Results.')).toBeDefined();
+
+    fireEvent.click(practiceTable().getByRole('button', { name: 'Next Round' }));
+
+    const reveal = practiceTable().getByRole('button', {
+      name: 'Reveal Results (4/4)',
+    });
+    expect(reveal).toHaveProperty('disabled', false);
+    expect(reveal.className).toContain('tutorial-attention');
+    expect(screen.getByText('Click Reveal Results.')).toBeDefined();
+    expect(screen.queryByText('Task complete')).toBeNull();
+  });
+
   it('re-seeds a demoted fictional dealer after Next Round so Become the dealer cannot dead-end', () => {
     renderTutorial();
     goToStep(4);
@@ -728,6 +751,38 @@ describe('TutorialDialog', () => {
     next.focus();
     act(() => listener?.({ matches: true }));
     expect(document.activeElement).toBe(next);
+  });
+
+  it('restores focus to the guide heading when the dialog container holds focus after a warning is dismissed', async () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    try {
+      renderTutorial();
+      const heading = await screen.findByRole('heading', {
+        name: 'Welcome to the table',
+      });
+      await waitFor(() => expect(document.activeElement).toBe(heading));
+
+      Object.defineProperty(window, 'innerHeight', { value: 360, configurable: true });
+      fireEvent(window, new Event('resize'));
+      expect(screen.getByRole('heading', { name: 'View too small' })).toBeDefined();
+
+      // Simulate Radix FocusScope moving focus to Dialog.Content while the
+      // focused heading is unmounted during the layout swap.
+      const dialog = screen.getByRole('dialog', { name: 'How to play' });
+      dialog.focus();
+      expect(document.activeElement).toBe(dialog);
+
+      Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+      fireEvent(window, new Event('resize'));
+      const restoredHeading = await screen.findByRole('heading', {
+        name: 'Welcome to the table',
+      });
+      await waitFor(() => expect(document.activeElement).toBe(restoredHeading));
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true });
+      Object.defineProperty(window, 'innerHeight', { value: originalHeight, configurable: true });
+    }
   });
 
   it('reuses the real mobile menu for role controls and skipping the tour', async () => {

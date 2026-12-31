@@ -21,6 +21,27 @@ export type PracticeAction =
 export const getSelf = (state: PracticeState): User | undefined =>
   state.users.find((user) => user.id === YOU_ID);
 
+// Fictional players cannot return from AFK themselves, so a reset brings
+// back anyone the learner sent AFK unless they are AFK in the step fixture
+// (for example Morgan in the Dealer and AFK lesson). Returning from AFK always
+// makes the participant a player on the live server, so this keeps the
+// one-dealer invariant and preserves deliberate dealer/player role changes.
+export const restoreFixtureAfkPlayers = (
+  state: PracticeState,
+  fixture: PracticeState
+): PracticeState => {
+  const seedById = new Map(fixture.users.map((user) => [user.id, user]));
+  let changed = false;
+  const users = state.users.map((user) => {
+    if (user.role !== ROLES.AFK) return user;
+    const seed = seedById.get(user.id);
+    if (!seed || seed.role === ROLES.AFK) return user;
+    changed = true;
+    return { ...clearVote(user), role: ROLES.PLAYER };
+  });
+  return changed ? { ...state, users } : state;
+};
+
 // Fictional players cannot act on their own, so a practice-table reset would
 // leave reveal tasks waiting for votes they can never cast. Re-seed the
 // fixture's votes after a reset so the scenario stays completable, while

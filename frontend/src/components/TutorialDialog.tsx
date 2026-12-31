@@ -18,6 +18,7 @@ import {
   getSelf,
   practiceReducer,
   reseedFixtureVotes,
+  restoreFixtureAfkPlayers,
 } from '../tutorial/practiceRoom';
 import type {
   PracticeAction,
@@ -67,6 +68,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   const [resetCount, setResetCount] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const warningHeadingRef = useRef<HTMLHeadingElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const footerScrollRef = useRef<HTMLDivElement>(null);
   const taskRef = useRef<HTMLDivElement>(null);
@@ -91,12 +93,16 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
     }
     // The guide heading is a different DOM node on desktop and mobile, so a
     // breakpoint change while it (or the Reset button) is focused would
-    // otherwise drop focus to the document body. Restore focus to the new
-    // heading only when focus was actually lost; controls that survive the
-    // layout swap (e.g. Next) keep their focus.
+    // otherwise drop focus. Radix FocusScope's MutationObserver can move it to
+    // the dialog container before this passive effect runs, so treat that
+    // container as lost focus too. Controls that survive the layout swap
+    // (e.g. Next) keep their focus.
     const active = document.activeElement;
     const focusLost =
-      !active || active === document.body || active === document.documentElement;
+      !active ||
+      active === document.body ||
+      active === document.documentElement ||
+      active === contentRef.current;
     if (focusLost) {
       headingRef.current?.focus();
     }
@@ -256,7 +262,10 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
         nextPractice !== current &&
         !step.fixture.reveal
       ) {
-        nextPractice = reseedFixtureVotes(nextPractice, step.fixture);
+        nextPractice = reseedFixtureVotes(
+          restoreFixtureAfkPlayers(nextPractice, step.fixture),
+          step.fixture
+        );
       }
       return nextPractice;
     });
@@ -334,6 +343,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
         <Dialog.Content
+          ref={contentRef}
           className="fixed inset-0 z-50 flex flex-col bg-base text-content pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] focus:outline-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
