@@ -148,6 +148,34 @@ describe('PlayerList', () => {
     expect(onToggleAFK).toHaveBeenCalledWith('2');
   });
 
+  it('moves keyboard focus to the player row when the AFK action unmounts the button', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <PlayerList
+        {...baseProps}
+        users={votedPlayers}
+        isDealer={true}
+        canManageRound={true}
+        revealDealerActions={true}
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const sendBobAfk = screen.getByRole('button', { name: 'Send Bob AFK' });
+    const bobRow = screen.getByTestId('player-row-2');
+    sendBobAfk.focus();
+    // Keyboard activation produces a click with detail 0.
+    fireEvent.click(sendBobAfk);
+    expect(onToggleAFK).toHaveBeenCalledWith('2');
+    expect(document.activeElement).toBe(bobRow);
+
+    // Pointer activation leaves focus on the control instead of moving it to the row.
+    sendBobAfk.focus();
+    fireEvent.click(sendBobAfk, { detail: 1 });
+    expect(document.activeElement).toBe(sendBobAfk);
+    expect(document.activeElement).not.toBe(bobRow);
+  });
+
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {
     const onReveal = vi.fn();
     const onReset = vi.fn();

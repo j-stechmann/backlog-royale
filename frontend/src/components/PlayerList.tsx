@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Eye, RotateCcw } from 'lucide-react';
 import { UserStatus } from './UserStatus';
 import type { User } from '../hooks/useBacklogRoyale';
@@ -45,6 +45,16 @@ export const PlayerList: React.FC<PlayerListProps> = ({
   const votedPlayersCount = players.filter((u) => u.hasVoted).length;
   const revealFocusClass = focusStateClasses(revealFocus);
   const resetFocusClass = focusStateClasses(resetFocus);
+  const rowRefs = useRef(new Map<string, HTMLDivElement>());
+
+  const handleToggleAFK = (userId: string, keyboardActivated?: boolean) => {
+    if (keyboardActivated) {
+      // The per-row AFK button unmounts once the player goes AFK; move focus
+      // to the surviving row first so keyboard users keep their place.
+      rowRefs.current.get(userId)?.focus({ preventScroll: true });
+    }
+    onToggleAFK(userId);
+  };
 
   return (
     <section
@@ -71,7 +81,16 @@ export const PlayerList: React.FC<PlayerListProps> = ({
       )}
       <div className="divide-y divide-line">
         {users.map((user) => (
-          <div key={user.id} className="p-4 flex justify-between items-center group">
+          <div
+            key={user.id}
+            ref={(node) => {
+              if (node) rowRefs.current.set(user.id, node);
+              else rowRefs.current.delete(user.id);
+            }}
+            tabIndex={-1}
+            data-testid={`player-row-${user.id}`}
+            className="p-4 flex justify-between items-center group focus:outline-2 focus:outline-offset-[-2px] focus:outline-accent-text"
+          >
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${
@@ -104,7 +123,9 @@ export const PlayerList: React.FC<PlayerListProps> = ({
               actionFocus={dealerActionFocus}
               dealerActionLabel={`Send ${user.name} AFK`}
               disabled={disabled}
-              onToggleAFK={() => onToggleAFK(user.id)}
+              onToggleAFK={(keyboardActivated) =>
+                handleToggleAFK(user.id, keyboardActivated)
+              }
             />
           </div>
         ))}

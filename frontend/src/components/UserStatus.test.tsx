@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { UserStatus } from './UserStatus';
 import { ROLES } from '../constants';
 
@@ -61,6 +61,24 @@ describe('UserStatus', () => {
     expect(
       screen.getByRole('button', { name: 'Send Alex AFK' }).className
     ).toContain('opacity-100');
+  });
+
+  it('reports whether the dealer AFK action was activated from the keyboard', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <UserStatus
+        {...baseProps}
+        isDealerAction={true}
+        dealerActionLabel="Send Alex AFK"
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Send Alex AFK' });
+    fireEvent.click(action);
+    expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+    fireEvent.click(action, { detail: 1 });
+    expect(onToggleAFK).toHaveBeenLastCalledWith(false);
   });
 
   it('shows the revealed vote card once results are revealed', () => {

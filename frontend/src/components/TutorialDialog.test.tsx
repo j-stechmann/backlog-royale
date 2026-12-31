@@ -386,10 +386,15 @@ describe('TutorialDialog', () => {
       screen.getByRole('region', { name: 'Players' }).className
     ).not.toContain('tutorial-attention');
 
-    fireEvent.click(practiceTable().getByRole('button', { name: 'Send Alex AFK' }));
+    const sendAlexAfk = practiceTable().getByRole('button', { name: 'Send Alex AFK' });
+    sendAlexAfk.focus();
+    fireEvent.click(sendAlexAfk);
     expect(screen.getByText('Task complete')).toBeDefined();
     expect(practiceTable().getAllByText('AFK')).toHaveLength(2);
     expect(practiceTable().queryByRole('button', { name: 'Send Alex AFK' })).toBeNull();
+    // Keyboard focus stays on the surviving player row instead of dropping to
+    // the dialog container when the coffee control unmounts.
+    expect(document.activeElement).toBe(practiceTable().getByTestId('player-row-alex'));
     // The pulse stops on the remaining controls once the task is complete.
     expect(
       practiceTable().getByRole('button', { name: 'Send Priya AFK' }).className

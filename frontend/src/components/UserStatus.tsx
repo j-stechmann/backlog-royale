@@ -19,7 +19,8 @@ interface UserStatusProps {
   /** Accessible name for the dealer action, e.g. "Send Alex AFK". */
   dealerActionLabel?: string;
   disabled?: boolean;
-  onToggleAFK: () => void;
+  /** Passes true for keyboard activation so the caller can keep focus on the row. */
+  onToggleAFK: (keyboardActivated?: boolean) => void;
 }
 
 export const UserStatus: React.FC<UserStatusProps> = ({
@@ -98,7 +99,7 @@ export const UserStatus: React.FC<UserStatusProps> = ({
           disabled={disabled}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleAFK();
+            onToggleAFK(e.detail === 0);
           }}
           className={`absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${
             showDealerAction
