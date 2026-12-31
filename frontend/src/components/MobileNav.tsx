@@ -136,7 +136,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             </Dialog.Close>
           </div>
           <Dialog.Description className="sr-only">
-            Room controls and settings
+            {tour ? 'Tour controls and settings' : 'Room controls and settings'}
           </Dialog.Description>
 
           <div className="flex-1 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-5">

@@ -89,7 +89,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
             }}
             tabIndex={-1}
             data-testid={`player-row-${user.id}`}
-            className="p-4 flex justify-between items-center group focus:outline-2 focus:outline-offset-[-2px] focus:outline-accent-text"
+            className="p-4 flex justify-between items-center group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-text"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div
