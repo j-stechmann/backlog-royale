@@ -114,21 +114,34 @@ describe('UserStatus', () => {
       fireEvent.click(action, { detail: 1 });
       expect(onToggleAFK).toHaveBeenLastCalledWith(true);
 
-      // A pointer press released outside the button produces no click; the
-      // deferred reset clears the modality before the next assistive click.
+      // A pointer press released outside the button produces no click and
+      // clears the modality before the next assistive click.
       fireEvent.pointerDown(action);
       fireEvent.pointerUp(window);
-      vi.runAllTimers();
       fireEvent.click(action, { detail: 1 });
       expect(onToggleAFK).toHaveBeenLastCalledWith(true);
 
-      // A normal pointer press/click sequence still consumes the pointer
-      // modality synchronously before the deferred reset runs.
+      // A touch tap can dispatch its click in a later task than pointerup;
+      // the pointer modality survives that delay.
       fireEvent.pointerDown(action);
-      fireEvent.pointerUp(window);
+      fireEvent.pointerUp(action);
+      vi.advanceTimersByTime(400);
       fireEvent.click(action, { detail: 0 });
       expect(onToggleAFK).toHaveBeenLastCalledWith(false);
-      vi.runAllTimers();
+
+      // A long press still counts as pointer activation even when the press
+      // itself outlasts the click-delay window.
+      fireEvent.pointerDown(action);
+      vi.advanceTimersByTime(5000);
+      fireEvent.pointerUp(action);
+      fireEvent.click(action, { detail: 0 });
+      expect(onToggleAFK).toHaveBeenLastCalledWith(false);
+
+      // A click that never arrives expires after the TTL so a later assistive
+      // activation is not treated as a pointer press.
+      fireEvent.pointerDown(action);
+      fireEvent.pointerUp(action);
+      vi.advanceTimersByTime(2000);
       fireEvent.click(action, { detail: 1 });
       expect(onToggleAFK).toHaveBeenLastCalledWith(true);
     } finally {

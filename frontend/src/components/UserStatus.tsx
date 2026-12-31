@@ -6,6 +6,10 @@ import type { Role } from '../constants';
 import { CardBack } from './CardBack';
 import { CardFront } from './CardFront';
 
+// Touch browsers can dispatch the synthesized click noticeably after
+// pointerup; keep the pointer modality alive long enough for that click.
+const POINTER_CLICK_TTL_MS = 1000;
+
 interface UserStatusProps {
   role: Role;
   hasVoted: boolean;
@@ -88,17 +92,14 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   // Track the last interaction modality rather than relying on click `detail`,
   // which assistive-tech or synthetic activations do not guarantee. A pointer
   // press marks the upcoming click as pointer-driven; any keyboard press (or
-  // a click without a preceding pointer press) keeps focus management on.
-  const pointerActivatedRef = useRef(false);
-  const pointerResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // a click without a recent pointer press) keeps focus management on.
+  // A touch tap can dispatch its synthesized click in a later task than
+  // pointerup, so the pointer flag is not cleared on a 0ms timer; it is kept
+  // until the click arrives (measured from release, so a long press still
+  // counts), cleared immediately if the pointer is released outside the
+  // button, and expires after a short window as a fallback.
+  const pointerActivatedAtRef = useRef<number | null>(null);
   const removePointerReleaseListenersRef = useRef<(() => void) | null>(null);
-
-  const clearPointerReset = () => {
-    if (pointerResetTimeoutRef.current !== null) {
-      clearTimeout(pointerResetTimeoutRef.current);
-      pointerResetTimeoutRef.current = null;
-    }
-  };
 
   const clearPointerReleaseListeners = () => {
     removePointerReleaseListenersRef.current?.();
@@ -106,30 +107,20 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   };
 
   const resetPointerModality = () => {
-    clearPointerReset();
     clearPointerReleaseListeners();
-    pointerActivatedRef.current = false;
+    pointerActivatedAtRef.current = null;
   };
 
-  // pointerup can land outside the button when the pointer is dragged off
-  // before release, so listen on window. The click that follows pointerup (if
-  // any) fires before the macrotask, letting it consume the pointer modality;
-  // a press that never produces a click is cleared afterwards.
-  const schedulePointerReset = () => {
-    clearPointerReleaseListeners();
-    clearPointerReset();
-    pointerResetTimeoutRef.current = setTimeout(() => {
-      pointerActivatedRef.current = false;
-      pointerResetTimeoutRef.current = null;
-    }, 0);
+  const wasPointerActivated = () => {
+    const activatedAt = pointerActivatedAtRef.current;
+    return (
+      activatedAt !== null &&
+      Date.now() - activatedAt <= POINTER_CLICK_TTL_MS
+    );
   };
 
   useEffect(
     () => () => {
-      if (pointerResetTimeoutRef.current !== null) {
-        clearTimeout(pointerResetTimeoutRef.current);
-        pointerResetTimeoutRef.current = null;
-      }
       removePointerReleaseListenersRef.current?.();
       removePointerReleaseListenersRef.current = null;
     },
@@ -147,11 +138,25 @@ export const UserStatus: React.FC<UserStatusProps> = ({
       {hasDealerAction && (
         <button
           disabled={disabled}
-          onPointerDown={() => {
+          onPointerDown={(event) => {
             clearPointerReleaseListeners();
-            clearPointerReset();
-            pointerActivatedRef.current = true;
-            const handlePointerUp = () => schedulePointerReset();
+            pointerActivatedAtRef.current = Date.now();
+            const button = event.currentTarget;
+            // pointerup can land outside the button when the pointer is dragged
+            // off before release, so listen on window. Releasing outside means
+            // no click will follow on this button, so clear immediately; a
+            // release over the button keeps the modality until its click.
+            const handlePointerUp = (upEvent: PointerEvent) => {
+              clearPointerReleaseListeners();
+              const target = upEvent.target;
+              if (!(target instanceof Node) || !button.contains(target)) {
+                pointerActivatedAtRef.current = null;
+                return;
+              }
+              // Start the click-delay window at release, not at press, so a
+              // long press is still classified as pointer activation.
+              pointerActivatedAtRef.current = Date.now();
+            };
             const handlePointerCancel = () => resetPointerModality();
             window.addEventListener('pointerup', handlePointerUp);
             window.addEventListener('pointercancel', handlePointerCancel);
@@ -167,7 +172,7 @@ export const UserStatus: React.FC<UserStatusProps> = ({
           }}
           onClick={(e) => {
             e.stopPropagation();
-            const pointerActivated = pointerActivatedRef.current;
+            const pointerActivated = wasPointerActivated();
             resetPointerModality();
             onToggleAFK(!pointerActivated);
           }}
