@@ -148,7 +148,10 @@ export const practiceReducer = (
             return { ...clearVote(user), role: ROLES.DEALER };
           }
           if (user.role === ROLES.DEALER) {
-            return { ...user, role: ROLES.PLAYER };
+            // A fixture dealer can carry a latent vote for reseeding after a
+            // reset; clear it on direct demotion so the summary cannot count a
+            // vote that the row still shows as uncast.
+            return { ...clearVote(user), role: ROLES.PLAYER };
           }
           return user;
         }),

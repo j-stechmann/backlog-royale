@@ -30,7 +30,7 @@ This directory contains the Architecture Decision Records (ADRs) for Backlog Roy
 
 1. **Proposed:** the ADR is drafted with status `Proposed` in a PR. Anything contentious should be an ADR, not a buried code review thread.
 2. **Accepted:** merged with status `Accepted`. The decision is now binding; implementation references the ADR.
-3. **Superseded:** decisions are *not edited* after acceptance. To change course, write a new ADR that supersedes the old one, link both ways (`Supersedes:` / `Superseded by:`), and re-status the old one.
+3. **Superseded:** decisions are **immutable** once accepted — do not rewrite the decision text. To change course, write a new ADR that supersedes the old one and link both ways (`Supersedes:` / `Superseded by:`). The only allowed change to a superseded ADR is a short status note/backlink to the superseding ADR (and updating its status in the index).
 4. **Deprecated:** for decisions that simply no longer apply with no replacement.
 
 ## Format

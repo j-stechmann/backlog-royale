@@ -25,7 +25,7 @@ For every addition, change, or deletion, agents **must** update:
 3.  **Documentation (`docs/`)**: The full documentation tree lives in `docs/` — see the [documentation map](docs/README.md). Update what is relevant:
     - Configuration change → `docs/reference/configuration.md` (+ service README).
     - Architecture/behavior → the relevant `docs/architecture/` page.
-    - New or changed design decision → new ADR in `docs/adr/` (ADRs are immutable once accepted; supersede, don't edit).
+    - New or changed design decision → new ADR in `docs/adr/` (ADRs are immutable once accepted; supersede with a new ADR rather than rewriting the decision, and add only a short `Superseded by` note/link to the old one).
     - User-visible behavior → `docs/product/features.md` and/or `docs/product/game-rules.md`.
     - Operations/CI → `docs/operations/`.
 

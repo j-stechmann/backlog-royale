@@ -266,6 +266,28 @@ describe('practiceReducer', () => {
     expect(canManageRound(steppedDown)).toBe(true);
   });
 
+  it('clears a latent fixture dealer vote when demoting the dealer directly', () => {
+    const start = state([
+      player(YOU_ID, 'You', '5'),
+      player('alex', 'Alex', '5'),
+      { ...dealer('morgan', 'Morgan'), vote: '5' },
+    ], true);
+
+    const takenOver = practiceReducer(start, { type: 'TOGGLE_ROLE' });
+    expect(takenOver.users.find((user) => user.id === 'morgan')).toMatchObject({
+      role: ROLES.PLAYER,
+      hasVoted: false,
+      vote: undefined,
+    });
+    // The latent fixture vote is still available to the reset reseed.
+    const reseeded = reseedFixtureVotes(takenOver, start);
+    expect(reseeded.users.find((user) => user.id === 'morgan')).toMatchObject({
+      role: ROLES.PLAYER,
+      hasVoted: true,
+      vote: '5',
+    });
+  });
+
   it('clears a vote on going AFK and excludes AFK from voting and round management', () => {
     const wentAfk = practiceReducer(withDealer(), { type: 'TOGGLE_AFK' });
     expect(getSelf(wentAfk)).toMatchObject({
