@@ -815,3 +815,42 @@ func TestLeaveActionClosesRoomWhenLastClientLeaves(t *testing.T) {
 	}
 	t.Fatal("expected the room to be removed from the hub after its last client left")
 }
+
+func TestCloseRoomIfEmptyKeepsRoomForQueuedRegistration(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("race-room", hub)
+	hub.mu.Lock()
+	hub.rooms[room.ID] = room
+	hub.mu.Unlock()
+
+	client := &Client{ID: "user-1", name: "Alice", role: RolePlayer, send: make(chan []byte, 1)}
+	if !hub.RegisterClient(room.ID, client) {
+		t.Fatal("expected RegisterClient to queue the client on the existing room")
+	}
+	if client.room != room {
+		t.Fatal("expected RegisterClient to assign the existing room to the client")
+	}
+
+	if hub.CloseRoomIfEmpty(room) {
+		t.Fatal("expected the room to stay alive while a registration is queued")
+	}
+	hub.mu.RLock()
+	_, exists := hub.rooms[room.ID]
+	hub.mu.RUnlock()
+	if !exists {
+		t.Fatal("expected the room to remain registered in the hub")
+	}
+
+	if queued := <-room.register; queued != client {
+		t.Fatal("expected the queued registration to be the new client")
+	}
+	if !hub.CloseRoomIfEmpty(room) {
+		t.Fatal("expected the empty room to close once no registration is queued")
+	}
+	hub.mu.RLock()
+	_, exists = hub.rooms[room.ID]
+	hub.mu.RUnlock()
+	if exists {
+		t.Fatal("expected the room to be removed from the hub after closing")
+	}
+}

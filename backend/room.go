@@ -141,8 +141,10 @@ func (r *Room) Run() {
 		}
 
 		if len(r.clients) == 0 {
+			if !r.hub.CloseRoomIfEmpty(r) {
+				continue
+			}
 			slog.Info("Room closing", "id", r.ID)
-			r.hub.RemoveRoom(r.ID)
 			return
 		}
 	}

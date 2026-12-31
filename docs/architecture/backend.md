@@ -24,8 +24,8 @@ type Hub struct {
 }
 ```
 
-- `GetOrCreateRoom(id)`: returns an existing room or creates one, starts its `Run` goroutine, and stores it. Rooms are *named*, not allocated: the room name from the URL *is* the ID.
-- `RemoveRoom(id)`: deletes from the map. Called only by a room's own event loop when the room empties.
+- `RegisterClient(id, client)`: looks up or creates the room, starts its `Run` goroutine if new, assigns the room to the client, and queues the client on the room's `register` channel — all under the hub lock. Rooms are *named*, not allocated: the room name from the URL *is* the ID. Returns false if the register channel is full so `serveWs` can close the connection.
+- `CloseRoomIfEmpty(room)`: called only by a room's own event loop when it has no clients. Under the hub lock it removes the room from the map and reports whether the loop may exit. Because registration and teardown serialize on `Hub.mu`, a registration queued while the room is empty makes this return false so `Run` stays alive to process it instead of stranding the new connection on an exited room.
 - `Associate` / `Disassociate`: maintain the client-ID index. Called from the room's event loop on register/unregister/evict and from the slow-client drop path.
 - `EvictClient(id)`: looks up the room holding a client ID and posts a non-blocking eviction to that room's `evict` channel (see [ADR 0008](../adr/0008-eviction-via-room-channel.md)). Used to remove ghost connections on room switches.
 
@@ -105,8 +105,8 @@ Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`
 ## Lifecycle
 
 1. `main.go` starts the server; `Hub` is created empty.
-2. First client for a room name → `GetOrCreateRoom` → room goroutine starts.
+2. First client for a room name → `RegisterClient` → room goroutine starts.
 3. Clients come and go via channels; every membership change triggers a full state broadcast.
-4. When an event leaves the room empty, the event loop calls `RemoveRoom` and returns — the goroutine's exit *is* the teardown. There is no shutdown signal, no persistence, no graceful-drain step.
+4. When an event leaves the room empty, the event loop calls `CloseRoomIfEmpty` and returns once the hub confirms no registration is queued — the goroutine's exit *is* the teardown. There is no shutdown signal, no persistence, no graceful-drain step.
 
 See [Concurrency model](concurrency.md) for the channel protocol and [Limitations](limitations.md) for what this lifecycle does not attempt (draining, persistence, horizontal scaling).

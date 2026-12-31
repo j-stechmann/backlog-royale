@@ -13,7 +13,7 @@ Every action (vote, reveal, reset, role change, disconnect) is processed by the 
 
 Any room name of up to 40 characters (counted as Unicode characters, not bytes) forms an instant session — no creation step, no auth, no lobby (the 40-character cap is enforced server-side; longer names are rejected with HTTP 400, and the join form's input enforces the same limit). Sharing the room name (or the URL, which carries `?room=`) is all it takes to bring someone in. Empty rooms are destroyed automatically.
 
-- Implemented by: `backend/hub.go` (`GetOrCreateRoom`), `backend/room.go` (empty-room teardown).
+- Implemented by: `backend/hub.go` (`RegisterClient`, `CloseRoomIfEmpty`), `backend/room.go` (empty-room teardown).
 - The URL is updated via `history.pushState` on join (`frontend/src/hooks/useGameState.ts`).
 - Status: shipped (v0.1.0).
 

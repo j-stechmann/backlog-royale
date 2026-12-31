@@ -157,10 +157,8 @@ func serveWs(hub *Hub, w http.ResponseWriter, r *http.Request, allowedOrigin str
 		return
 	}
 
-	room := hub.GetOrCreateRoom(roomID)
 	client := &Client{
 		ID:          id,
-		room:        room,
 		conn:        conn,
 		send:        make(chan []byte, 256),
 		name:        name,
@@ -168,9 +166,7 @@ func serveWs(hub *Hub, w http.ResponseWriter, r *http.Request, allowedOrigin str
 		rateLimiter: rate.NewLimiter(rate.Limit(messageRate), messageBurst),
 	}
 
-	select {
-	case client.room.register <- client:
-	default:
+	if !hub.RegisterClient(roomID, client) {
 		slog.Warn("room register channel full, closing connection", "room", roomID)
 		conn.Close()
 		return
