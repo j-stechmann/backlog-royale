@@ -172,34 +172,32 @@ test('resume waits for a pending leave acknowledgement before reconnecting', asy
   );
 });
 
-test('a stale leave promise cannot satisfy a later resume', async () => {
+test('reopening while the first leave is pending keeps waiting for that same leave', async () => {
   window.history.replaceState({}, '', '/?room=test-room');
   localStorage.setItem('backlog_royale_name', 'Alice');
   setServerState(makeState());
-  let resolveFirst!: (acknowledged: boolean) => void;
-  let resolveSecond!: (acknowledged: boolean) => void;
-  leaveMock
-    .mockReturnValueOnce(
-      new Promise<boolean>((resolve) => {
-        resolveFirst = resolve;
-      })
-    )
-    .mockReturnValueOnce(
-      new Promise<boolean>((resolve) => {
-        resolveSecond = resolve;
-      })
-    );
+  let acknowledgeLeave!: (acknowledged: boolean) => void;
+  leaveMock.mockReturnValue(
+    new Promise<boolean>((resolve) => {
+      acknowledgeLeave = resolve;
+    })
+  );
   const { result } = renderHook(() => useGameState());
 
   act(() => result.current.pauseRoom());
   act(() => result.current.resumeRoom());
-  // Reopening while the first leave is still pending starts a second cycle.
+  // Reopening while the leave is still pending must not replace it with an
+  // immediately resolved leave from the already-paused room.
   act(() => result.current.pauseRoom());
-  act(() => result.current.resumeRoom());
+  expect(leaveMock).toHaveBeenCalledTimes(1);
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    '',
+    '',
+    expect.any(Function),
+    ''
+  );
 
-  await act(async () => {
-    resolveFirst(true);
-  });
+  act(() => result.current.resumeRoom());
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     '',
     '',
@@ -208,7 +206,48 @@ test('a stale leave promise cannot satisfy a later resume', async () => {
   );
 
   await act(async () => {
-    resolveSecond(true);
+    acknowledgeLeave(true);
+  });
+  expect(leaveMock).toHaveBeenCalledTimes(1);
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+});
+
+test('a resume from an earlier cycle cannot unpause a reopened tour', async () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  setServerState(makeState());
+  let acknowledgeLeave!: (acknowledged: boolean) => void;
+  leaveMock.mockReturnValue(
+    new Promise<boolean>((resolve) => {
+      acknowledgeLeave = resolve;
+    })
+  );
+  const { result } = renderHook(() => useGameState());
+
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  // Reopen before the leave settles; the earlier resume must be invalidated.
+  act(() => result.current.pauseRoom());
+  await act(async () => {
+    acknowledgeLeave(true);
+  });
+  expect(leaveMock).toHaveBeenCalledTimes(1);
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    '',
+    '',
+    expect.any(Function),
+    ''
+  );
+
+  // Closing the reopened tour still uses the original (now acknowledged)
+  // leave and only then reconnects.
+  await act(async () => {
+    result.current.resumeRoom();
   });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
