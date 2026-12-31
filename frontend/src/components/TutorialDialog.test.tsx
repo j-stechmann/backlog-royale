@@ -830,6 +830,35 @@ describe('TutorialDialog', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it('points narrow-screen learners to the menu for role-toggle lessons', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }))
+    );
+
+    renderTutorial();
+    goToStep(4);
+    expect(
+      tourGuide().getByText(
+        'Open the menu and click the "Become Dealer" button to take the seat.'
+      )
+    ).toBeDefined();
+    expect(screen.getByText('Open the menu and click Become Dealer.')).toBeDefined();
+
+    cleanup();
+    renderTutorial();
+    goToStep(7);
+    expect(screen.getByText('Open the menu and click Go AFK.')).toBeDefined();
+    expect(tourGuide().getByText('You may go AFK at any point.')).toBeDefined();
+  });
+
   it('labels Skip and Finish as returning to the room when opened from a room', async () => {
     const { onClose } = renderTutorial(true);
 

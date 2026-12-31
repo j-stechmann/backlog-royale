@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { HandHelping, Coffee } from 'lucide-react';
 import { getTheme } from '../utils/theme';
 import { ROLES } from '../constants';
@@ -85,6 +85,56 @@ export const UserStatus: React.FC<UserStatusProps> = ({
   };
 
   const hasDealerAction = isDealerAction && role !== ROLES.AFK;
+  // Track the last interaction modality rather than relying on click `detail`,
+  // which assistive-tech or synthetic activations do not guarantee. A pointer
+  // press marks the upcoming click as pointer-driven; any keyboard press (or
+  // a click without a preceding pointer press) keeps focus management on.
+  const pointerActivatedRef = useRef(false);
+  const pointerResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const removePointerReleaseListenersRef = useRef<(() => void) | null>(null);
+
+  const clearPointerReset = () => {
+    if (pointerResetTimeoutRef.current !== null) {
+      clearTimeout(pointerResetTimeoutRef.current);
+      pointerResetTimeoutRef.current = null;
+    }
+  };
+
+  const clearPointerReleaseListeners = () => {
+    removePointerReleaseListenersRef.current?.();
+    removePointerReleaseListenersRef.current = null;
+  };
+
+  const resetPointerModality = () => {
+    clearPointerReset();
+    clearPointerReleaseListeners();
+    pointerActivatedRef.current = false;
+  };
+
+  // pointerup can land outside the button when the pointer is dragged off
+  // before release, so listen on window. The click that follows pointerup (if
+  // any) fires before the macrotask, letting it consume the pointer modality;
+  // a press that never produces a click is cleared afterwards.
+  const schedulePointerReset = () => {
+    clearPointerReleaseListeners();
+    clearPointerReset();
+    pointerResetTimeoutRef.current = setTimeout(() => {
+      pointerActivatedRef.current = false;
+      pointerResetTimeoutRef.current = null;
+    }, 0);
+  };
+
+  useEffect(
+    () => () => {
+      if (pointerResetTimeoutRef.current !== null) {
+        clearTimeout(pointerResetTimeoutRef.current);
+        pointerResetTimeoutRef.current = null;
+      }
+      removePointerReleaseListenersRef.current?.();
+      removePointerReleaseListenersRef.current = null;
+    },
+    []
+  );
 
   return (
     <div
@@ -97,9 +147,29 @@ export const UserStatus: React.FC<UserStatusProps> = ({
       {hasDealerAction && (
         <button
           disabled={disabled}
+          onPointerDown={() => {
+            clearPointerReleaseListeners();
+            clearPointerReset();
+            pointerActivatedRef.current = true;
+            const handlePointerUp = () => schedulePointerReset();
+            const handlePointerCancel = () => resetPointerModality();
+            window.addEventListener('pointerup', handlePointerUp);
+            window.addEventListener('pointercancel', handlePointerCancel);
+            removePointerReleaseListenersRef.current = () => {
+              window.removeEventListener('pointerup', handlePointerUp);
+              window.removeEventListener('pointercancel', handlePointerCancel);
+            };
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              resetPointerModality();
+            }
+          }}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleAFK(e.detail === 0);
+            const pointerActivated = pointerActivatedRef.current;
+            resetPointerModality();
+            onToggleAFK(!pointerActivated);
           }}
           className={`absolute inset-x-1 inset-y-1 z-10 bg-surface flex items-center justify-center text-accent-text rounded-lg transition-opacity border-2 border-accent-soft shadow-md cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${
             showDealerAction

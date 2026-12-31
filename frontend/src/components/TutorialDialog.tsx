@@ -110,6 +110,14 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
   }, [viewportTooSmall, isDesktop]);
 
   const task = step.task;
+  // Below the desktop breakpoint the role toggles live in the mobile menu, so
+  // layout-specific copy points the learner at the menu instead of the header.
+  const guideBody = !isDesktop && step.mobileBody ? step.mobileBody : step.body;
+  const taskPrompt = task
+    ? !isDesktop && task.mobilePrompt
+      ? task.mobilePrompt
+      : task.prompt
+    : '';
   // Completion tracks the live practice state rather than latching, so
   // undoing the lesson action (stepping down, returning from AFK, starting
   // the next round) returns the strip to “Your turn” and re-arms its cue.
@@ -301,7 +309,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
         {step.title}
       </h2>
       <div className="mt-4 space-y-4 text-[length:1rem] leading-relaxed text-content">
-        {step.body}
+        {guideBody}
       </div>
 
       <button
@@ -336,7 +344,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
         </button>
       </div>
       <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-content">
-        {step.body}
+        {guideBody}
       </div>
     </aside>
   );
@@ -513,7 +521,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
                           completed ? 'font-medium' : 'font-semibold'
                         }`}
                       >
-                        {completed ? task.feedback ?? '' : task.prompt}
+                        {completed ? task.feedback ?? '' : taskPrompt}
                       </p>
                       {completed && task.insight && (
                         <p className="mt-1.5 flex items-start gap-1.5 text-sm leading-relaxed text-mid-text">

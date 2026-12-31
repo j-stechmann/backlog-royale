@@ -63,7 +63,7 @@ describe('UserStatus', () => {
     ).toContain('opacity-100');
   });
 
-  it('reports whether the dealer AFK action was activated from the keyboard', () => {
+  it('reports keyboard and non-pointer activation independently of click detail', () => {
     const onToggleAFK = vi.fn();
     render(
       <UserStatus
@@ -75,10 +75,65 @@ describe('UserStatus', () => {
     );
 
     const action = screen.getByRole('button', { name: 'Send Alex AFK' });
-    fireEvent.click(action);
-    expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+    // Keyboard activation resets any earlier pointer state and counts as
+    // keyboard even when the browser/synthetic click carries detail 1.
+    fireEvent.keyDown(action, { key: 'Enter' });
     fireEvent.click(action, { detail: 1 });
+    expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+
+    // A preceding pointerdown marks the click as pointer-driven even when the
+    // click itself has detail 0.
+    fireEvent.pointerDown(action);
+    fireEvent.click(action, { detail: 0 });
     expect(onToggleAFK).toHaveBeenLastCalledWith(false);
+
+    // Assistive/synthetic clicks without pointerdown keep focus management on.
+    fireEvent.click(action, { detail: 1 });
+    expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+  });
+
+  it('clears pointer modality after a cancelled or clickless pointer press', () => {
+    vi.useFakeTimers();
+    try {
+      const onToggleAFK = vi.fn();
+      render(
+        <UserStatus
+          {...baseProps}
+          isDealerAction={true}
+          dealerActionLabel="Send Alex AFK"
+          onToggleAFK={onToggleAFK}
+        />
+      );
+
+      const action = screen.getByRole('button', { name: 'Send Alex AFK' });
+
+      // A cancelled pointer press (e.g. touch scroll) must not leak into a
+      // later assistive click.
+      fireEvent.pointerDown(action);
+      fireEvent.pointerCancel(action);
+      fireEvent.click(action, { detail: 1 });
+      expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+
+      // A pointer press released outside the button produces no click; the
+      // deferred reset clears the modality before the next assistive click.
+      fireEvent.pointerDown(action);
+      fireEvent.pointerUp(window);
+      vi.runAllTimers();
+      fireEvent.click(action, { detail: 1 });
+      expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+
+      // A normal pointer press/click sequence still consumes the pointer
+      // modality synchronously before the deferred reset runs.
+      fireEvent.pointerDown(action);
+      fireEvent.pointerUp(window);
+      fireEvent.click(action, { detail: 0 });
+      expect(onToggleAFK).toHaveBeenLastCalledWith(false);
+      vi.runAllTimers();
+      fireEvent.click(action, { detail: 1 });
+      expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the revealed vote card once results are revealed', () => {

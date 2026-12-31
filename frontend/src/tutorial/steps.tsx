@@ -18,6 +18,11 @@ export type TutorialRoleToggle = 'afk' | 'dealer';
 
 export interface TutorialTask {
   prompt: string;
+  /**
+   * Prompt shown below the desktop breakpoint when the target control lives
+   * in the mobile menu drawer instead of the header.
+   */
+  mobilePrompt?: string;
   feedback?: string;
   /** Shown only after the task is done: the surprising follow-up to point out. */
   insight?: string;
@@ -29,6 +34,8 @@ export interface TutorialStep {
   chapter: string;
   title: string;
   body: ReactNode;
+  /** Alternative body copy shown below the desktop breakpoint. */
+  mobileBody?: ReactNode;
   task?: TutorialTask;
   /** The exact control or control group the current task asks for. */
   focus?: TutorialFocusTarget;
@@ -238,8 +245,21 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         </p>
       </>
     ),
+    mobileBody: (
+      <>
+        <p>
+          A dealer is an optional player who can run the round for other
+          players.
+        </p>
+        <p>
+          Open the menu and click the &quot;Become Dealer&quot; button to take
+          the seat.
+        </p>
+      </>
+    ),
     task: {
       prompt: 'Click Become Dealer.',
+      mobilePrompt: 'Open the menu and click Become Dealer.',
       feedback: "You're now the dealer.",
       insight: 'If you’ve already voted in this round, your vote has now been discarded.',
       isComplete: selfIsDealer,
@@ -329,6 +349,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     ),
     task: {
       prompt: 'Click Go AFK.',
+      mobilePrompt: 'Open the menu and click Go AFK.',
       feedback: "You're now AFK.",
       insight:
         "If you've voted in this round, that vote has now been removed. You are also no longer required to vote before the votes can be revealed.",

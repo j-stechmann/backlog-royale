@@ -164,14 +164,17 @@ describe('PlayerList', () => {
     const sendBobAfk = screen.getByRole('button', { name: 'Send Bob AFK' });
     const bobRow = screen.getByTestId('player-row-2');
     sendBobAfk.focus();
-    // Keyboard activation produces a click with detail 0.
-    fireEvent.click(sendBobAfk);
+    // Keyboard activation (or a synthetic click without a pointer press) moves
+    // focus to the row even if the click event carries a nonzero detail.
+    fireEvent.keyDown(sendBobAfk, { key: 'Enter' });
+    fireEvent.click(sendBobAfk, { detail: 1 });
     expect(onToggleAFK).toHaveBeenCalledWith('2');
     expect(document.activeElement).toBe(bobRow);
 
     // Pointer activation leaves focus on the control instead of moving it to the row.
     sendBobAfk.focus();
-    fireEvent.click(sendBobAfk, { detail: 1 });
+    fireEvent.pointerDown(sendBobAfk);
+    fireEvent.click(sendBobAfk, { detail: 0 });
     expect(document.activeElement).toBe(sendBobAfk);
     expect(document.activeElement).not.toBe(bobRow);
   });
