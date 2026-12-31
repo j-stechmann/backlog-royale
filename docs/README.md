@@ -56,6 +56,7 @@ The documentation is organized by audience. Pick the section that matches what y
 - [0017 — Radix Dialog for the mobile controls drawer](adr/0017-radix-dialog-mobile-drawer.md)
 - [0018 — Client-side practice-table tutorial](adr/0018-client-side-practice-table-tutorial.md)
 - [0019 — Desktop header breakpoint at `lg`](adr/0019-desktop-header-breakpoint-lg.md)
+- [0020 — Explicit LEAVE action for deliberate departures](adr/0020-explicit-leave-action.md)
 
 ### Reference
 

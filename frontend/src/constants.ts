@@ -16,6 +16,7 @@ export const ACTIONS = {
   RESET: 'RESET',
   TOGGLE_ROLE: 'TOGGLE_ROLE',
   TOGGLE_AFK: 'TOGGLE_AFK',
+  LEAVE: 'LEAVE',
 } as const;
 
 export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];
@@ -23,6 +24,7 @@ export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];
 export const MESSAGE_TYPES = {
   STATE: 'STATE',
   WELCOME: 'WELCOME',
+  LEFT: 'LEFT',
 } as const;
 
 // Must match Tailwind's `lg` breakpoint (64rem, see `frontend/src/index.css`)

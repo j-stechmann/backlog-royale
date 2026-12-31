@@ -1,7 +1,8 @@
 # 0008. Room eviction via per-room channel
 
-**Status:** Accepted
+**Status:** Superseded by 0020 (prevId room-switch-only clause)
 **Date:** 2026-08-21 (v1.9.0); documented 2026-09-05
+**Superseded by:** [0020 — Explicit LEAVE action for deliberate departures](0020-explicit-leave-action.md) (only the “`prevId` only on an actual room switch” clause is superseded; the room eviction mechanism remains in force)
 
 ## Context
 

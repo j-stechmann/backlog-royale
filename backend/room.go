@@ -152,6 +152,10 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if client.left {
+		return
+	}
+
 	slog.Debug("Handling action", "room", r.ID, "type", action.Type, "user", client.name, "id", client.ID)
 
 	switch action.Type {
@@ -165,6 +169,8 @@ func (r *Room) handleAction(action ActionMessage, client *Client) {
 		r.handleToggleRole(client)
 	case ActionToggleAFK:
 		r.handleToggleAFK(client, action.UserID)
+	case ActionLeave:
+		r.handleLeave(client)
 	}
 	r.broadcastStateLocked()
 }
@@ -209,6 +215,34 @@ func (r *Room) handleToggleRole(client *Client) {
 		r.dealerID = client.ID
 		delete(r.participants, client.ID)
 	}
+}
+
+func (r *Room) handleLeave(client *Client) {
+	current, ok := r.clients[client.ID]
+	if !ok || current != client {
+		return
+	}
+	client.left = true
+	delete(r.clients, client.ID)
+	delete(r.participants, client.ID)
+	if r.dealerID == client.ID {
+		r.dealerID = ""
+	}
+	r.hub.Disassociate(client.ID)
+
+	// Acknowledge the removal before closing the socket. The close itself is
+	// not proof that LEAVE was processed (proxies and networks can close a
+	// socket independently), so the client waits for this explicit LEFT frame.
+	if ack, err := json.Marshal(struct {
+		Type string `json:"type"`
+	}{Type: MessageTypeLeft}); err == nil {
+		select {
+		case client.send <- ack:
+		default:
+			slog.Warn("leave acknowledgement dropped, send buffer full", "client", client.name, "id", client.ID)
+		}
+	}
+	close(client.send)
 }
 
 func (r *Room) handleToggleAFK(client *Client, targetID string) {

@@ -68,7 +68,7 @@ The register/evict ordering caveat: both are buffered channels and `select` pick
 
 ## Teardown
 
-There is no shutdown signal and no graceful-drain step: the event loop's empty-room check *is* the teardown. When the last client leaves (via any path — unregister, evict, slow-client drop), the loop removes the room from the Hub and returns, letting the goroutine exit. Two properties fall out of this:
+There is no shutdown signal and no graceful-drain step: the event loop's empty-room check *is* the teardown. When the last client leaves (via any path — unregister, evict, explicit `LEAVE`, slow-client drop), the loop removes the room from the Hub and returns, letting the goroutine exit. Two properties fall out of this:
 
 - **No leak:** rooms cannot outlive their last participant, even if the process runs for weeks.
 - **No persistence:** a process restart loses everything (accepted, [ADR 0001](../adr/0001-in-memory-state.md)).

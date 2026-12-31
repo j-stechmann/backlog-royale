@@ -50,7 +50,7 @@ export const useGameState = () => {
   }, []);
 
   const roomActive = isJoined && !roomPaused;
-  const { state, connected, ready, connectionError, sendAction } = useBacklogRoyale(
+  const { state, connected, ready, connectionError, sendAction, leave } = useBacklogRoyale(
     roomActive ? roomID : '',
     roomActive ? name : '',
     handleIDAssigned,
@@ -72,14 +72,36 @@ export const useGameState = () => {
     );
   }, [roundKey, userID]);
 
+  // The tutorial pause asks the server to remove this participant with an
+  // explicit LEAVE, and resume waits for that acknowledgement before opening a
+  // fresh connection. A failed/unacknowledged leave falls back to evicting the
+  // last server-assigned ID (never the shared localStorage ID).
+  const leavePromiseRef = useRef<Promise<boolean> | null>(null);
+  const resumeWaitingRef = useRef(false);
+
   const pauseRoom = useCallback(() => {
-    // Always overwrite: a join submitted before WELCOME may have left the
-    // shared localStorage ID in prevIdToEvict, which must not be forwarded
-    // when resuming (it could belong to another live tab).
-    setPrevIdToEvict(lastWelcomedIDRef.current);
+    // Clear any pending join-time shared ID so it cannot leak into the resume.
+    setPrevIdToEvict('');
+    resumeWaitingRef.current = false;
+    leavePromiseRef.current = leave();
     setRoomPaused(true);
+  }, [leave]);
+
+  const resumeRoom = useCallback(() => {
+    const pendingLeave = leavePromiseRef.current;
+    if (!pendingLeave) {
+      setRoomPaused(false);
+      return;
+    }
+    resumeWaitingRef.current = true;
+    pendingLeave.then((acknowledged) => {
+      if (!resumeWaitingRef.current) return;
+      resumeWaitingRef.current = false;
+      leavePromiseRef.current = null;
+      setPrevIdToEvict(acknowledged ? '' : lastWelcomedIDRef.current);
+      setRoomPaused(false);
+    });
   }, []);
-  const resumeRoom = useCallback(() => setRoomPaused(false), []);
 
   const joinRoom = (newRoomID: string, newName: string) => {
     setRoomPaused(false);

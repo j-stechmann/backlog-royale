@@ -65,8 +65,9 @@ Notes:
 | `TOGGLE_AFK` (self) | ✓ | ✓ | ✓ | ✓ |
 | `TOGGLE_AFK` (send other AFK) | ✗ | ✗ | ✓ | ✗ |
 | `TOGGLE_AFK` (un-AFK other) | ✗ | ✗ | **✗** | ✗ |
+| `LEAVE` (remove self from room) | ✓ | ✓ | ✓ | ✓ |
 
-The full wire-format for each action is in the [protocol reference](../reference/protocol.md). The server-side enforcement code is `backend/room.go` (`handleVote`, `handleReveal`, `handleReset`, `handleToggleRole`, `handleToggleAFK`).
+The full wire-format for each action is in the [protocol reference](../reference/protocol.md). The server-side enforcement code is `backend/room.go` (`handleVote`, `handleReveal`, `handleReset`, `handleToggleRole`, `handleToggleAFK`, `handleLeave`).
 
 ## Known gaps between UI and server enforcement
 

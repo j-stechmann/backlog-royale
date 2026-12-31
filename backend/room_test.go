@@ -690,3 +690,128 @@ func mustMarshal(t *testing.T, v interface{}) []byte {
 	}
 	return data
 }
+
+func TestLeaveActionRemovesParticipantAndVacatesDealer(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("test-room", hub)
+
+	dealer := &Client{ID: "user-1", name: "Alice", role: RoleDealer, send: make(chan []byte, 10)}
+	player := &Client{ID: "user-2", name: "Bob", role: RolePlayer, send: make(chan []byte, 10)}
+	room.clients[dealer.ID] = dealer
+	room.clients[player.ID] = player
+	room.dealerID = dealer.ID
+	room.participants[player.ID] = "8"
+	hub.Associate(dealer.ID, room)
+	hub.Associate(player.ID, room)
+
+	room.handleAction(ActionMessage{Type: ActionLeave}, dealer)
+
+	if _, ok := room.clients[dealer.ID]; ok {
+		t.Error("expected the leaving client to be removed from the room")
+	}
+	if room.dealerID != "" {
+		t.Errorf("expected the dealer seat to be vacated, got %q", room.dealerID)
+	}
+	if _, ok := room.participants[dealer.ID]; ok {
+		t.Error("expected the leaving client's vote to be cleared")
+	}
+	if room.participants[player.ID] != "8" {
+		t.Errorf("expected Bob's vote to survive, got %q", room.participants[player.ID])
+	}
+	select {
+	case data, ok := <-dealer.send:
+		if !ok {
+			t.Fatal("expected a LEFT acknowledgement before the send channel closes")
+		}
+		var ack struct {
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal(data, &ack); err != nil {
+			t.Fatalf("failed to unmarshal leave acknowledgement: %v", err)
+		}
+		if ack.Type != MessageTypeLeft {
+			t.Errorf("expected LEFT acknowledgement, got %q", ack.Type)
+		}
+	default:
+		t.Fatal("expected a LEFT acknowledgement before the send channel closes")
+	}
+	select {
+	case _, ok := <-dealer.send:
+		if ok {
+			t.Error("expected the leaving client's send channel to be closed")
+		}
+	default:
+		t.Error("expected the leaving client's send channel to be closed")
+	}
+	hub.idxMu.Lock()
+	_, dealerIndexed := hub.index[dealer.ID]
+	_, playerIndexed := hub.index[player.ID]
+	hub.idxMu.Unlock()
+	if dealerIndexed {
+		t.Error("expected the leaving client to be disassociated from the hub index")
+	}
+	if !playerIndexed {
+		t.Error("expected Bob to remain associated with the room")
+	}
+
+	state := receiveState(t, player.send)
+	if len(state.Users) != 1 || state.Users[0].ID != player.ID || state.DealerID != "" {
+		t.Errorf("expected a broadcast containing only Bob and no dealer, got %+v", state)
+	}
+
+	// Any action already queued from the leaving socket must be ignored.
+	room.handleAction(ActionMessage{Type: ActionToggleRole}, dealer)
+	if room.dealerID != "" {
+		t.Error("expected actions from a client that already left to be ignored")
+	}
+}
+
+func TestLeaveActionClosesRoomWhenLastClientLeaves(t *testing.T) {
+	hub := NewHub()
+	room := NewRoom("test-room", hub)
+	go room.Run()
+
+	client := &Client{ID: "user-1", name: "Alice", role: RolePlayer, send: make(chan []byte, 10)}
+	room.register <- client
+	waitForBroadcast(t, client.send, "initial broadcast")
+
+	room.broadcast <- ClientMessage{client: client, payload: mustMarshal(t, ActionMessage{Type: ActionLeave})}
+
+	select {
+	case data, ok := <-client.send:
+		if !ok {
+			t.Fatal("expected a LEFT acknowledgement before the send channel closes")
+		}
+		var ack struct {
+			Type string `json:"type"`
+		}
+		if err := json.Unmarshal(data, &ack); err != nil {
+			t.Fatalf("failed to unmarshal leave acknowledgement: %v", err)
+		}
+		if ack.Type != MessageTypeLeft {
+			t.Errorf("expected LEFT acknowledgement, got %q", ack.Type)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the leave acknowledgement")
+	}
+	select {
+	case _, ok := <-client.send:
+		if ok {
+			t.Fatal("expected the leaving client's send channel to be closed")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the leaving client's send channel to close")
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		hub.mu.RLock()
+		_, exists := hub.rooms["test-room"]
+		hub.mu.RUnlock()
+		if !exists {
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatal("expected the room to be removed from the hub after its last client left")
+}

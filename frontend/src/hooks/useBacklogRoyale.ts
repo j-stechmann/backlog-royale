@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { MESSAGE_TYPES } from '../constants';
+import { ACTIONS, MESSAGE_TYPES } from '../constants';
 import type { Role } from '../constants';
 
 export interface User {
@@ -19,6 +19,8 @@ export interface RoomState {
   reveal: boolean;
   dealerId: string;
 }
+
+export const LEAVE_ACK_TIMEOUT_MS = 2000;
 
 export const useBacklogRoyale = (
   roomID: string,
@@ -59,6 +61,11 @@ export const useBacklogRoyale = (
   const prevIdRef = useRef(prevId || '');
   const handshakeFailures = useRef(0);
   const connectKeyRef = useRef('');
+  const leavingRef = useRef<{
+    socket: WebSocket;
+    resolve: (acknowledged: boolean) => void;
+    timer: number;
+  } | null>(null);
 
   useEffect(() => {
     onIDAssignedRef.current = onIDAssigned;
@@ -108,8 +115,19 @@ export const useBacklogRoyale = (
     };
 
     socket.onmessage = (event) => {
-      if (myGen !== genRef.current) return;
       const data = JSON.parse(event.data);
+      const pendingLeave = leavingRef.current;
+      if (
+        data.type === MESSAGE_TYPES.LEFT &&
+        pendingLeave &&
+        pendingLeave.socket === socket
+      ) {
+        window.clearTimeout(pendingLeave.timer);
+        leavingRef.current = null;
+        pendingLeave.resolve(true);
+        return;
+      }
+      if (myGen !== genRef.current) return;
       if (data.type === MESSAGE_TYPES.STATE) {
         setState(data);
         setSnapshotGen(myGen);
@@ -123,6 +141,14 @@ export const useBacklogRoyale = (
     };
 
     socket.onclose = () => {
+      const pendingLeave = leavingRef.current;
+      if (pendingLeave && pendingLeave.socket === socket) {
+        window.clearTimeout(pendingLeave.timer);
+        leavingRef.current = null;
+        // The socket closed without a LEFT acknowledgement (for example a
+        // proxy timeout or network drop), so removal was not confirmed.
+        pendingLeave.resolve(false);
+      }
       if (myGen !== genRef.current) return;
       setConnected(false);
       setConnectionGen(null);
@@ -155,7 +181,12 @@ export const useBacklogRoyale = (
     return () => {
       // eslint-disable-next-line react-hooks/exhaustive-deps -- genRef is a plain generation counter, not a rendered node; the cleanup must read (and persist) the live value, so the rule's suggested copy would be wrong here.
       genRef.current++;
-      ws.current?.close();
+      // A deliberate LEAVE owns closing its socket: wait for the server to
+      // process the removal and close the connection instead of racing the
+      // acknowledgement with a client-side close.
+      if (leavingRef.current?.socket !== ws.current) {
+        ws.current?.close();
+      }
       ws.current = null;
       setConnected(false);
       setConnectionGen(null);
@@ -187,5 +218,37 @@ export const useBacklogRoyale = (
     ws.current.send(JSON.stringify({ type, ...payload }));
   };
 
-  return { state, connected, ready, connectionError, sendAction };
+  // Ask the server to remove this participant explicitly. Resolves true once
+  // the server sends LEFT after processing the removal, or false when no open
+  // socket exists, the socket closes without LEFT, or the acknowledgement
+  // times out.
+  const leave = useCallback(() => {
+    const socket = ws.current;
+    if (
+      !socket ||
+      socket.readyState !== WebSocket.OPEN ||
+      leavingRef.current !== null
+    ) {
+      return Promise.resolve(false);
+    }
+    return new Promise<boolean>((resolve) => {
+      const timer = window.setTimeout(() => {
+        const pending = leavingRef.current;
+        if (!pending || pending.socket !== socket) return;
+        leavingRef.current = null;
+        socket.close();
+        pending.resolve(false);
+      }, LEAVE_ACK_TIMEOUT_MS);
+      leavingRef.current = { socket, resolve, timer };
+      try {
+        socket.send(JSON.stringify({ type: ACTIONS.LEAVE }));
+      } catch {
+        window.clearTimeout(timer);
+        leavingRef.current = null;
+        resolve(false);
+      }
+    });
+  }, []);
+
+  return { state, connected, ready, connectionError, sendAction, leave };
 };

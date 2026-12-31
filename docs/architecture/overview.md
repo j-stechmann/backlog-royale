@@ -43,9 +43,9 @@ One process, one endpoint (`/ws`), no external dependencies beyond Gorilla WebSo
 ## The ten-thousand-foot data flow
 
 1. A client opens `ws://…/ws?room=<id>&name=<name>`; the server upgrades, mints a random ID, creates-or-finds the room, and replies `WELCOME` (the ID) followed by a full `STATE` snapshot.
-2. Client actions (`VOTE`, `REVEAL`, `RESET`, `TOGGLE_ROLE`, `TOGGLE_AFK`) travel as JSON over the same socket, are rate-checked, queued into the room's channel, and processed **one at a time** by the room's event-loop goroutine.
+2. Client actions (`VOTE`, `REVEAL`, `RESET`, `TOGGLE_ROLE`, `TOGGLE_AFK`, `LEAVE`) travel as JSON over the same socket, are rate-checked, queued into the room's channel, and processed **one at a time** by the room's event-loop goroutine.
 3. After every processed event, the room serializes its complete state and fan-outs it to every connected client. Hidden votes are stripped server-side until `reveal` is true.
-4. Disconnects, evictions (room switches), and slow consumers all funnel through the same event loop, so membership and game state never race.
+4. Disconnects, evictions (room switches), explicit `LEAVE`, and slow consumers all funnel through the same event loop, so membership and game state never race.
 
 The wire format is specified in the [protocol reference](../reference/protocol.md); the guarantees and their costs are in [Concurrency model](concurrency.md).
 

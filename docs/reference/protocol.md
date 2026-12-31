@@ -12,7 +12,7 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 | :--- | :--- | :--- |
 | `room` | yes | Room name (= room ID). Creates the room on first join. Max 40 characters (Unicode characters, not bytes) — longer names are rejected with HTTP 400 before the upgrade. |
 | `name` | yes | Display name. Display-only; not an identity ([ADR 0003](../adr/0003-server-authoritative-identity.md)). |
-| `prevId` | no | Previous server-assigned ID to evict. Send **only when switching rooms** — see the multi-tab caveat below. |
+| `prevId` | no | Previous server-assigned ID to evict. Send when switching rooms, or as a fallback when an explicit `LEAVE` could not be acknowledged — see the multi-tab caveat below. |
 
 - Missing `room` or `name`, or a `room` longer than 40 characters (Unicode characters, not bytes) → HTTP 400 before upgrade.
 - `ALLOWED_ORIGIN` ≠ `*` enforces an exact, case-insensitive `Origin` match; an empty `Origin` header is rejected.
@@ -28,6 +28,12 @@ GET /ws?room=<id>&name=<name>[&prevId=<id>]
 
 ```json
 { "type": "WELCOME", "id": "a1b2c3d4e5f60718" }
+```
+
+**`LEFT`** — acknowledgement sent to the leaving client after `LEAVE` has been processed, immediately before the server closes that socket:
+
+```json
+{ "type": "LEFT" }
 ```
 
 **`STATE`** — full room snapshot, sent after every processed event:
@@ -60,7 +66,7 @@ Field notes:
 
 ### Client → Server
 
-Actions are processed one at a time by the room's event loop; every accepted action results in a `STATE` broadcast.
+Actions are processed one at a time by the room's event loop; every accepted action broadcasts a `STATE` to the remaining connected clients (`LEAVE` removes and closes the calling client first).
 
 | Action | Payload | Authorization | Effect |
 | :--- | :--- | :--- | :--- |
@@ -69,6 +75,7 @@ Actions are processed one at a time by the room's event loop; every accepted act
 | `RESET` | — | Dealer, or any non-AFK player when no dealer exists | `reveal = false`; all votes cleared; `round` incremented |
 | `TOGGLE_ROLE` | — | Any client | Player→dealer (demoting current dealer, clearing own vote) or dealer→player |
 | `TOGGLE_AFK` | `{ "userId": "<id>" }` (optional) | Self always; dealer may send others AFK | Toggle AFK state; un-AFK is self-only |
+| `LEAVE` | — | Any client | Removes the calling participant (clearing vote and dealer seat), broadcasts `STATE` to the remaining clients, sends a `LEFT` acknowledgement to the caller, and closes the connection |
 
 Wire examples:
 
@@ -79,6 +86,7 @@ Wire examples:
 { "type": "TOGGLE_ROLE" }
 { "type": "TOGGLE_AFK" }
 { "type": "TOGGLE_AFK", "userId": "f00dcafe01234567" }
+{ "type": "LEAVE" }
 ```
 
 A `VOTE` must echo the `instance` and `round` from the `STATE` the player was looking at. If a `RESET` (or room recreation) happened while the vote was in flight, the server ignores it instead of applying it to the new round/instance. `VOTE` messages without `instance`/`round` are also ignored, so tabs running a pre-`instance`/`round` frontend stop recording votes after a server upgrade until the page is reloaded.
@@ -113,6 +121,19 @@ Client (was in room A)          Server
 ```
 
 Ordering caveat: `register` (room B) and `evict` (room A) are independent channels of independent rooms; their relative order is not guaranteed and does not matter. See [ADR 0008](../adr/0008-eviction-via-room-channel.md).
+
+## Sequence: explicit leave and rejoin
+
+```text
+Client                          Server (Room goroutine)
+  │── LEAVE ────────────────────►│
+  │◄────────── LEFT ─────────────│  participant removed, vote/dealer cleared
+  │◄────────── STATE ────────────│  remaining clients only
+  │◄────────── socket close ─────│
+  │── ws upgrade (room, name) ──►│  fresh connection, no prevId on the acknowledged path
+```
+
+`LEAVE` is for deliberate departures (the tutorial pauses the live room connection with it). Only the explicit `LEFT` frame acknowledges removal: a socket close without `LEFT` (for example a proxy timeout or network drop) is treated as unconfirmed. If the leave cannot be sent or acknowledged — the socket is already down, closes without `LEFT`, or times out — the client falls back to sending its last server-assigned ID as `prevId` on the next connection. See [ADR 0020](../adr/0020-explicit-leave-action.md).
 
 ## Transport guarantees
 

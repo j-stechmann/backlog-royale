@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import { expect, test, vi, beforeEach, afterEach } from 'vitest';
-import { useBacklogRoyale } from './useBacklogRoyale';
+import { LEAVE_ACK_TIMEOUT_MS, useBacklogRoyale } from './useBacklogRoyale';
 import { MESSAGE_TYPES, ROLES } from '../constants';
 
 // Mock WebSocket — tracks all instances so tests can inspect both the
@@ -442,6 +442,121 @@ test('should close the socket, cancel reconnects, and reconnect fresh when pause
   expect(result.current.ready).toBe(false);
 
   vi.useRealTimers();
+});
+
+test('leave sends LEAVE and resolves true on the LEFT acknowledgement without reconnecting', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  let acknowledged: boolean | undefined;
+  const pendingLeave = result.current.leave().then((value) => {
+    acknowledged = value;
+  });
+  expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: 'LEAVE' }));
+
+  // Pausing stops the connection without racing the server acknowledgement
+  // with a client-side close.
+  rerender({ roomId: '', name: '' });
+  expect(socket.closed).toBe(false);
+
+  // The server removes the participant, sends LEFT, and then closes the socket.
+  await act(async () => {
+    socket.onmessage({
+      data: JSON.stringify({ type: MESSAGE_TYPES.LEFT }),
+    });
+    await pendingLeave;
+  });
+  expect(acknowledged).toBe(true);
+
+  await act(async () => {
+    socket.close();
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  vi.useRealTimers();
+});
+
+test('leave resolves false when the socket closes without a LEFT acknowledgement', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  const pendingLeave = result.current.leave();
+  rerender({ roomId: '', name: '' });
+  expect(socket.closed).toBe(false);
+
+  // An abnormal/proxy close is not proof that LEAVE was processed.
+  await act(async () => {
+    socket.close();
+  });
+  expect(await pendingLeave).toBe(false);
+
+  await act(async () => {
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  vi.useRealTimers();
+});
+
+test('leave resolves false and closes the socket when the server does not acknowledge', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  const pendingLeave = result.current.leave();
+  rerender({ roomId: '', name: '' });
+  expect(socket.closed).toBe(false);
+
+  await act(async () => {
+    vi.advanceTimersByTime(LEAVE_ACK_TIMEOUT_MS);
+  });
+  expect(await pendingLeave).toBe(false);
+  expect(socket.closed).toBe(true);
+
+  await act(async () => {
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  vi.useRealTimers();
+});
+
+test('leave resolves false without sending when no socket is open', async () => {
+  const { result } = renderHook(() => useBacklogRoyale('', ''));
+  expect(await result.current.leave()).toBe(false);
 });
 
 test('should cancel a pending reconnect timer when the room is paused', async () => {

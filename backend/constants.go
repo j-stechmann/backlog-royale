@@ -12,11 +12,13 @@ const (
 	ActionReset      = "RESET"
 	ActionToggleRole = "TOGGLE_ROLE"
 	ActionToggleAFK  = "TOGGLE_AFK"
+	ActionLeave      = "LEAVE"
 )
 
 const (
 	MessageTypeState   = "STATE"
 	MessageTypeWelcome = "WELCOME"
+	MessageTypeLeft    = "LEFT"
 )
 
 // MaxRoomNameLength caps the user-supplied room identifier accepted by

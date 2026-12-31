@@ -22,6 +22,8 @@ const makeState = (overrides: Partial<RoomState> = {}): RoomState => ({
   ...overrides,
 });
 
+const leaveMock = vi.fn<() => Promise<boolean>>();
+
 const setServerState = (state: RoomState) => {
   mockedUseBacklogRoyale.mockReturnValue({
     state,
@@ -29,11 +31,13 @@ const setServerState = (state: RoomState) => {
     ready: true,
     connectionError: null,
     sendAction: vi.fn(),
+    leave: leaveMock,
   });
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  leaveMock.mockResolvedValue(true);
 });
 
 test('keeps the selected vote until the server round or room changes', () => {
@@ -103,7 +107,7 @@ test('derives the round key from the server snapshot', () => {
   expect(result.current.roundKey).toBe('test-room:instance-a:3');
 });
 
-test('pausing closes the room connection and resuming rejoins the room', () => {
+test('pausing explicitly leaves the room and resuming rejoins without prevId after the leave is acknowledged', async () => {
   window.history.replaceState({}, '', '/?room=test-room');
   localStorage.setItem('backlog_royale_name', 'Alice');
   setServerState(makeState());
@@ -117,6 +121,7 @@ test('pausing closes the room connection and resuming rejoins the room', () => {
   );
 
   act(() => result.current.pauseRoom());
+  expect(leaveMock).toHaveBeenCalledTimes(1);
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     '',
     '',
@@ -124,7 +129,9 @@ test('pausing closes the room connection and resuming rejoins the room', () => {
     ''
   );
 
-  act(() => result.current.resumeRoom());
+  await act(async () => {
+    result.current.resumeRoom();
+  });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
     'Alice',
@@ -133,7 +140,39 @@ test('pausing closes the room connection and resuming rejoins the room', () => {
   );
 });
 
-test('pausing after a form join but before WELCOME clears the join-time shared ID', () => {
+test('resume waits for a pending leave acknowledgement before reconnecting', async () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  setServerState(makeState());
+  let acknowledgeLeave!: (acknowledged: boolean) => void;
+  leaveMock.mockReturnValue(
+    new Promise<boolean>((resolve) => {
+      acknowledgeLeave = resolve;
+    })
+  );
+  const { result } = renderHook(() => useGameState());
+
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    '',
+    '',
+    expect.any(Function),
+    ''
+  );
+
+  await act(async () => {
+    acknowledgeLeave(true);
+  });
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+});
+
+test('pausing after a form join but before WELCOME clears the join-time shared ID', async () => {
   window.history.replaceState({}, '', '/');
   localStorage.setItem('backlog_royale_name', 'Alice');
   localStorage.setItem('backlog_royale_id', 'shared-localstorage-id');
@@ -151,7 +190,9 @@ test('pausing after a form join but before WELCOME clears the join-time shared I
 
   // Opening the tutorial before WELCOME must not forward that shared ID on resume.
   act(() => result.current.pauseRoom());
-  act(() => result.current.resumeRoom());
+  await act(async () => {
+    result.current.resumeRoom();
+  });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
     'Alice',
@@ -160,7 +201,7 @@ test('pausing after a form join but before WELCOME clears the join-time shared I
   );
 });
 
-test('resuming evicts the previous welcomed server ID without using the shared localStorage ID', () => {
+test('resuming falls back to the last server ID only when explicit leave is not acknowledged', async () => {
   window.history.replaceState({}, '', '/?room=test-room');
   localStorage.setItem('backlog_royale_name', 'Alice');
   localStorage.setItem('backlog_royale_id', 'shared-localstorage-id');
@@ -170,7 +211,9 @@ test('resuming evicts the previous welcomed server ID without using the shared l
   // Before this connection receives WELCOME, pausing must not forward the
   // shared localStorage ID: it may belong to another live tab.
   act(() => result.current.pauseRoom());
-  act(() => result.current.resumeRoom());
+  await act(async () => {
+    result.current.resumeRoom();
+  });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
     'Alice',
@@ -180,6 +223,14 @@ test('resuming evicts the previous welcomed server ID without using the shared l
 
   const onIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
   act(() => onIDAssigned?.('server-id-1'));
+
+  // An acknowledged LEAVE already removed the participant, so resume must not
+  // send prevId.
+  leaveMock.mockResolvedValueOnce(true);
+  act(() => result.current.pauseRoom());
+  await act(async () => {
+    result.current.resumeRoom();
+  });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
     'Alice',
@@ -187,33 +238,29 @@ test('resuming evicts the previous welcomed server ID without using the shared l
     ''
   );
 
-  // WELCOME cleared prevIdToEvict, so pause must remember the server ID to
-  // evict any stale connection when resuming.
-  act(() => result.current.pauseRoom());
-  act(() => result.current.resumeRoom());
-  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
-    'test-room',
-    'Alice',
-    expect.any(Function),
-    'server-id-1'
-  );
-
-  // The replacement connection's WELCOME clears the eviction target and
-  // updates the ID remembered for a later pause.
+  // An unacknowledged LEAVE (socket not open or timed out) falls back to
+  // evicting the last server-assigned ID.
   const resumedOnIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
   act(() => resumedOnIDAssigned?.('server-id-2'));
-  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
-    'test-room',
-    'Alice',
-    expect.any(Function),
-    ''
-  );
+  leaveMock.mockResolvedValueOnce(false);
   act(() => result.current.pauseRoom());
-  act(() => result.current.resumeRoom());
+  await act(async () => {
+    result.current.resumeRoom();
+  });
   expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
     'test-room',
     'Alice',
     expect.any(Function),
     'server-id-2'
+  );
+
+  // The replacement connection's WELCOME clears the eviction target.
+  const finalOnIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
+  act(() => finalOnIDAssigned?.('server-id-3'));
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
   );
 });

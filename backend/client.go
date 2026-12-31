@@ -37,6 +37,9 @@ type Client struct {
 	name        string
 	role        string
 	rateLimiter *rate.Limiter
+	// left marks a client removed by an explicit LEAVE so any actions already
+	// queued from its socket are ignored.
+	left bool
 }
 
 func (c *Client) readPump() {
