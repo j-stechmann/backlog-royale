@@ -25,6 +25,7 @@ export const LEAVE_ACK_TIMEOUT_MS = 2000;
 interface PendingLeave {
   socket: WebSocket;
   resolve: (acknowledged: boolean) => void;
+  promise: Promise<boolean>;
   timer: number;
   sent: boolean;
 }
@@ -68,7 +69,10 @@ export const useBacklogRoyale = (
   const prevIdRef = useRef(prevId || '');
   const handshakeFailures = useRef(0);
   const connectKeyRef = useRef('');
-  const leavingRef = useRef<PendingLeave | null>(null);
+  // Pending leaves are tracked per socket so a stale leave for an old
+  // superseded socket cannot block leaving on a fresh connection or make
+  // cleanup close the wrong socket.
+  const pendingLeavesRef = useRef(new Map<WebSocket, PendingLeave>());
   // The socket whose connection has delivered both WELCOME and its first
   // STATE snapshot. A LEAVE sent before then can race room registration in
   // the server's select loop and be dropped, so leave() waits until ready.
@@ -81,7 +85,9 @@ export const useBacklogRoyale = (
       pending.socket.send(JSON.stringify({ type: ACTIONS.LEAVE }));
     } catch {
       window.clearTimeout(pending.timer);
-      if (leavingRef.current === pending) leavingRef.current = null;
+      if (pendingLeavesRef.current.get(pending.socket) === pending) {
+        pendingLeavesRef.current.delete(pending.socket);
+      }
       pending.socket.close();
       pending.resolve(false);
     }
@@ -136,15 +142,15 @@ export const useBacklogRoyale = (
     };
 
     socket.onmessage = (event) => {
-      const pendingLeave = leavingRef.current;
-      const isLeaveSocket = pendingLeave?.socket === socket;
+      const pendingLeave = pendingLeavesRef.current.get(socket);
+      const isLeaveSocket = pendingLeave !== undefined;
       // Ignore stale-socket payloads before parsing unless this socket owns a
       // pending leave whose handshake/LEFT acknowledgement still matters.
       if (myGen !== genRef.current && !isLeaveSocket) return;
       const data = JSON.parse(event.data);
-      if (data.type === MESSAGE_TYPES.LEFT && isLeaveSocket && pendingLeave) {
+      if (data.type === MESSAGE_TYPES.LEFT && pendingLeave) {
         window.clearTimeout(pendingLeave.timer);
-        leavingRef.current = null;
+        pendingLeavesRef.current.delete(socket);
         pendingLeave.resolve(true);
         return;
       }
@@ -188,10 +194,10 @@ export const useBacklogRoyale = (
     };
 
     socket.onclose = () => {
-      const pendingLeave = leavingRef.current;
-      if (pendingLeave && pendingLeave.socket === socket) {
+      const pendingLeave = pendingLeavesRef.current.get(socket);
+      if (pendingLeave) {
         window.clearTimeout(pendingLeave.timer);
-        leavingRef.current = null;
+        pendingLeavesRef.current.delete(socket);
         // The socket closed without a LEFT acknowledgement (for example a
         // proxy timeout or network drop), so removal was not confirmed.
         pendingLeave.resolve(false);
@@ -223,6 +229,7 @@ export const useBacklogRoyale = (
   }, [connect]);
 
   useEffect(() => {
+    const pendingLeaves = pendingLeavesRef.current;
     if (roomID && userName) {
       connect();
     }
@@ -231,8 +238,9 @@ export const useBacklogRoyale = (
       genRef.current++;
       // A deliberate LEAVE owns closing its socket: wait for the server to
       // process the removal and close the connection instead of racing the
-      // acknowledgement with a client-side close.
-      if (leavingRef.current?.socket !== ws.current) {
+      // acknowledgement with a client-side close. Pending leaves for other
+      // (already superseded) sockets must not prevent closing the current one.
+      if (!ws.current || !pendingLeaves.has(ws.current)) {
         ws.current?.close();
       }
       if (readySocketRef.current === ws.current) readySocketRef.current = null;
@@ -275,27 +283,35 @@ export const useBacklogRoyale = (
   // acknowledgement times out.
   const leave = useCallback(() => {
     const socket = ws.current;
-    if (
-      !socket ||
-      socket.readyState !== WebSocket.OPEN ||
-      leavingRef.current !== null
-    ) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
       return Promise.resolve(false);
     }
-    return new Promise<boolean>((resolve) => {
-      const timer = window.setTimeout(() => {
-        const pending = leavingRef.current;
-        if (!pending || pending.socket !== socket) return;
-        leavingRef.current = null;
-        socket.close();
-        pending.resolve(false);
-      }, LEAVE_ACK_TIMEOUT_MS);
-      const pending: PendingLeave = { socket, resolve, timer, sent: false };
-      leavingRef.current = pending;
-      if (readySocketRef.current === socket) {
-        sendLeaveFrame(pending);
-      }
+    const existing = pendingLeavesRef.current.get(socket);
+    if (existing) return existing.promise;
+
+    let resolveLeave!: (acknowledged: boolean) => void;
+    const promise = new Promise<boolean>((resolve) => {
+      resolveLeave = resolve;
     });
+    const timer = window.setTimeout(() => {
+      const pending = pendingLeavesRef.current.get(socket);
+      if (!pending) return;
+      pendingLeavesRef.current.delete(socket);
+      socket.close();
+      pending.resolve(false);
+    }, LEAVE_ACK_TIMEOUT_MS);
+    const pending: PendingLeave = {
+      socket,
+      resolve: resolveLeave,
+      promise,
+      timer,
+      sent: false,
+    };
+    pendingLeavesRef.current.set(socket, pending);
+    if (readySocketRef.current === socket) {
+      sendLeaveFrame(pending);
+    }
+    return promise;
   }, [sendLeaveFrame]);
 
   return { state, connected, ready, connectionError, sendAction, leave };

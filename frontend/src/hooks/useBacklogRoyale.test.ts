@@ -631,6 +631,67 @@ test('leave waits for WELCOME and STATE before sending LEAVE on an unready socke
   vi.useRealTimers();
 });
 
+test('a pending leave on a superseded socket does not block leaving a new connection', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const first = wsInstances[0];
+  await makeReady(first);
+  const firstLeave = result.current.leave();
+  expect(first.send).toHaveBeenCalledWith(JSON.stringify({ type: 'LEAVE' }));
+  rerender({ roomId: '', name: '' });
+  expect(first.closed).toBe(false);
+
+  // Resume opens a fresh connection while the first leave is still unresolved.
+  rerender({ roomId: 'test-room', name: 'Alice' });
+  await act(async () => {
+    vi.advanceTimersByTime(0);
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+  expect(wsInstances).toHaveLength(2);
+  const second = wsInstances[1];
+  await makeReady(second, 'id-2');
+
+  const secondLeave = result.current.leave();
+  expect(second.send).toHaveBeenCalledWith(JSON.stringify({ type: 'LEAVE' }));
+  rerender({ roomId: '', name: '' });
+  // The current socket owns its own pending leave and must not be closed by
+  // cleanup just because the older socket also still has a pending leave.
+  expect(second.closed).toBe(false);
+
+  let secondAck: boolean | undefined;
+  secondLeave.then((value) => {
+    secondAck = value;
+  });
+  await act(async () => {
+    first.onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.LEFT }) });
+    second.onmessage({ data: JSON.stringify({ type: MESSAGE_TYPES.LEFT }) });
+  });
+  expect(await firstLeave).toBe(true);
+  expect(secondAck).toBe(true);
+
+  await act(async () => {
+    first.close();
+    second.close();
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(2);
+
+  vi.useRealTimers();
+});
+
 test('leave resolves false and closes the socket when sending LEAVE throws', async () => {
   vi.useFakeTimers();
   const { result, rerender } = renderHook(

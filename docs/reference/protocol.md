@@ -125,11 +125,11 @@ Ordering caveat: `register` (room B) and `evict` (room A) are independent channe
 ## Sequence: explicit leave and rejoin
 
 ```text
-Client                          Server (Room goroutine)
+Client (leaving)                 Server (Room goroutine)         Remaining clients
   │── LEAVE ────────────────────►│
   │◄────────── LEFT ─────────────│  participant removed, vote/dealer cleared
-  │◄────────── STATE ────────────│  remaining clients only
-  │◄────────── socket close ─────│
+  │                              │────────── STATE ─────────────►│  broadcast after removal
+  │◄────────── socket close ─────│  writePump flushes LEFT then closes the socket
   │── ws upgrade (room, name) ──►│  fresh connection, no prevId on the acknowledged path
 ```
 

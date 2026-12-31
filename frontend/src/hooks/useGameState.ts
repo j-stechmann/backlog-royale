@@ -78,12 +78,14 @@ export const useGameState = () => {
   // fresh connection. A failed/unacknowledged leave falls back to evicting the
   // last server-assigned ID (never the shared localStorage ID).
   const leavePromiseRef = useRef<Promise<boolean> | null>(null);
-  const resumeWaitingRef = useRef(false);
+  // Incremented on every pause/resume so a stale leave promise from an
+  // earlier pause/resume cycle cannot satisfy a later resume.
+  const resumeTokenRef = useRef(0);
 
   const pauseRoom = useCallback(() => {
     // Clear any pending join-time shared ID so it cannot leak into the resume.
+    resumeTokenRef.current++;
     setPrevIdToEvict('');
-    resumeWaitingRef.current = false;
     leavePromiseRef.current = leave();
     setRoomPaused(true);
   }, [leave]);
@@ -94,11 +96,10 @@ export const useGameState = () => {
       setRoomPaused(false);
       return;
     }
-    resumeWaitingRef.current = true;
+    const token = ++resumeTokenRef.current;
     pendingLeave.then((acknowledged) => {
-      if (!resumeWaitingRef.current) return;
-      resumeWaitingRef.current = false;
-      leavePromiseRef.current = null;
+      if (resumeTokenRef.current !== token) return;
+      if (leavePromiseRef.current === pendingLeave) leavePromiseRef.current = null;
       setPrevIdToEvict(acknowledged ? '' : lastWelcomedIDRef.current);
       setRoomPaused(false);
     });

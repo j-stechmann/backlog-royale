@@ -30,7 +30,7 @@ Add an explicit `LEAVE` client-to-server action for deliberate departures:
 
 - **Good:** deliberate leave is explicit and acknowledged; participants disappear immediately (modulo the leave acknowledgement) and rejoin with a fresh identity; `prevId` returns to being a room-switch/ghost-eviction fallback rather than the primary pause mechanism.
 - **Bad / accepted:** adds one client action to the protocol and a small leave state machine in `useBacklogRoyale`; the unacknowledged-leave fallback still sends `prevId` in the failure path, so the frontend keeps the last-welcomed-ID reference for that case.
-- **Compatibility:** older clients never send `LEAVE` and continue to leave via socket close/`unregister`; older servers ignore the unknown action on the existing broadcast switch (the connection then closes via the client cleanup path on pause).
+- **Compatibility:** older clients never send `LEAVE` and continue to leave via socket close/`unregister`. Against an older server that ignores the unknown action on the existing broadcast switch, the client waits for `LEFT` until `LEAVE_ACK_TIMEOUT_MS` (2 seconds) expires, then closes the leaving socket itself and falls back to the `prevId` eviction path on resume. The tour still opens immediately, but closing it may wait up to that timeout before rejoining the room.
 
 ## References
 

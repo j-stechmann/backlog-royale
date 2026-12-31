@@ -172,6 +172,52 @@ test('resume waits for a pending leave acknowledgement before reconnecting', asy
   );
 });
 
+test('a stale leave promise cannot satisfy a later resume', async () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  setServerState(makeState());
+  let resolveFirst!: (acknowledged: boolean) => void;
+  let resolveSecond!: (acknowledged: boolean) => void;
+  leaveMock
+    .mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveFirst = resolve;
+      })
+    )
+    .mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveSecond = resolve;
+      })
+    );
+  const { result } = renderHook(() => useGameState());
+
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+  // Reopening while the first leave is still pending starts a second cycle.
+  act(() => result.current.pauseRoom());
+  act(() => result.current.resumeRoom());
+
+  await act(async () => {
+    resolveFirst(true);
+  });
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    '',
+    '',
+    expect.any(Function),
+    ''
+  );
+
+  await act(async () => {
+    resolveSecond(true);
+  });
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    ''
+  );
+});
+
 test('pausing after a form join but before WELCOME clears the join-time shared ID', async () => {
   window.history.replaceState({}, '', '/');
   localStorage.setItem('backlog_royale_name', 'Alice');
