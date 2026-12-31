@@ -39,8 +39,9 @@ export const useGameState = () => {
   // welcomed.
   const [prevIdToEvict, setPrevIdToEvict] = useState('');
 
-  const handleIDAssigned = useCallback((id: string) => {
+  const handleIDAssigned = useCallback((id: string, fromSupersededSocket?: boolean) => {
     lastWelcomedIDRef.current = id;
+    if (fromSupersededSocket) return;
     setUserID(id);
     localStorage.setItem('backlog_royale_id', id);
     setPrevIdToEvict('');

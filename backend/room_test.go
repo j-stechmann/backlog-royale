@@ -769,7 +769,14 @@ func TestLeaveActionRemovesParticipantAndVacatesDealer(t *testing.T) {
 func TestLeaveActionClosesRoomWhenLastClientLeaves(t *testing.T) {
 	hub := NewHub()
 	room := NewRoom("test-room", hub)
-	go room.Run()
+	hub.mu.Lock()
+	hub.rooms[room.ID] = room
+	hub.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		room.Run()
+		close(done)
+	}()
 
 	client := &Client{ID: "user-1", name: "Alice", role: RolePlayer, send: make(chan []byte, 10)}
 	room.register <- client
@@ -803,17 +810,17 @@ func TestLeaveActionClosesRoomWhenLastClientLeaves(t *testing.T) {
 		t.Fatal("timed out waiting for the leaving client's send channel to close")
 	}
 
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		hub.mu.RLock()
-		_, exists := hub.rooms["test-room"]
-		hub.mu.RUnlock()
-		if !exists {
-			return
-		}
-		time.Sleep(2 * time.Millisecond)
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected the room goroutine to exit after its last client left")
 	}
-	t.Fatal("expected the room to be removed from the hub after its last client left")
+	hub.mu.RLock()
+	_, exists := hub.rooms["test-room"]
+	hub.mu.RUnlock()
+	if exists {
+		t.Fatal("expected the room to be removed from the hub after its last client left")
+	}
 }
 
 func TestCloseRoomIfEmptyKeepsRoomForQueuedRegistration(t *testing.T) {

@@ -201,6 +201,34 @@ test('pausing after a form join but before WELCOME clears the join-time shared I
   );
 });
 
+test('a WELCOME on a superseded leave socket is only remembered as the fallback prevId', async () => {
+  window.history.replaceState({}, '', '/?room=test-room');
+  localStorage.setItem('backlog_royale_name', 'Alice');
+  localStorage.setItem('backlog_royale_id', 'shared-localstorage-id');
+  setServerState(makeState());
+  const { result } = renderHook(() => useGameState());
+  const onIDAssigned = mockedUseBacklogRoyale.mock.calls.at(-1)?.[2];
+
+  leaveMock.mockResolvedValueOnce(false);
+  act(() => result.current.pauseRoom());
+  act(() => onIDAssigned?.('paused-socket-id', true));
+
+  // The paused socket's ID must not leak into this tab's visible identity or
+  // shared storage; it is only retained for the unacknowledged-leave fallback.
+  expect(result.current.userID).toBe('shared-localstorage-id');
+  expect(localStorage.getItem('backlog_royale_id')).toBe('shared-localstorage-id');
+
+  await act(async () => {
+    result.current.resumeRoom();
+  });
+  expect(mockedUseBacklogRoyale).toHaveBeenLastCalledWith(
+    'test-room',
+    'Alice',
+    expect.any(Function),
+    'paused-socket-id'
+  );
+});
+
 test('resuming falls back to the last server ID only when explicit leave is not acknowledged', async () => {
   window.history.replaceState({}, '', '/?room=test-room');
   localStorage.setItem('backlog_royale_name', 'Alice');

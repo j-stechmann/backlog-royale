@@ -578,8 +578,9 @@ test('leave resolves false and closes the socket when the server does not acknow
 
 test('leave waits for WELCOME and STATE before sending LEAVE on an unready socket', async () => {
   vi.useFakeTimers();
+  const onIDAssigned = vi.fn();
   const { result, rerender } = renderHook(
-    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    ({ roomId, name }) => useBacklogRoyale(roomId, name, onIDAssigned),
     { initialProps: { roomId: 'test-room', name: 'Alice' } }
   );
 
@@ -605,8 +606,12 @@ test('leave waits for WELCOME and STATE before sending LEAVE on an unready socke
   expect(socket.closed).toBe(false);
 
   // Even after the pause cleanup supersedes the socket, its WELCOME + STATE
-  // complete the handshake and release the queued LEAVE.
+  // complete the handshake and release the queued LEAVE. The WELCOME ID is
+  // recorded as a fallback eviction target without running UI assignment.
   await makeReady(socket);
+  expect(onIDAssigned).toHaveBeenCalledTimes(1);
+  expect(onIDAssigned.mock.calls[0][0]).toBe('id-1');
+  expect(onIDAssigned.mock.calls[0][1]).toBe(true);
   expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: 'LEAVE' }));
 
   await act(async () => {
@@ -619,6 +624,38 @@ test('leave waits for WELCOME and STATE before sending LEAVE on an unready socke
 
   await act(async () => {
     socket.close();
+    vi.advanceTimersByTime(10000);
+  });
+  expect(wsInstances).toHaveLength(1);
+
+  vi.useRealTimers();
+});
+
+test('leave resolves false and closes the socket when sending LEAVE throws', async () => {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  await makeReady(socket);
+  socket.send = vi.fn(() => {
+    throw new Error('send failed');
+  });
+
+  expect(await result.current.leave()).toBe(false);
+  expect(socket.closed).toBe(true);
+
+  rerender({ roomId: '', name: '' });
+  await act(async () => {
     vi.advanceTimersByTime(10000);
   });
   expect(wsInstances).toHaveLength(1);

@@ -32,7 +32,7 @@ interface PendingLeave {
 export const useBacklogRoyale = (
   roomID: string,
   userName: string,
-  onIDAssigned?: (id: string) => void,
+  onIDAssigned?: (id: string, fromSupersededSocket?: boolean) => void,
   prevId?: string
 ) => {
   const [state, setState] = useState<RoomState | null>(null);
@@ -82,6 +82,7 @@ export const useBacklogRoyale = (
     } catch {
       window.clearTimeout(pending.timer);
       if (leavingRef.current === pending) leavingRef.current = null;
+      pending.socket.close();
       pending.resolve(false);
     }
   }, []);
@@ -156,8 +157,16 @@ export const useBacklogRoyale = (
         gotSnapshot = true;
       }
       if (myGen !== genRef.current) {
-        if (isLeaveSocket && pendingLeave && welcomed && gotSnapshot) {
-          sendLeaveFrame(pendingLeave);
+        if (isLeaveSocket && pendingLeave) {
+          if (data.type === MESSAGE_TYPES.WELCOME) {
+            // Remember the ID assigned to the paused socket without running
+            // the UI-facing assignment side effects: if LEAVE is not
+            // acknowledged, resumeRoom falls back to evicting this ID.
+            onIDAssignedRef.current?.(data.id, true);
+          }
+          if (welcomed && gotSnapshot) {
+            sendLeaveFrame(pendingLeave);
+          }
         }
         return;
       }
