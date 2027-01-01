@@ -124,13 +124,14 @@ interface ToggleProps {
   disabled?: boolean;
   fullWidth?: boolean;
   focusState?: FocusState;
+  testIdPrefix?: string;
 }
 
 export const AfkToggle: React.FC<
   ToggleProps & { isAFK: boolean }
-> = ({ isAFK, onClick, disabled, fullWidth, focusState }) => (
+> = ({ isAFK, onClick, disabled, fullWidth, focusState, testIdPrefix = '' }) => (
   <ControlButton
-    testId="toggle-afk"
+    testId={`${testIdPrefix}toggle-afk`}
     icon={<Coffee size={16} />}
     label={isAFK ? 'AFK' : 'Go AFK'}
     title={isAFK ? 'Return to Game' : 'Go AFK'}
@@ -144,9 +145,9 @@ export const AfkToggle: React.FC<
 
 export const DealerToggle: React.FC<
   ToggleProps & { isDealer: boolean }
-> = ({ isDealer, onClick, disabled, fullWidth, focusState }) => (
+> = ({ isDealer, onClick, disabled, fullWidth, focusState, testIdPrefix = '' }) => (
   <ControlButton
-    testId="toggle-dealer"
+    testId={`${testIdPrefix}toggle-dealer`}
     icon={<HandHelping size={16} />}
     label={isDealer ? 'Dealer' : 'Become Dealer'}
     title={isDealer ? 'Switch to Player' : 'Become Dealer'}

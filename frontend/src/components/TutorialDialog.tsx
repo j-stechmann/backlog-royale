@@ -430,6 +430,7 @@ export const TutorialDialog: React.FC<TutorialDialogProps> = ({
           <Header
             roomID="practice"
             roomTestId="tutorial-room-id"
+            testIdPrefix="tutorial-"
             isAFK={isAFK}
             isDealer={isDealer}
             onToggleAFK={() => handlePracticeAction({ type: 'TOGGLE_AFK' })}

@@ -29,6 +29,7 @@ interface MobileNavProps {
   onSetTheme?: (mode: ThemeMode) => void;
   desktopControlsRef?: React.RefObject<HTMLDivElement | null>;
   tour?: TourOptions;
+  testIdPrefix?: string;
 }
 
 export const MobileNav: React.FC<MobileNavProps> = ({
@@ -45,6 +46,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   onSetTheme,
   desktopControlsRef,
   tour,
+  testIdPrefix = '',
 }) => {
   const [open, setOpen] = useState(false);
   const closedByViewportRef = useRef(false);
@@ -94,7 +96,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       <Dialog.Trigger asChild>
         <button
           type="button"
-          data-testid="header-menu-toggle"
+          data-testid={`${testIdPrefix}header-menu-toggle`}
           aria-label="Menu"
           className={`flex items-center justify-center h-9 w-9 rounded-xl bg-surface text-mid-text border border-line hover:border-accent hover:text-accent-text transition-all active:scale-95 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${focusStateClasses(menuFocusState)}`}
         >
@@ -103,7 +105,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay
-          data-testid="menu-overlay"
+          data-testid={`${testIdPrefix}menu-overlay`}
           className="drawer-overlay fixed inset-0 z-[60] bg-black/50"
         />
         <Dialog.Content
@@ -150,6 +152,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 disabled={disabled || !!tour?.afkDisabled}
                 fullWidth
                 focusState={tour?.afkFocusState}
+                testIdPrefix={testIdPrefix}
               />
               <DealerToggle
                 isDealer={isDealer}
@@ -157,6 +160,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                 disabled={disabled || !!tour?.dealerDisabled}
                 fullWidth
                 focusState={tour?.dealerFocusState}
+                testIdPrefix={testIdPrefix}
               />
             </section>
 
@@ -169,7 +173,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   onClick={runAndClose(tour.onSkip)}
                   label={tour.skipLabel}
                   fullWidth
-                  testId="skip-tour-menu"
+                  testId={`${testIdPrefix}skip-tour-menu`}
                 />
               </section>
             ) : (
@@ -206,7 +210,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   <InviteButton
                     onClick={runAndClose(onCopyLink)}
                     fullWidth
-                    testId="share-link-menu"
+                    testId={`${testIdPrefix}share-link-menu`}
                   />
                 </section>
 
@@ -218,7 +222,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                     <HelpButton
                       onClick={runAndClose(onOpenTutorial)}
                       fullWidth
-                      testId="help-menu"
+                      testId={`${testIdPrefix}help-menu`}
                     />
                   </section>
                 )}

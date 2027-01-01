@@ -17,6 +17,8 @@ import type { ThemeMode } from '../hooks/useTheme';
 interface HeaderProps {
   roomID: string;
   roomTestId?: string;
+  /** Prefixes the control test IDs so a second header (e.g. the tour) cannot collide with the live one. */
+  testIdPrefix?: string;
   ready?: boolean;
   connectionError?: string | null;
   isAFK: boolean;
@@ -33,6 +35,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   roomID,
   roomTestId = 'room-id',
+  testIdPrefix = '',
   ready = false,
   connectionError,
   isAFK,
@@ -75,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             ref={desktopControlsRef}
             tabIndex={-1}
-            data-testid="desktop-controls"
+            data-testid={`${testIdPrefix}desktop-controls`}
             className="hidden lg:flex items-center gap-2 shrink-0 outline-none"
           >
             <AfkToggle
@@ -83,23 +86,37 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onToggleAFK}
               disabled={disabled || !!tour?.afkDisabled}
               focusState={tour?.afkFocusState}
+              testIdPrefix={testIdPrefix}
             />
             <DealerToggle
               isDealer={isDealer}
               onClick={onToggleRole}
               disabled={disabled || !!tour?.dealerDisabled}
               focusState={tour?.dealerFocusState}
+              testIdPrefix={testIdPrefix}
             />
             {tour ? (
-              <SkipTourButton onClick={tour.onSkip} label={tour.skipLabel} />
+              <SkipTourButton
+                onClick={tour.onSkip}
+                label={tour.skipLabel}
+                testId={`${testIdPrefix}skip-tour`}
+              />
             ) : (
               <>
                 <ConnectionStatus ready={ready} connectionError={connectionError} />
                 {theme && onSetTheme && (
                   <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
                 )}
-                {onOpenTutorial && <HelpButton onClick={onOpenTutorial} />}
-                <InviteButton onClick={copyLink} />
+                {onOpenTutorial && (
+                  <HelpButton
+                    onClick={onOpenTutorial}
+                    testId={`${testIdPrefix}open-tutorial`}
+                  />
+                )}
+                <InviteButton
+                  onClick={copyLink}
+                  testId={`${testIdPrefix}share-link`}
+                />
               </>
             )}
           </div>
@@ -119,6 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
               onSetTheme={onSetTheme}
               desktopControlsRef={desktopControlsRef}
               tour={tour}
+              testIdPrefix={testIdPrefix}
             />
           </div>
         </div>

@@ -47,6 +47,8 @@ describe('TutorialDialog', () => {
     // "practice table" badge or tutorial-only role panel.
     expect(within(dialog).getByText('Backlog Royale')).toBeDefined();
     expect(within(dialog).getByTestId('tutorial-room-id').textContent).toBe('practice');
+    expect(within(dialog).getByTestId('tutorial-desktop-controls')).toBeDefined();
+    expect(within(dialog).queryByTestId('desktop-controls')).toBeNull();
     expect(within(dialog).queryByText('Practice table')).toBeNull();
 
     // The real role controls belong to the header bar, not a separate
@@ -803,12 +805,23 @@ describe('TutorialDialog', () => {
   });
 
   it('reuses the real mobile menu for role controls and skipping the tour', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }))
+    );
     const { onClose } = renderTutorial();
     goToStep(7);
 
     // Lesson cues on a header role control pulse the menu trigger too, since
     // the actual controls live inside the shared drawer on narrow screens.
-    const menuTrigger = screen.getByTestId('header-menu-toggle');
+    const menuTrigger = screen.getByTestId('tutorial-header-menu-toggle');
     expect(menuTrigger.className).toContain('tutorial-attention');
 
     fireEvent.click(menuTrigger);
@@ -816,10 +829,10 @@ describe('TutorialDialog', () => {
     expect(within(menu).getByRole('region', { name: 'Game' })).toBeDefined();
     expect(within(menu).getByRole('region', { name: 'Tour' })).toBeDefined();
     expect(within(menu).queryByRole('region', { name: 'Status' })).toBeNull();
-    expect(within(menu).getByTestId('toggle-afk')).toHaveProperty('disabled', false);
-    expect(within(menu).getByTestId('toggle-dealer')).toHaveProperty('disabled', true);
+    expect(within(menu).getByTestId('tutorial-toggle-afk')).toHaveProperty('disabled', false);
+    expect(within(menu).getByTestId('tutorial-toggle-dealer')).toHaveProperty('disabled', true);
 
-    fireEvent.click(within(menu).getByTestId('toggle-afk'));
+    fireEvent.click(within(menu).getByTestId('tutorial-toggle-afk'));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
     expect(practiceTable().getByRole('heading', { name: 'You are AFK' })).toBeDefined();
     expect(screen.getByText('Task complete')).toBeDefined();
