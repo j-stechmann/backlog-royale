@@ -22,6 +22,8 @@ interface TooltipLayerProps {
   children: React.ReactNode;
   gap?: number;
   margin?: number;
+  /** Identifies which surface owns this portalled layer (empty for the live app). */
+  layerOwner?: string;
   onDismiss?: () => void;
   onPointerEnter?: React.PointerEventHandler<HTMLDivElement>;
   onPointerLeave?: React.PointerEventHandler<HTMLDivElement>;
@@ -64,6 +66,7 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
   children,
   gap = 8,
   margin,
+  layerOwner = '',
   onDismiss,
   onPointerEnter,
   onPointerLeave,
@@ -202,7 +205,7 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
 
   return createPortal(
     <div
-      data-tooltip-layer=""
+      data-tooltip-layer={layerOwner}
       className="fixed z-50"
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
@@ -212,6 +215,10 @@ export const TooltipLayer: React.FC<TooltipLayerProps> = ({
         paddingTop: position?.paddingTop,
         paddingBottom: position?.paddingBottom,
         visibility: position ? 'visible' : 'hidden',
+        // Radix modals set pointer-events: none on body; keep this portaled
+        // layer interactive so hover/click handlers and outside-click guards
+        // see events aimed at the tooltip rather than the dialog underneath.
+        pointerEvents: 'auto',
       }}
     >
       <div

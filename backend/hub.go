@@ -14,8 +14,8 @@ type Hub struct {
 	rooms map[string]*Room
 	mu    sync.RWMutex
 
-	index  map[string]*Room
-	idxMu  sync.Mutex
+	index map[string]*Room
+	idxMu sync.Mutex
 }
 
 func NewHub() *Hub {
@@ -25,26 +25,55 @@ func NewHub() *Hub {
 	}
 }
 
-func (h *Hub) GetOrCreateRoom(id string) *Room {
+// RegisterClient looks up or creates the room for id, assigns it to client,
+// and queues client on the room's register channel. The lookup, creation, and
+// queueing happen under the hub lock so they are serialized with
+// CloseRoomIfEmpty: a room cannot be removed while a registration for it has
+// already been accepted, and a registration cannot be queued to a room whose
+// Run goroutine has already exited. Returns false if the register channel is
+// full so the caller can close the just-upgraded connection.
+func (h *Hub) RegisterClient(id string, client *Client) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if room, ok := h.rooms[id]; ok {
-		return room
+	room, ok := h.rooms[id]
+	if !ok {
+		slog.Info("Creating new room", "id", id)
+		room = NewRoom(id, h)
+		h.rooms[id] = room
+		go room.Run()
 	}
 
-	slog.Info("Creating new room", "id", id)
-	room := NewRoom(id, h)
-	h.rooms[id] = room
-	go room.Run()
-	return room
+	client.room = room
+	select {
+	case room.register <- client:
+		return true
+	default:
+		return false
+	}
 }
 
-func (h *Hub) RemoveRoom(id string) {
+// CloseRoomIfEmpty removes room from the registry and reports whether its
+// Run goroutine may exit. Called only by the room's own event loop when it
+// has no clients. Holding the hub lock makes this check mutually exclusive
+// with RegisterClient's queueing, so if a client registration was accepted
+// for this room while it had zero clients, CloseRoomIfEmpty returns false and
+// the event loop continues to process that registration instead of exiting
+// and stranding the new connection. A room that was never registered in the
+// hub (for example one created directly by a test) still exits once empty.
+func (h *Hub) CloseRoomIfEmpty(room *Room) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	slog.Info("Removing room", "id", id)
-	delete(h.rooms, id)
+
+	if current, ok := h.rooms[room.ID]; ok && current == room {
+		if len(room.register) > 0 {
+			return false
+		}
+		slog.Info("Removing room", "id", room.ID)
+		delete(h.rooms, room.ID)
+		return true
+	}
+	return len(room.register) == 0
 }
 
 // Associate records that a client with the given ID currently belongs

@@ -16,6 +16,7 @@ export const ACTIONS = {
   RESET: 'RESET',
   TOGGLE_ROLE: 'TOGGLE_ROLE',
   TOGGLE_AFK: 'TOGGLE_AFK',
+  LEAVE: 'LEAVE',
 } as const;
 
 export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];
@@ -23,10 +24,11 @@ export type ActionType = (typeof ACTIONS)[keyof typeof ACTIONS];
 export const MESSAGE_TYPES = {
   STATE: 'STATE',
   WELCOME: 'WELCOME',
+  LEFT: 'LEFT',
 } as const;
 
-// Must match Tailwind's `sm` breakpoint (40rem, see `frontend/src/index.css`)
-// used by the header's `hidden sm:flex` / `sm:hidden` classes. Kept as a
+// Must match Tailwind's `lg` breakpoint (64rem, see `frontend/src/index.css`)
+// used by the header's `hidden lg:flex` / `lg:hidden` classes. Kept as a
 // named constant so `MobileNav`'s viewport-change listener cannot drift from
 // the CSS breakpoint.
-export const DESKTOP_MEDIA_QUERY = '(min-width: 40rem)';
+export const DESKTOP_MEDIA_QUERY = '(min-width: 64rem)';

@@ -24,7 +24,7 @@ Every connection starts as a **player**. There are three roles, tracked per conn
 - Toggling yourself AFK is always allowed, dealer or not. A dealer going AFK vacates the seat.
 - Going AFK clears your vote, if any.
 - Returning from AFK: **only the player themselves** can un-AFK. The dealer deliberately cannot return other players to the game (a v1.2.0 fix — the dealer must not be able to drag someone back into a vote).
-- The dealer **can** send other players AFK, via the hover control on the player list (`UserStatus`).
+- The dealer **can** send other players AFK via the coffee control on the player list (`UserStatus`), available on hover, keyboard focus, and on hover-less/touch-capable devices (including hybrid touchscreen laptops).
 - A non-dealer who sends a targeting `TOGGLE_AFK` message falls back to toggling *themselves* (fail-safe server behavior, covered by `TestAFKRole`).
 
 ## Round lifecycle
@@ -65,8 +65,9 @@ Notes:
 | `TOGGLE_AFK` (self) | ✓ | ✓ | ✓ | ✓ |
 | `TOGGLE_AFK` (send other AFK) | ✗ | ✗ | ✓ | ✗ |
 | `TOGGLE_AFK` (un-AFK other) | ✗ | ✗ | **✗** | ✗ |
+| `LEAVE` (remove self from room) | ✓ | ✓ | ✓ | ✓ |
 
-The full wire-format for each action is in the [protocol reference](../reference/protocol.md). The server-side enforcement code is `backend/room.go` (`handleVote`, `handleReveal`, `handleReset`, `handleToggleRole`, `handleToggleAFK`).
+The full wire-format for each action is in the [protocol reference](../reference/protocol.md). The server-side enforcement code is `backend/room.go` (`handleVote`, `handleReveal`, `handleReset`, `handleToggleRole`, `handleToggleAFK`, `handleLeave`).
 
 ## Known gaps between UI and server enforcement
 

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useBacklogRoyale } from './useBacklogRoyale';
 
 export const useGameState = () => {
@@ -23,14 +23,25 @@ export const useGameState = () => {
     userID: string;
     vote: string;
   } | null>(null);
+  // The tutorial temporarily takes a joined user out of their room. While
+  // paused, the room connection is closed (so the server removes the
+  // participant) and no reconnect is attempted until resuming.
+  const [roomPaused, setRoomPaused] = useState(false);
+  // ID assigned by the current room connection's WELCOME. Unlike the initial
+  // localStorage ID, this always belongs to this tab, so it can be evicted on
+  // resume without disturbing another tab sharing the same browser storage.
+  const lastWelcomedIDRef = useRef('');
 
   // Holds the previous server-assigned ID to evict, set only when
-  // switching rooms. Sending the shared localStorage ID on every
-  // connection would cause a second browser tab to evict the first
-  // tab's live connection. Cleared once the new connection is welcomed.
+  // switching rooms or resuming from the tutorial. Sending the shared
+  // localStorage ID on every connection would cause a second browser tab to
+  // evict the first tab's live connection. Cleared once the new connection is
+  // welcomed.
   const [prevIdToEvict, setPrevIdToEvict] = useState('');
 
-  const handleIDAssigned = useCallback((id: string) => {
+  const handleIDAssigned = useCallback((id: string, fromSupersededSocket?: boolean) => {
+    lastWelcomedIDRef.current = id;
+    if (fromSupersededSocket) return;
     setUserID(id);
     localStorage.setItem('backlog_royale_id', id);
     setPrevIdToEvict('');
@@ -39,11 +50,12 @@ export const useGameState = () => {
     setSelection(null);
   }, []);
 
-  const { state, connected, ready, connectionError, sendAction } = useBacklogRoyale(
-    isJoined ? roomID : '', 
-    isJoined ? name : '', 
+  const roomActive = isJoined && !roomPaused;
+  const { state, connected, ready, connectionError, sendAction, leave } = useBacklogRoyale(
+    roomActive ? roomID : '',
+    roomActive ? name : '',
     handleIDAssigned,
-    isJoined ? prevIdToEvict : ''
+    roomActive ? prevIdToEvict : ''
   );
 
 
@@ -61,7 +73,56 @@ export const useGameState = () => {
     );
   }, [roundKey, userID]);
 
+  // The tutorial pause asks the server to remove this participant with an
+  // explicit LEAVE, and resume waits for that acknowledgement before opening a
+  // fresh connection. A failed/unacknowledged leave falls back to evicting the
+  // last server-assigned ID (never the shared localStorage ID).
+  const leavePromiseRef = useRef<Promise<boolean> | null>(null);
+  // Mirrors roomPaused synchronously so pauseRoom can tell a reopen while
+  // already paused from the first pause, even before React commits.
+  const roomPausedRef = useRef(false);
+  // Incremented on every pause/resume so a stale leave promise from an
+  // earlier pause/resume cycle cannot satisfy a later resume.
+  const resumeTokenRef = useRef(0);
+
+  const pauseRoom = useCallback(() => {
+    // Clear any pending join-time shared ID so it cannot leak into the resume.
+    resumeTokenRef.current++;
+    setPrevIdToEvict('');
+    // Reopening the tour while the first leave is still pending must keep
+    // waiting on that same leave. The paused room has no current socket, so
+    // calling leave() again would resolve false immediately and let the next
+    // resume reconnect before the participant was removed.
+    if (!roomPausedRef.current) {
+      roomPausedRef.current = true;
+      leavePromiseRef.current = leave();
+    }
+    setRoomPaused(true);
+  }, [leave]);
+
+  const resumeRoom = useCallback(() => {
+    const pendingLeave = leavePromiseRef.current;
+    if (!pendingLeave) {
+      roomPausedRef.current = false;
+      setRoomPaused(false);
+      return;
+    }
+    const token = ++resumeTokenRef.current;
+    pendingLeave.then((acknowledged) => {
+      if (resumeTokenRef.current !== token) return;
+      roomPausedRef.current = false;
+      if (leavePromiseRef.current === pendingLeave) leavePromiseRef.current = null;
+      setPrevIdToEvict(acknowledged ? '' : lastWelcomedIDRef.current);
+      setRoomPaused(false);
+    });
+  }, []);
+
   const joinRoom = (newRoomID: string, newName: string) => {
+    roomPausedRef.current = false;
+    leavePromiseRef.current = null;
+    resumeTokenRef.current++;
+    setRoomPaused(false);
+    lastWelcomedIDRef.current = '';
     setPrevIdToEvict(userID);
     setRoomID(newRoomID);
     setName(newName);
@@ -88,6 +149,8 @@ export const useGameState = () => {
     ready,
     connectionError,
     sendAction,
-    joinRoom
+    joinRoom,
+    pauseRoom,
+    resumeRoom
   };
 };

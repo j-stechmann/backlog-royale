@@ -8,9 +8,17 @@ interface CardProps {
   selected: boolean;
   onClick: () => void;
   disabled?: boolean;
+  /** Tutorial-only pulsing cue around an eligible card. */
+  focusActive?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }) => {
+export const Card: React.FC<CardProps> = ({
+  value,
+  selected,
+  onClick,
+  disabled,
+  focusActive = false,
+}) => {
   const theme = getTheme(value);
 
   return (
@@ -26,6 +34,7 @@ export const Card: React.FC<CardProps> = ({ value, selected, onClick, disabled }
             : 'hover:shadow-xl hover:-translate-y-1'
           }
           ${disabled ? 'opacity-50 cursor-not-allowed grayscale-[0.5]' : 'cursor-pointer'}
+          ${focusActive ? 'tutorial-attention' : ''}
         `}
       >
         <CardFront

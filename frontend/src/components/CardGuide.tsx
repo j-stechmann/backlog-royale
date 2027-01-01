@@ -5,7 +5,12 @@ import { TooltipLayer, TooltipSurface } from './Tooltip';
 const isHoverPointer = (event: React.PointerEvent) =>
   event.pointerType !== 'touch' && event.pointerType !== 'pen';
 
-export const CardGuide: React.FC = () => {
+interface CardGuideProps {
+  /** Passed through to the portalled tooltip layer so modal owners can scope it. */
+  tooltipOwner?: string;
+}
+
+export const CardGuide: React.FC<CardGuideProps> = ({ tooltipOwner }) => {
   const [open, setOpen] = useState(false);
   const hoveredRef = useRef(false);
   const focusedRef = useRef(false);
@@ -125,6 +130,7 @@ export const CardGuide: React.FC = () => {
       <TooltipLayer
         open={open}
         anchorRef={triggerRef}
+        layerOwner={tooltipOwner}
         onDismiss={handleDismiss}
         onPointerEnter={handleTooltipPointerEnter}
         onPointerLeave={handleTooltipPointerLeave}

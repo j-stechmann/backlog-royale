@@ -44,7 +44,7 @@ The WebSocket endpoint is `/ws`.
 ### Connection Parameters
 - `room`: (Required) The unique ID of the room to join.
 - `name`: (Required) The name of the user joining.
-- `prevId`: (Optional) The server-assigned ID from a previous connection. The server will evict that client from any room it's still in, ensuring clean room transitions. Clients should only send this when actually switching rooms — sending it on every connection (e.g. from the shared localStorage ID) causes additional tabs of the same room to evict each other.
+- `prevId`: (Optional) The server-assigned ID from a previous connection. The server will evict that client from any room it's still in, ensuring clean room transitions. Clients should send this when switching rooms, or as a fallback when an explicit `LEAVE` could not be acknowledged — sending it on every connection (e.g. from the shared localStorage ID) causes additional tabs of the same room to evict each other.
 
 Example: `ws://localhost:8080/ws?room=my-room&name=Alice&prevId=abc123`
 
@@ -57,12 +57,15 @@ Messages should be sent as JSON.
 | `VOTE` | `{ "vote": "string", "instance": "string", "round": 0 }` | Casts a vote if it is from the room's current `instance` and `round`; stale round or instance votes are ignored. |
 | `REVEAL` | `none` | Reveals all votes in the room. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
 | `RESET` | `none` | Resets the room for a new round and increments the room's `round` counter. Authorized for the dealer, or for any non-AFK player when no dealer is present. |
+| `LEAVE` | `none` | Removes the calling participant from the room (clearing their vote and dealer seat), broadcasts the updated state to remaining clients, sends a `LEFT` acknowledgement, and closes the connection. |
 
 ### Events (Server -> Client)
 
 | Event | Description |
 | :--- | :--- |
+| `WELCOME` | The server-assigned participant ID for the new connection (`{ "type": "WELCOME", "id": "..." }`). |
 | `STATE` | The current state of the room, including its `instance` token and current `round`, sent after every change. |
+| `LEFT` | Acknowledgement sent to a leaving client after its `LEAVE` action was processed, immediately before the server closes that socket. |
 
 ## 🛠️ Project Structure
 

@@ -7,34 +7,46 @@ import {
   AfkToggle,
   ConnectionStatus,
   DealerToggle,
+  HelpButton,
   InviteButton,
+  SkipTourButton,
 } from './HeaderControls';
+import type { TourOptions } from './HeaderControls';
 import type { ThemeMode } from '../hooks/useTheme';
 
 interface HeaderProps {
   roomID: string;
-  ready: boolean;
+  roomTestId?: string;
+  /** Prefixes the control test IDs so a second header (e.g. the tour) cannot collide with the live one. */
+  testIdPrefix?: string;
+  ready?: boolean;
   connectionError?: string | null;
   isAFK: boolean;
   isDealer: boolean;
   onToggleAFK: () => void;
   onToggleRole: () => void;
+  onOpenTutorial?: (opener?: HTMLElement) => void;
   disabled?: boolean;
-  theme: ThemeMode;
-  onSetTheme: (mode: ThemeMode) => void;
+  theme?: ThemeMode;
+  onSetTheme?: (mode: ThemeMode) => void;
+  tour?: TourOptions;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   roomID,
-  ready,
+  roomTestId = 'room-id',
+  testIdPrefix = '',
+  ready = false,
   connectionError,
   isAFK,
   isDealer,
   onToggleAFK,
   onToggleRole,
+  onOpenTutorial,
   disabled = false,
   theme,
   onSetTheme,
+  tour,
 }) => {
   const desktopControlsRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
               </h1>
               <span className="text-line hidden sm:inline">|</span>
               <span
-                data-testid="room-id"
+                data-testid={roomTestId}
                 className="text-muted font-medium truncate min-w-0"
               >
                 {roomID}
@@ -66,17 +78,50 @@ export const Header: React.FC<HeaderProps> = ({
           <div
             ref={desktopControlsRef}
             tabIndex={-1}
-            data-testid="desktop-controls"
-            className="hidden sm:flex items-center gap-2 shrink-0 outline-none"
+            data-testid={`${testIdPrefix}desktop-controls`}
+            className="hidden lg:flex items-center gap-2 shrink-0 outline-none"
           >
-            <AfkToggle isAFK={isAFK} onClick={onToggleAFK} disabled={disabled} />
-            <DealerToggle isDealer={isDealer} onClick={onToggleRole} disabled={disabled} />
-            <ConnectionStatus ready={ready} connectionError={connectionError} />
-            <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
-            <InviteButton onClick={copyLink} />
+            <AfkToggle
+              isAFK={isAFK}
+              onClick={onToggleAFK}
+              disabled={disabled || !!tour?.afkDisabled}
+              focusState={tour?.afkFocusState}
+              testIdPrefix={testIdPrefix}
+            />
+            <DealerToggle
+              isDealer={isDealer}
+              onClick={onToggleRole}
+              disabled={disabled || !!tour?.dealerDisabled}
+              focusState={tour?.dealerFocusState}
+              testIdPrefix={testIdPrefix}
+            />
+            {tour ? (
+              <SkipTourButton
+                onClick={tour.onSkip}
+                label={tour.skipLabel}
+                testId={`${testIdPrefix}skip-tour`}
+              />
+            ) : (
+              <>
+                <ConnectionStatus ready={ready} connectionError={connectionError} />
+                {theme && onSetTheme && (
+                  <ThemeToggle theme={theme} onSetTheme={onSetTheme} iconSize={16} className="h-9" />
+                )}
+                {onOpenTutorial && (
+                  <HelpButton
+                    onClick={onOpenTutorial}
+                    testId={`${testIdPrefix}open-tutorial`}
+                  />
+                )}
+                <InviteButton
+                  onClick={copyLink}
+                  testId={`${testIdPrefix}share-link`}
+                />
+              </>
+            )}
           </div>
 
-          <div className="sm:hidden shrink-0">
+          <div className="lg:hidden shrink-0">
             <MobileNav
               ready={ready}
               connectionError={connectionError}
@@ -84,11 +129,14 @@ export const Header: React.FC<HeaderProps> = ({
               isDealer={isDealer}
               onToggleAFK={onToggleAFK}
               onToggleRole={onToggleRole}
+              onOpenTutorial={onOpenTutorial}
               onCopyLink={copyLink}
               disabled={disabled}
               theme={theme}
               onSetTheme={onSetTheme}
               desktopControlsRef={desktopControlsRef}
+              tour={tour}
+              testIdPrefix={testIdPrefix}
             />
           </div>
         </div>

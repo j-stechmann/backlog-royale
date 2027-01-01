@@ -120,13 +120,63 @@ describe('PlayerList', () => {
     expect(onReveal).not.toHaveBeenCalled();
     expect(onReset).not.toHaveBeenCalled();
 
-    const afkButtons = screen.getAllByTitle('Toggle AFK');
+    const afkButtons = screen.getAllByRole('button', { name: /^Send .+ AFK$/ });
     expect(afkButtons.length).toBeGreaterThan(0);
     for (const button of afkButtons) {
       expect(button.hasAttribute('disabled')).toBe(true);
       fireEvent.click(button);
     }
     expect(onToggleAFK).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dealer AFK action visible and labelled when requested for the practice table', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <PlayerList
+        {...baseProps}
+        users={votedPlayers}
+        isDealer={true}
+        canManageRound={true}
+        revealDealerActions={true}
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const sendBobAfk = screen.getByRole('button', { name: 'Send Bob AFK' });
+    expect(sendBobAfk.className).toContain('opacity-100');
+    fireEvent.click(sendBobAfk);
+    expect(onToggleAFK).toHaveBeenCalledWith('2');
+  });
+
+  it('moves keyboard focus to the player row when the AFK action unmounts the button', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <PlayerList
+        {...baseProps}
+        users={votedPlayers}
+        isDealer={true}
+        canManageRound={true}
+        revealDealerActions={true}
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const sendBobAfk = screen.getByRole('button', { name: 'Send Bob AFK' });
+    const bobRow = screen.getByTestId('player-row-2');
+    sendBobAfk.focus();
+    // Keyboard activation (or a synthetic click without a pointer press) moves
+    // focus to the row even if the click event carries a nonzero detail.
+    fireEvent.keyDown(sendBobAfk, { key: 'Enter' });
+    fireEvent.click(sendBobAfk, { detail: 1 });
+    expect(onToggleAFK).toHaveBeenCalledWith('2');
+    expect(document.activeElement).toBe(bobRow);
+
+    // Pointer activation leaves focus on the control instead of moving it to the row.
+    sendBobAfk.focus();
+    fireEvent.pointerDown(sendBobAfk);
+    fireEvent.click(sendBobAfk, { detail: 0 });
+    expect(document.activeElement).toBe(sendBobAfk);
+    expect(document.activeElement).not.toBe(bobRow);
   });
 
   it('invokes onReveal and onReset when buttons are clicked (no dealer present)', () => {

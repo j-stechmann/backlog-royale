@@ -24,8 +24,8 @@ type Hub struct {
 }
 ```
 
-- `GetOrCreateRoom(id)`: returns an existing room or creates one, starts its `Run` goroutine, and stores it. Rooms are *named*, not allocated: the room name from the URL *is* the ID.
-- `RemoveRoom(id)`: deletes from the map. Called only by a room's own event loop when the room empties.
+- `RegisterClient(id, client)`: looks up or creates the room, starts its `Run` goroutine if new, assigns the room to the client, and queues the client on the room's `register` channel — all under the hub lock. Rooms are *named*, not allocated: the room name from the URL *is* the ID. Returns false if the register channel is full so `serveWs` can close the connection.
+- `CloseRoomIfEmpty(room)`: called only by a room's own event loop when it has no clients. Under the hub lock it removes the room from the map and reports whether the loop may exit. Because registration and teardown serialize on `Hub.mu`, a registration queued while the room is empty makes this return false so `Run` stays alive to process it instead of stranding the new connection on an exited room.
 - `Associate` / `Disassociate`: maintain the client-ID index. Called from the room's event loop on register/unregister/evict and from the slow-client drop path.
 - `EvictClient(id)`: looks up the room holding a client ID and posts a non-blocking eviction to that room's `evict` channel (see [ADR 0008](../adr/0008-eviction-via-room-channel.md)). Used to remove ghost connections on room switches.
 
@@ -79,7 +79,7 @@ type User struct {
 
 **Vote secrecy is enforced here:** `getVisibleVote` returns the real vote only while `isRevealed` is true. The server never transmits hidden votes, so they cannot be leaked from devtools ([ADR 0005](../adr/0005-server-side-vote-secrecy.md)).
 
-Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`; every action ends with `broadcastStateLocked()`. `VOTE` carries the `instance` and `round` from the client's snapshot and is ignored unless both still match the room, so an in-flight vote cannot land in a different round or recreated room. There is no error channel back to clients — invalid, unauthorized, or stale actions are dropped without a response (only malformed JSON is logged), and the next `STATE` re-asserts reality. The rules each handler enforces are in [Game rules](../product/game-rules.md).
+Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`; every action ends with `broadcastStateLocked()`. `LEAVE` removes the calling client (and closes its socket) before that broadcast. `VOTE` carries the `instance` and `round` from the client's snapshot and is ignored unless both still match the room, so an in-flight vote cannot land in a different round or recreated room. There is no error channel back to clients — invalid, unauthorized, or stale actions are dropped without a response (only malformed JSON is logged), and the next `STATE` re-asserts reality. The rules each handler enforces are in [Game rules](../product/game-rules.md).
 
 ## Identity and deduplication
 
@@ -88,9 +88,10 @@ Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`
 - The frontend stores the most recently assigned ID in `localStorage` (`backlog_royale_id`). This is a convenience value, **not** an auth token — it is only ever sent back as the optional `prevId` query parameter.
 - **Same-ID registration dedup (defensive):** if a client registers with an ID already present in the room, the old connection's send channel and socket are closed and the new one takes its place. Production traffic never hits this path — `serveWs` unconditionally mints a fresh ID per connection — so ordinary reconnects create a new participant row and the stale one disappears when the dead socket's `unregister` is processed. Dedup exists as a safety net for direct/test registration and against any future code path that re-uses an ID.
 - The `unregister` handler only removes a client if `r.clients[id]` is still that exact client pointer, so a stale unregister from a replaced/evicted socket cannot remove the live connection.
-- **Room switching (`prevId`):** when a client joins a different room it sends its previous server-assigned ID as `prevId`. `Hub.EvictClient` finds the room still holding that ID and posts an eviction to that room's `evict` channel; the owning goroutine removes the ghost (closing its socket), clears its vote/dealership, and broadcasts. This works even if the old WebSocket has not fully closed yet, and it is server-side validation independent of client cleanup ([ADR 0008](../adr/0008-eviction-via-room-channel.md)).
+- **Room switching (`prevId`):** when a client joins a different room it sends its previous server-assigned ID as `prevId`. `Hub.EvictClient` finds the room still holding that ID and posts an eviction to that room's `evict` channel; the owning goroutine removes the ghost (closing its socket), clears its vote/dealership, and broadcasts. This works even if the old WebSocket has not fully closed yet, and it is server-side validation independent of client cleanup ([ADR 0008](../adr/0008-eviction-via-room-channel.md)). `prevId` is also accepted as a fallback when an explicit `LEAVE` could not be acknowledged ([ADR 0020](../adr/0020-explicit-leave-action.md)).
+- **Explicit leave (`LEAVE`):** a connected client can send `LEAVE`; `Room.handleLeave` removes it from `clients`, clears its vote and dealer seat, disassociates it from the hub index, sends a `LEFT` acknowledgement to the leaving client, and closes its send channel so `writePump` flushes `LEFT` and closes the socket; the normal post-action broadcast updates remaining clients. Deliberate departures (the tutorial pause) use this and wait for `LEFT` before reconnecting, so resume needs no `prevId` when the leave was acknowledged.
 - **Ordering caveat** (documented at `client.go`): `register` and `evict` are both buffered channels and `select` picks among ready cases pseudo-randomly, so their relative order is not guaranteed. In practice this is safe: same-room reconnects happen after the old room has already torn down (eviction is a no-op), and cross-room transitions are order-independent because old and new rooms are distinct.
-- **Multi-tab caveat:** `prevId` is sent *only* on an actual room switch — tracked in `useGameState` via a `prevIdToEvict` field set from the pre-switch ID and cleared once the new connection's `WELCOME` arrives. Reconnects within the same room and additional tabs in the same room send no `prevId`, so coexisting tabs keep their vote/dealer state. Note the form-join exception: `prevIdToEvict` is also set when a tab submits the join form, so a second tab joining via the join form (rather than the room URL) forwards the shared localStorage ID and evicts the first tab's live connection, which then reconnects with a fresh identity.
+- **Multi-tab caveat:** `prevId` is sent on an actual room switch — tracked in `useGameState` via a `prevIdToEvict` field set from the pre-switch ID and cleared once the new connection's `WELCOME` arrives — or as a fallback when a tutorial pause's explicit `LEAVE` was not acknowledged. Reconnects within the same room and additional tabs in the same room send no `prevId`, so coexisting tabs keep their vote/dealer state. Note the form-join exception: `prevIdToEvict` is also set when a tab submits the join form, so a second tab joining via the join form (rather than the room URL) forwards the shared localStorage ID and evicts the first tab's live connection, which then reconnects with a fresh identity.
 
 ## HTTP layer
 
@@ -104,8 +105,8 @@ Action handling is a single `switch` over the typed `ActionMessage` under `r.mu`
 ## Lifecycle
 
 1. `main.go` starts the server; `Hub` is created empty.
-2. First client for a room name → `GetOrCreateRoom` → room goroutine starts.
+2. First client for a room name → `RegisterClient` → room goroutine starts.
 3. Clients come and go via channels; every membership change triggers a full state broadcast.
-4. When an event leaves the room empty, the event loop calls `RemoveRoom` and returns — the goroutine's exit *is* the teardown. There is no shutdown signal, no persistence, no graceful-drain step.
+4. When an event leaves the room empty, the event loop calls `CloseRoomIfEmpty` and returns once the hub confirms no registration is queued — the goroutine's exit *is* the teardown. There is no shutdown signal, no persistence, no graceful-drain step.
 
 See [Concurrency model](concurrency.md) for the channel protocol and [Limitations](limitations.md) for what this lifecycle does not attempt (draining, persistence, horizontal scaling).

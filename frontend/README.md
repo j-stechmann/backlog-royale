@@ -11,6 +11,7 @@ A modern, responsive React frontend for real-time Scrum Poker. Built with Vite, 
 - **Version Indicator**: Displays the current app version in an in-flow footer at the bottom of the page.
 - **Legal Pages**: Imprint and Privacy Policy via hash routes (`/#/imprint`, `/#/privacy`; no router dependency), linked from the footer next to the version.
 - **Dark Theme**: Light, dark, and system (follows OS) modes with a persisted manual override. Toggle via the segmented control in the header (joined view) or the top-right of the join card.
+- **Interactive Tutorial**: An optional, replayable practice table that reuses the real game components to teach the round flow, dealer/dealer-free modes, and AFK behaviour without touching the live room state. Open it from the join screen or **How to play** in the header/mobile menu; it never starts automatically. Opening it from a live room leaves that room while the tour is open and rejoins automatically on finish or skip ([ADR 0018](../docs/adr/0018-client-side-practice-table-tutorial.md)).
 
 Deep dives: [architecture](../docs/architecture/frontend.md) · [theming](../docs/adr/0009-semantic-tokens-and-dark-theme.md) · [legal pages](../docs/adr/0013-hash-based-legal-pages.md) · [docs map](../docs/README.md).
 
@@ -51,11 +52,12 @@ Thresholds live in `lighthouserc.json`; reports land in `.lighthouseci/` (gitign
 - **TypeScript**: Type-safe development.
 - **Lucide React**: Icon library.
 - **Sonner**: Toast notifications.
-- **Radix UI Dialog**: Accessible primitive behind the mobile controls drawer ([ADR 0017](../docs/adr/0017-radix-dialog-mobile-drawer.md)).
+- **Radix UI Dialog**: Accessible primitive behind the mobile controls drawer ([ADR 0017](../docs/adr/0017-radix-dialog-mobile-drawer.md)) and the full-screen tutorial ([ADR 0018](../docs/adr/0018-client-side-practice-table-tutorial.md)).
 
 ## 📁 Project Structure
 
-- `src/components`: UI components (Card, Logo, ThemeToggle, Header/MobileNav drawer, etc.)
+- `src/components`: UI components (Card, Logo, ThemeToggle, Header/MobileNav drawer, TutorialDialog/TutorialPractice, etc.)
+- `src/tutorial`: tutorial step copy/fixtures and the local practice-table reducer
 - `src/hooks`: Custom hooks, notably `useBacklogRoyale` for WebSocket logic and `useTheme` for theme switching.
 - `src/utils/theme.ts`: Vote-band color mapping (emerald/blue/rose by point value) with light/dark variants.
 - `src/index.css`: Tailwind v4 setup, semantic color tokens (`:root`/`.dark` + `@theme inline`), and the `bounce-subtle` animation.

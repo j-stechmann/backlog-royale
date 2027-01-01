@@ -13,7 +13,7 @@ This directory contains the Architecture Decision Records (ADRs) for Backlog Roy
 | [0005](0005-server-side-vote-secrecy.md) | Accepted | Server-side vote secrecy |
 | [0006](0006-dealer-role-and-no-dealer-fallback.md) | Accepted | Dealer role and the no-dealer fallback |
 | [0007](0007-distribution-only-vote-summary.md) | Accepted | Distribution-only vote summary |
-| [0008](0008-eviction-via-room-channel.md) | Accepted | Room eviction via per-room channel |
+| [0008](0008-eviction-via-room-channel.md) | Superseded by 0020 (prevId room-switch-only clause) | Room eviction via per-room channel |
 | [0009](0009-semantic-tokens-and-dark-theme.md) | Accepted | Semantic color tokens and dark theme |
 | [0010](0010-dependency-automation.md) | Accepted | Automated dependency management |
 | [0011](0011-go-version-triangle.md) | Accepted | The Go version triangle |
@@ -22,13 +22,16 @@ This directory contains the Architecture Decision Records (ADRs) for Backlog Roy
 | [0014](0014-solo-maintainer-branch-protection.md) | Accepted | Solo-maintainer branch protection |
 | [0015](0015-lighthouse-performance-gate.md) | Accepted | Lighthouse performance gate in CI |
 | [0016](0016-explicit-round-in-state.md) | Proposed | Explicit round and room-instance identity in room state |
-| [0017](0017-radix-dialog-mobile-drawer.md) | Proposed | Radix Dialog for the mobile controls drawer |
+| [0017](0017-radix-dialog-mobile-drawer.md) | Superseded by 0019 (breakpoint clause only) | Radix Dialog for the mobile controls drawer |
+| [0018](0018-client-side-practice-table-tutorial.md) | Proposed | Client-side practice-table tutorial |
+| [0019](0019-desktop-header-breakpoint-lg.md) | Proposed | Desktop header breakpoint at `lg` |
+| [0020](0020-explicit-leave-action.md) | Proposed | Explicit LEAVE action for deliberate departures |
 
 ## Process
 
 1. **Proposed:** the ADR is drafted with status `Proposed` in a PR. Anything contentious should be an ADR, not a buried code review thread.
 2. **Accepted:** merged with status `Accepted`. The decision is now binding; implementation references the ADR.
-3. **Superseded:** decisions are *not edited* after acceptance. To change course, write a new ADR that supersedes the old one, link both ways (`Supersedes:` / `Superseded by:`), and re-status the old one.
+3. **Superseded:** decisions are **immutable** once accepted — do not rewrite the decision text. To change course, write a new ADR that supersedes the old one and link both ways (`Supersedes:` / `Superseded by:`). The only allowed change to a superseded ADR is a short status note/backlink to the superseding ADR (and updating its status in the index).
 4. **Deprecated:** for decisions that simply no longer apply with no replacement.
 
 ## Format

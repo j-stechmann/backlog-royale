@@ -14,6 +14,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ title, intro, onBack, children })
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
         <button
           type="button"
+          data-testid="legal-back-button"
           onClick={onBack}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:text-accent-strong transition-colors mb-8 focus-visible:ring-2 focus-visible:ring-accent-text rounded"
         >

@@ -13,7 +13,7 @@ Every action (vote, reveal, reset, role change, disconnect) is processed by the 
 
 Any room name of up to 40 characters (counted as Unicode characters, not bytes) forms an instant session — no creation step, no auth, no lobby (the 40-character cap is enforced server-side; longer names are rejected with HTTP 400, and the join form's input enforces the same limit). Sharing the room name (or the URL, which carries `?room=`) is all it takes to bring someone in. Empty rooms are destroyed automatically.
 
-- Implemented by: `backend/hub.go` (`GetOrCreateRoom`), `backend/room.go` (empty-room teardown).
+- Implemented by: `backend/hub.go` (`RegisterClient`, `CloseRoomIfEmpty`), `backend/room.go` (empty-room teardown).
 - The URL is updated via `history.pushState` on join (`frontend/src/hooks/useGameState.ts`).
 - Status: shipped (v0.1.0).
 
@@ -53,6 +53,13 @@ One click clears all votes and hides them for a fresh round, returning everyone 
 - Implemented by: `backend/room.go` (`handleReset`), `frontend/src/components/PlayerList.tsx` ("Next Round" button).
 - Status: shipped (v0.1.0).
 
+## Interactive tutorial (opt-in)
+
+Users can open a guided, interactive **practice table** whenever they choose — before joining via **New here? Take the tour** on the join screen, or in a room via **How to play** in the header toolbar and mobile drawer. It never opens automatically, so the join screen can introduce Backlog Royale first and nobody is interrupted uninvited. Lessons are grouped into contiguous role blocks — Player (voting, revealing and resetting), Dealer (taking the seat, running a round, managing AFK players), AFK (going AFK and returning) — and a recap. The Player block has no dealer fixtures or dealer lesson copy; the shared header's Dealer control stays visible but disabled until the Dealer block introduces the concept (later AFK and recap steps may include a dealer fixture). It lets them try voting, revealing and starting the next round, becoming dealer, going AFK, returning, and sending a player AFK, with live feedback for each action. The practice header reuses the real app header and mobile menu: on narrow screens the AFK/Dealer controls and Skip tour live in the menu instead of a second header row, and role toggles not needed by the current lesson are disabled so off-script changes cannot hide the task target. The lesson card is the visual focus, and a persistent task strip plus a pulsing outline on the exact target control (Next on the welcome step, cards, Reveal Results button, Next Round button, role toggle, coffee control, or Return to Game) make it clear what to do and when it is done; controls that remain and have a completed state (the Reveal Results and Next Round buttons and role toggle) turn green on completion, while cards and coffee controls stop pulsing. Copy is try-first: a short setup asks the user to act, the completed state reports what happened, and a **Worth knowing** follow-up calls out the unintuitive consequence only after they have experienced it. The lesson card stays pinned below the header with the same spacing as the surrounding panels at every screen size — beside the practice table from the desktop breakpoint up, and integrated into the bottom task/step-navigation panel on smaller screens where only the practice table scrolls above it; on short viewports that bottom panel scrolls its guide/task content internally while keeping Back/Next pinned — so the explanation remains visible when a step auto-scrolls a highlighted control into view. The practice table uses fictional players and the real game components (cards, voting panel, player list, role controls); nothing it does is sent to a room or visible to other participants. Starting a new round in the practice table returns fictional players sent AFK to the game (unless they are AFK in that step's fixture) and re-seeds the fixture's votes so reveal lessons stay completable. Opening the tutorial from a live room removes the user from that room for the duration of the tour, and closing it automatically rejoins the room; when opened from a room, the exit controls read **Skip and return to room** and **Finish and return to room**. See [ADR 0018](../adr/0018-client-side-practice-table-tutorial.md).
+
+- Implemented by: `frontend/src/components/TutorialDialog.tsx`, `TutorialPractice.tsx`, `frontend/src/tutorial/`, `frontend/src/hooks/useTutorial.ts`, `frontend/src/App.tsx`.
+- Status: shipped (unreleased; opt-in, no browser-storage flag).
+
 ## Dealer role
 
 Any player can become the dealer: the facilitator who sees voting progress, reveals, and resets — but deliberately **does not vote** (see [ADR 0006](../adr/0006-dealer-role-and-no-dealer-fallback.md)). Dealer takeover is always permitted: becoming dealer demotes the current dealer. The seat is vacated automatically when the dealer leaves, goes AFK, or steps down.
@@ -69,9 +76,9 @@ When no dealer is present, any **non-AFK** player can reveal results and start t
 
 ## AFK mode
 
-Players can step out without leaving the room. Going AFK clears the player's vote, removes them from voting progress, and excludes them from round management. Only the player themselves can return from AFK — the dealer cannot drag someone back into a vote (v1.2.0 fix); the dealer *can* send other players AFK from the player-list hover control.
+Players can step out without leaving the room. Going AFK clears the player's vote, removes them from voting progress, and excludes them from round management. Only the player themselves can return from AFK — the dealer cannot drag someone back into a vote (v1.2.0 fix); the dealer *can* send other players AFK from the player-list status control (hover or keyboard focus with a mouse; pinned visible on touch-capable devices, including hybrid touchscreen laptops). When the dealer activates that control from the keyboard (or via an assistive/synthetic non-pointer activation), focus moves to the affected player's row so keyboard users stay on the updated status as the button disappears.
 
-- Implemented by: `backend/room.go` (`handleToggleAFK`), `frontend/src/components/UserStatus.tsx` (dealer hover overlay), `frontend/src/components/Header.tsx` and `VotingPanel.tsx` (AFK panel).
+- Implemented by: `backend/room.go` (`handleToggleAFK`), `frontend/src/components/UserStatus.tsx` (dealer AFK control on hover, keyboard focus, and touch), `frontend/src/components/Header.tsx` and `VotingPanel.tsx` (AFK panel).
 - Status: shipped (v0.9.0; dealer-managed AFK v0.9.0; un-AFK restriction v1.2.0).
 
 ## Voting progress

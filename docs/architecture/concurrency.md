@@ -10,18 +10,18 @@ Everything that must affect room membership is routed through a channel and proc
 
 | Channel | Buffer | Carries | Produced by |
 | :--- | :--- | :--- | :--- |
-| `register` | 16 | `*Client` | `serveWs` (new connection) |
+| `register` | 16 | `*Client` | `Hub.RegisterClient` (called by `serveWs` for a new connection) |
 | `unregister` | 64 | `*Client` | `readPump` defer (disconnect) |
 | `evict` | 64 | `string` (client ID) | `Hub.EvictClient` (room switch) |
 | `broadcast` | 64 | `ClientMessage` | `readPump` (VOTE, REVEAL, …) |
 
-The event loop processes **one case per iteration** and then checks `len(r.clients) == 0`; an empty room removes itself from the Hub and its goroutine exits.
+The event loop processes **one case per iteration** and then checks `len(r.clients) == 0`; an empty room calls `Hub.CloseRoomIfEmpty` under `Hub.mu` and exits once the Hub confirms no registration is queued for it. Registration (`Hub.RegisterClient`) takes the same `Hub.mu` lock when looking up the room and queueing `register`, so a new connection can neither be handed a room that is about to exit nor have its registration queued behind a teardown.
 
 ## Lock layout
 
 | Data | Guard | Notes |
 | :--- | :--- | :--- |
-| `Hub.rooms` | `Hub.mu` (`sync.RWMutex`) | Get/create/remove; creation also spawns the goroutine |
+| `Hub.rooms` | `Hub.mu` (`sync.RWMutex`) | Get/create/close; creation also spawns the goroutine; registration queueing and empty-room teardown both hold it |
 | `Hub.index` (client-ID → room) | `Hub.idxMu` (`sync.Mutex`) | Separate mutex so index churn never contends room lookup |
 | `Room.participants`, `isRevealed`, `dealerID`, `round` | `Room.mu` | Held during `handleAction` and `broadcastStateLocked` |
 | `Room.instance` | *none — immutable* | Set in `NewRoom` before the room is published; never mutated |
@@ -35,7 +35,7 @@ Every send into a room channel is a `select` with a `default` branch, so a busy 
 
 - `readPump` → `broadcast`: full channel drops the message **with a warning log**. Before v1.9.0 this drop was silent, which made lost votes nearly impossible to diagnose.
 - `readPump` defer → `unregister`: full channel logs a warning. A dropped unregister would silently leak a ghost client, preventing room teardown on mass disconnects exceeding the buffer.
-- `serveWs` → `register`: full channel closes the just-upgraded connection rather than queueing it.
+- `Hub.RegisterClient` → `register`: full channel closes the just-upgraded connection rather than queueing it.
 - `Hub.EvictClient` → `evict`: full channel logs and gives up; the stale connection is eventually cleaned up by its own read pump when the socket dies.
 
 The buffers (16/64/64/64) are sized for human-paced ceremonies; a burst larger than 64 concurrent actions in one event-loop iteration indicates either abuse (caught by the message rate limiter) or a pathological client.
@@ -68,7 +68,7 @@ The register/evict ordering caveat: both are buffered channels and `select` pick
 
 ## Teardown
 
-There is no shutdown signal and no graceful-drain step: the event loop's empty-room check *is* the teardown. When the last client leaves (via any path — unregister, evict, slow-client drop), the loop removes the room from the Hub and returns, letting the goroutine exit. Two properties fall out of this:
+There is no shutdown signal and no graceful-drain step: the event loop's empty-room check *is* the teardown. When the last client leaves (via any path — unregister, evict, explicit `LEAVE`, slow-client drop), the loop removes the room from the Hub and returns, letting the goroutine exit. Two properties fall out of this:
 
 - **No leak:** rooms cannot outlive their last participant, even if the process runs for weeks.
 - **No persistence:** a process restart loses everything (accepted, [ADR 0001](../adr/0001-in-memory-state.md)).

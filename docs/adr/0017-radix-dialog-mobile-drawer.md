@@ -1,7 +1,8 @@
 # 0017. Radix Dialog for the mobile controls drawer
 
-**Status:** Proposed
+**Status:** Superseded by 0019 (breakpoint clause only)
 **Date:** 2026-12-28
+**Superseded by:** [0019 — Desktop header breakpoint at `lg`](0019-desktop-header-breakpoint-lg.md) (only the `sm` breakpoint clause is superseded; the Radix Dialog drawer decision remains in force)
 
 ## Context
 

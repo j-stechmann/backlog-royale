@@ -1,9 +1,10 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Keep in sync with DESKTOP_MEDIA_QUERY in src/constants.ts. */
+/* Keep the lg breakpoint in sync with DESKTOP_MEDIA_QUERY in src/constants.ts. */
 @theme {
   --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
 }
 
 :root {
@@ -138,9 +139,40 @@ body {
   animation: drawer-in 200ms ease-out;
 }
 
+@keyframes tutorial-attention {
+  0% {
+    outline-width: 4px;
+    outline-offset: 0;
+    outline-color: var(--accent-text);
+  }
+  100% {
+    outline-width: 4px;
+    outline-offset: 12px;
+    outline-color: transparent;
+  }
+}
+
+.tutorial-attention {
+  outline: 4px solid var(--accent-text);
+  outline-offset: 4px;
+  animation: tutorial-attention 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes tutorial-task-complete {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+.tutorial-task-complete {
+  animation: tutorial-task-complete 320ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drawer-overlay,
-  .drawer-panel {
+  .drawer-panel,
+  .tutorial-attention,
+  .tutorial-task-complete {
     animation: none;
   }
 }
