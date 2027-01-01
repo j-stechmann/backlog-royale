@@ -279,6 +279,21 @@ export const useBacklogRoyale = (
     };
   }, [roomID, userName, connect]);
 
+  // On unmount there is nothing left to acknowledge: clear every pending
+  // leave timer and close its socket instead of leaving a deliberate leave
+  // (and its bounded handshake/ack timeout) running after the hook is gone.
+  useEffect(() => {
+    const pendingLeaves = pendingLeavesRef.current;
+    return () => {
+      for (const pending of Array.from(pendingLeaves.values())) {
+        clearLeaveTimeout(pending);
+        pendingLeaves.delete(pending.socket);
+        pending.socket.close();
+        pending.resolve(false);
+      }
+    };
+  }, [clearLeaveTimeout]);
+
   // Ready means the socket is open, this connection has been welcomed (so the
   // server-assigned ID matches the live participant), and its first snapshot
   // has arrived (so `state` is not left over from a previous connection).

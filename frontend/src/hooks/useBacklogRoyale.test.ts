@@ -720,6 +720,41 @@ test('leave closes an unready socket when the handshake never completes', async 
   vi.useRealTimers();
 });
 
+test('unmounting clears a pending leave timeout and closes the leaving socket', async () => {
+  vi.useFakeTimers();
+  const { result, rerender, unmount } = renderHook(
+    ({ roomId, name }) => useBacklogRoyale(roomId, name),
+    { initialProps: { roomId: 'test-room', name: 'Alice' } }
+  );
+
+  await act(async () => {
+    vi.runAllTimers();
+  });
+  await vi.waitFor(() => {
+    expect(result.current.connected).toBe(true);
+  });
+
+  const socket = wsInstances[0];
+  // The socket is still mid-handshake, so leave() arms the handshake timeout.
+  let acknowledged: boolean | undefined;
+  const pendingLeave = result.current.leave().then((value) => {
+    acknowledged = value;
+  });
+  rerender({ roomId: '', name: '' });
+  expect(socket.closed).toBe(false);
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+  await act(async () => {
+    unmount();
+    await pendingLeave;
+  });
+  expect(acknowledged).toBe(false);
+  expect(socket.closed).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+
+  vi.useRealTimers();
+});
+
 test('a pending leave on a superseded socket does not block leaving a new connection', async () => {
   vi.useFakeTimers();
   const { result, rerender } = renderHook(
