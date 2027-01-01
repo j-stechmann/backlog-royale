@@ -21,12 +21,16 @@ export interface RoomState {
 }
 
 export const LEAVE_ACK_TIMEOUT_MS = 2000;
+// Bound how long a paused socket may wait for WELCOME + STATE before LEAVE
+// can be sent. The acknowledgement timeout is armed separately once the frame
+// is actually sent so a slow handshake does not consume the ack budget.
+export const LEAVE_HANDSHAKE_TIMEOUT_MS = 10000;
 
 interface PendingLeave {
   socket: WebSocket;
   resolve: (acknowledged: boolean) => void;
   promise: Promise<boolean>;
-  timer: number;
+  timer: number | null;
   sent: boolean;
 }
 
@@ -78,20 +82,39 @@ export const useBacklogRoyale = (
   // the server's select loop and be dropped, so leave() waits until ready.
   const readySocketRef = useRef<WebSocket | null>(null);
 
+  const armLeaveTimeout = useCallback((pending: PendingLeave, timeoutMs: number) => {
+    if (pending.timer !== null) window.clearTimeout(pending.timer);
+    pending.timer = window.setTimeout(() => {
+      if (pendingLeavesRef.current.get(pending.socket) !== pending) return;
+      pendingLeavesRef.current.delete(pending.socket);
+      pending.timer = null;
+      pending.socket.close();
+      pending.resolve(false);
+    }, timeoutMs);
+  }, []);
+
+  const clearLeaveTimeout = useCallback((pending: PendingLeave) => {
+    if (pending.timer !== null) {
+      window.clearTimeout(pending.timer);
+      pending.timer = null;
+    }
+  }, []);
+
   const sendLeaveFrame = useCallback((pending: PendingLeave) => {
     if (pending.sent) return;
     pending.sent = true;
     try {
       pending.socket.send(JSON.stringify({ type: ACTIONS.LEAVE }));
+      armLeaveTimeout(pending, LEAVE_ACK_TIMEOUT_MS);
     } catch {
-      window.clearTimeout(pending.timer);
+      clearLeaveTimeout(pending);
       if (pendingLeavesRef.current.get(pending.socket) === pending) {
         pendingLeavesRef.current.delete(pending.socket);
       }
       pending.socket.close();
       pending.resolve(false);
     }
-  }, []);
+  }, [armLeaveTimeout, clearLeaveTimeout]);
 
   useEffect(() => {
     onIDAssignedRef.current = onIDAssigned;
@@ -149,7 +172,7 @@ export const useBacklogRoyale = (
       if (myGen !== genRef.current && !isLeaveSocket) return;
       const data = JSON.parse(event.data);
       if (data.type === MESSAGE_TYPES.LEFT && pendingLeave) {
-        window.clearTimeout(pendingLeave.timer);
+        clearLeaveTimeout(pendingLeave);
         pendingLeavesRef.current.delete(socket);
         pendingLeave.resolve(true);
         return;
@@ -196,7 +219,7 @@ export const useBacklogRoyale = (
     socket.onclose = () => {
       const pendingLeave = pendingLeavesRef.current.get(socket);
       if (pendingLeave) {
-        window.clearTimeout(pendingLeave.timer);
+        clearLeaveTimeout(pendingLeave);
         pendingLeavesRef.current.delete(socket);
         // The socket closed without a LEFT acknowledgement (for example a
         // proxy timeout or network drop), so removal was not confirmed.
@@ -222,7 +245,7 @@ export const useBacklogRoyale = (
     };
 
     ws.current = socket;
-  }, [roomID, userName, connectionKey, sendLeaveFrame]);
+  }, [roomID, userName, connectionKey, sendLeaveFrame, clearLeaveTimeout]);
 
   useEffect(() => {
     connectRef.current = connect;
@@ -293,26 +316,23 @@ export const useBacklogRoyale = (
     const promise = new Promise<boolean>((resolve) => {
       resolveLeave = resolve;
     });
-    const timer = window.setTimeout(() => {
-      const pending = pendingLeavesRef.current.get(socket);
-      if (!pending) return;
-      pendingLeavesRef.current.delete(socket);
-      socket.close();
-      pending.resolve(false);
-    }, LEAVE_ACK_TIMEOUT_MS);
     const pending: PendingLeave = {
       socket,
       resolve: resolveLeave,
       promise,
-      timer,
+      timer: null,
       sent: false,
     };
     pendingLeavesRef.current.set(socket, pending);
     if (readySocketRef.current === socket) {
       sendLeaveFrame(pending);
+    } else {
+      // Wait for the handshake before sending LEAVE, but keep the pause
+      // bounded if the server never completes it.
+      armLeaveTimeout(pending, LEAVE_HANDSHAKE_TIMEOUT_MS);
     }
     return promise;
-  }, [sendLeaveFrame]);
+  }, [armLeaveTimeout, sendLeaveFrame]);
 
   return { state, connected, ready, connectionError, sendAction, leave };
 };

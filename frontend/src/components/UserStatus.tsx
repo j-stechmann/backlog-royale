@@ -139,6 +139,10 @@ export const UserStatus: React.FC<UserStatusProps> = ({
         <button
           disabled={disabled}
           onPointerDown={(event) => {
+            // Only a primary press can produce the click we classify; ignore
+            // secondary presses (e.g. right-click) so they do not leave the
+            // pointer modality armed for a later assistive activation.
+            if (event.button !== 0) return;
             clearPointerReleaseListeners();
             pointerActivatedAtRef.current = Date.now();
             const button = event.currentTarget;

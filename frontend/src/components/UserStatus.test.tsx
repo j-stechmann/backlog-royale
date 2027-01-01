@@ -92,6 +92,24 @@ describe('UserStatus', () => {
     expect(onToggleAFK).toHaveBeenLastCalledWith(true);
   });
 
+  it('ignores secondary pointer presses when tracking activation modality', () => {
+    const onToggleAFK = vi.fn();
+    render(
+      <UserStatus
+        {...baseProps}
+        isDealerAction={true}
+        dealerActionLabel="Send Alex AFK"
+        onToggleAFK={onToggleAFK}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Send Alex AFK' });
+    fireEvent.pointerDown(action, { button: 2 });
+    fireEvent.pointerUp(action, { button: 2 });
+    fireEvent.click(action, { detail: 1 });
+    expect(onToggleAFK).toHaveBeenLastCalledWith(true);
+  });
+
   it('clears pointer modality after a cancelled or clickless pointer press', () => {
     vi.useFakeTimers();
     try {
